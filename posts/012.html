@@ -1,0 +1,217 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/12-0.svg" alt="图 1　MOS管低损耗防反接"></button><figcaption>图 1　MOS管低损耗防反接</figcaption></figure>
+<h2>为什么需要MOS管防反接？</h2>
+<p>传统电源防反接电路通常在电源正极串联一个二极管。虽然结构简单，但是二极管存在正向压降，负载电流越大，功率损耗及发热问题就越明显。</p>
+<p>使用P沟道增强型MOSFET，可以利用其体二极管实现启动，再通过低导通电阻的沟道传输电流，实现低损耗的反接保护。</p>
+<p>这种电路不需要单片机控制，也不需要额外的栅极驱动电源。</p>
+<h2>参考原理图及工作状态</h2>
+<ul>
+<li>电源正接</li>
+<li>电源反接 当前所选项不可用。</li>
+</ul>
+<p>简化等效原理示意，绿色为常规电流路径。ZD1连接在G、S之间。</p>
+<h3>器件及连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>示例参数</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>AO4407A</td>
+<td>P沟道MOSFET</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>10kΩ</td>
+<td>栅极下拉</td>
+</tr>
+<tr class="odd">
+<td>ZD1</td>
+<td>15V稳压二极管</td>
+<td>栅源电压钳位</td>
+</tr>
+<tr class="even">
+<td>VIN</td>
+<td>12V DC</td>
+<td>输入电源</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF</td>
+<td>输出高频去耦</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>47μF / 25V</td>
+<td>输出储能电容</td>
+</tr>
+<tr class="odd">
+<td>负载</td>
+<td>1A（计算假设）</td>
+<td>后级用电设备</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>正确连接方式：</p>
+<ul>
+<li>Q1漏极D连接VIN，源极S连接VOUT。</li>
+<li>Q1栅极G通过R1连接GND。</li>
+<li>ZD1阴极K连接源极S，阳极A连接栅极G。</li>
+<li>C1、C2及负载连接在VOUT与GND之间。</li>
+<li>输入与输出共地。</li>
+</ul>
+<p><strong>最容易出现的错误，就是把PMOS的源极和漏极接反。</strong> 此应用中的输入端接漏极，与常见的PMOS高边开关连接方式不同。</p>
+<p>TI官方应用笔记采用了相同的防反接基本拓扑，并说明了栅极下拉电阻和稳压二极管的作用。</p>
+<h2>电路的三个工作阶段</h2>
+<p><strong>阶段①：正接启动</strong></p>
+<p>输入12V，体二极管正向导通，输出端电压开始建立，源极电位升高，VGS变为负值。</p>
+<p><strong>阶段②：正常稳态供电</strong></p>
+<p>当负的栅源电压足够大时，PMOS沟道充分导通。源漏压差降低，主要负载电流转由沟道传输。</p>
+<p><strong>阶段③：电源反接</strong></p>
+<p>在输出无其他供电、初始电容未充电的条件下，VIN为负电压，体二极管反向截止，VGS接近0V，PMOS保持关断。</p>
+<h2>MOSFET关键参数与选型</h2>
+<p>本期以 [“product”,“AO4407A”,“AOS P沟道功率MOSFET”] 为例，根据AOS官方数据手册整理。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数据手册额定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>−30V</td>
+</tr>
+<tr class="even">
+<td>VGS绝对最大额定值</td>
+<td>±25V</td>
+</tr>
+<tr class="odd">
+<td>ID（指定测试条件）</td>
+<td>−12A</td>
+</tr>
+<tr class="even">
+<td>RDS(on) @ VGS=−10V</td>
+<td>最大13mΩ</td>
+</tr>
+<tr class="odd">
+<td>RDS(on) @ VGS=−6V</td>
+<td>最大17mΩ</td>
+</tr>
+<tr class="even">
+<td>VGS(th)范围</td>
+<td>−1.7～−3V</td>
+</tr>
+<tr class="odd">
+<td>最高结温</td>
+<td>150℃</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>SOIC-8</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>需要注意三个关键问题：</p>
+<ul>
+<li>VGS(th)是阈值电压，不是充分导通电压。</li>
+<li>数据手册中的12A不能直接当作实际PCB的允许持续电流。</li>
+<li>30V耐压的器件不宜直接用于未经浪涌评估的24V工业输入电源。</li>
+</ul>
+<h2>参数计算实例</h2>
+<p>假设输入12V，负载电流1A，采用13mΩ作为室温导通电阻计算值，肖特基二极管正向压降假设为0.4V。</p>
+<p><strong>普通二极管方案：</strong></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>12</mn><mo>−</mo><mn>0.4</mn><mo>=</mo><mn>11.6</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}=12-0.4=11.6V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mi>I</mi><msub><mi>V</mi><mi>F</mi></msub><mo>=</mo><mn>1</mn><mo>×</mo><mn>0.4</mn><mo>=</mo><mn>0.4</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_D=I V_F=1\times0.4=0.4W
+</annotation></semantics></math></span></p>
+<p><strong>PMOS方案：</strong></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{DROP}=I R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>×</mo><mn>0.013</mn><mo>=</mo><mn>13</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DROP}=1\times0.013=13mV
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>12</mn><mo>−</mo><mn>0.013</mn><mo>=</mo><mn>11.987</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}=12-0.013=11.987V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>0.013</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{MOS}=I^2R_{DS(on)}=0.013W
+</annotation></semantics></math></span></p>
+<p>在上述假设条件下，仅比较串联保护器件的导通损耗，PMOS方案降低约96.75%。</p>
+<p>这个比例不是实际整机效率，也不代表所有电流及温度下都能达到相同效果。</p>
+<h2>为什么还要加稳压二极管？</h2>
+<p>PMOS的栅极与源极之间存在最大允许电压。</p>
+<p>当输入电压较高时，如果栅极直接通过电阻接地，负的VGS可能超过安全范围。因此，可以使用稳压二极管进行钳位。</p>
+<p>假设输入出现20V的持续电压，稳压二极管理想钳位电压为15V，栅极电阻为10kΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>Z</mi></msub><mo>≈</mo><mfrac><mrow><mn>20</mn><mo>−</mo><mn>15</mn></mrow><mn>10000</mn></mfrac><mo>=</mo><mn>0.5</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_Z\approx\frac{20-15}{10000}=0.5mA
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Z</mi></msub><mo>≈</mo><mn>15</mn><mo>×</mo><mn>0.0005</mn><mo>=</mo><mn>7.5</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_Z\approx15\times0.0005=7.5mW
+</annotation></semantics></math></span></p>
+<p>实际稳压值与工作电流、温度有关。0.5mA可能低于所选稳压管的标称测试电流，需要查阅具体型号的数据手册。</p>
+<p>稳压二极管仅用于保护栅源电压，<strong>不能替代输入端TVS浪涌保护。</strong></p>
+<h2>PCB布局与工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确设计方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PMOS源漏极接反</td>
+<td>D接输入，S接输出</td>
+</tr>
+<tr class="even">
+<td>稳压管方向错误</td>
+<td>K接源极，A接栅极</td>
+</tr>
+<tr class="odd">
+<td>把阈值电压当导通电压</td>
+<td>按实际VGS查RDS(on)</td>
+</tr>
+<tr class="even">
+<td>电源走线过细</td>
+<td>加宽铜箔并评估温升</td>
+</tr>
+<tr class="odd">
+<td>栅源保护距离太远</td>
+<td>R1、ZD1靠近MOS管布局</td>
+</tr>
+<tr class="even">
+<td>忽略上电浪涌</td>
+<td>检查输出电容、SOA和启动电流</td>
+</tr>
+<tr class="odd">
+<td>忽略高温导通电阻</td>
+<td>结合温度曲线重新计算损耗</td>
+</tr>
+<tr class="even">
+<td>将反接保护等同于防反灌</td>
+<td>存在双向供电时另行设计</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>特别提醒：单颗PMOS充分导通后，沟道可以双向传输电流。输出端存在电池、其他电源或已充电的大电容时，可能出现反向电流。</p>
+<p>如果需要可靠的双向阻断，应考虑背靠背MOSFET及适当的控制电路，不能简单认为单颗PMOS具备完整的防反灌能力。</p>
+<h2>实际应用场景</h2>
+<p>适用于12V单片机控制板、传感器采集板、小功率电机控制板、电池供电设备、工业通信设备等。</p>
+<p>具体项目仍需结合最大输入电压、输出电流、浪涌条件、散热条件和其他供电路径完成设计审查。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/12-1.svg" alt="图 2　MOS管低损耗防反接"></button><figcaption>图 2　MOS管低损耗防反接</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/12-2.svg" alt="图 3　MOS管低损耗防反接"></button><figcaption>图 3　MOS管低损耗防反接</figcaption></figure>
+</div>

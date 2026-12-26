@@ -1,0 +1,524 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/53-0.svg" alt="图 1　理想二极管电源ORing电路"></button><figcaption>图 1　理想二极管电源ORing电路</figcaption></figure>
+<h2>为什么两路电源不能随意并联？</h2>
+<p>在工业控制、PLC、通信设备、服务器及无人值守设备中，经常需要两路电源为同一个负载供电。</p>
+<p>当其中一路电源发生故障时，另一路电源能够继续供电，提高系统可靠性。这种设计称为冗余供电。</p>
+<p>但是，即使两个电源都标称24V，其实际输出电压也可能不同。</p>
+<p>假设：</p>
+<ul>
+<li>电源A：24.2V。</li>
+<li>电源B：23.8V。</li>
+<li>两路电源之间的等效回路电阻：0.1Ω。</li>
+</ul>
+<p>如果直接并联，并假设低电压电源存在可接受反向电流的通路，则理论环流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mi>A</mi></msub><mo>−</mo><msub><mi>V</mi><mi>B</mi></msub></mrow><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">
+I=\frac{V_A-V_B}{R}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mfrac><mrow><mn>24.2</mn><mo>−</mo><mn>23.8</mn></mrow><mn>0.1</mn></mfrac><mo>=</mo><mn>4</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I=\frac{24.2-23.8}{0.1}=4A
+</annotation></semantics></math></span></p>
+<p>这个电流并不是正常负载电流，而是电源之间的环流。实际大小取决于电源内部拓扑、输出阻抗及保护机制。</p>
+<h3>两路电源直接并联的潜在问题</h3>
+<p>解决方法是在每一路电源输出端增加单向导电的隔离器件。</p>
+<p>这里的隔离是指阻断反向电流，并不是电气上的隔离供电。</p>
+<h2>传统二极管ORing电路</h2>
+<p>最简单的双电源ORing电路，是使用两颗二极管。</p>
+<h3>双肖特基二极管ORing电路</h3>
+<p>电源电压较高的支路通常优先供电，实际分流取决于二极管伏安特性。</p>
+<p>两个二极管的阳极分别连接电源A和电源B，阴极连接公共输出端。</p>
+<p>当某一路电源电压降低时，二极管可以阻止公共输出端向该电源反向灌电。</p>
+<p>但二极管存在正向压降，负载电流越大，功率损耗越明显。</p>
+<p>假设肖特基二极管在5A工作点的正向压降为0.5V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><msub><mi>I</mi><mi>F</mi></msub><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">
+P_D=I_FV_F
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mn>5</mn><mo>×</mo><mn>0.5</mn><mo>=</mo><mn>2.5</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_D=5\times0.5=2.5W
+</annotation></semantics></math></span></p>
+<p>单颗二极管产生2.5W损耗，在空间有限的PCB上，散热压力已经比较明显。</p>
+<h2>什么是理想二极管？</h2>
+<p>理想二极管电路使用MOSFET与专用控制器，实现类似二极管的单向导电功能，同时降低正向导通损耗。</p>
+<p>它并不是一种真正没有损耗的二极管。</p>
+<p>其核心结构包括：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>组成部分</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>N沟道MOSFET</td>
+<td>承载主电源电流</td>
+</tr>
+<tr class="even">
+<td>差分电压检测</td>
+<td>判断正向或反向导电趋势</td>
+</tr>
+<tr class="odd">
+<td>电荷泵</td>
+<td>产生高边NMOS栅极驱动电压</td>
+</tr>
+<tr class="even">
+<td>栅极控制电路</td>
+<td>调节MOSFET导通程度</td>
+</tr>
+<tr class="odd">
+<td>快速反向检测</td>
+<td>发生反灌时迅速关断MOSFET</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本期采用TI的LM5050-1作为参考器件。该芯片需要外接功率NMOS，可用于冗余电源ORing设计。</p>
+<h2>LM5050-1关键参数</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格或特性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>常规输入电压</td>
+<td>5–75V</td>
+</tr>
+<tr class="even">
+<td>扩展低压工作范围</td>
+<td>1–75V，低于5V需要满足额外偏置条件</td>
+</tr>
+<tr class="odd">
+<td>瞬态耐压能力</td>
+<td>100V，须满足手册条件</td>
+</tr>
+<tr class="even">
+<td>外部功率器件</td>
+<td>N沟道MOSFET</td>
+</tr>
+<tr class="odd">
+<td>栅极驱动方式</td>
+<td>内部电荷泵</td>
+</tr>
+<tr class="even">
+<td>反向电流检测响应</td>
+<td>原厂标称50ns快速响应</td>
+</tr>
+<tr class="odd">
+<td>静态电流</td>
+<td>400μA典型值</td>
+</tr>
+<tr class="even">
+<td>通道数量</td>
+<td>单通道</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>SOT-6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上为原厂器件特性，50ns不能直接理解为整个双电源系统的切换时间。实际MOSFET关断速度还与栅极电荷、寄生参数及工作条件有关。</p>
+<h2>双电源理想二极管ORing参考电路</h2>
+<p>本期采用两颗LM5050-1和两颗外部NMOS，实现24V双路冗余供电。</p>
+<h3>双电源自动切换原理图</h3>
+<ul>
+<li>A供电</li>
+<li>A故障</li>
+<li>B故障</li>
+<li>全部掉电</li>
+</ul>
+<h2>MOSFET连接方向</h2>
+<p>这是本期最重要的电路设计知识点。</p>
+<p>对于LM5050-1典型高边理想二极管应用：</p>
+<ul>
+<li>NMOS源极S连接输入电源。</li>
+<li>NMOS漏极D连接公共输出端。</li>
+<li>NMOS栅极G连接控制器GATE引脚。</li>
+<li>体二极管阳极位于输入侧S，阴极位于输出侧D。</li>
+</ul>
+<p>MOSFET关断时，体二极管允许输入向输出正向导电，但能够阻断输出向输入的反向电流。</p>
+<p>MOSFET充分导通后，其沟道可以双向导电，因此必须依靠控制器检测反向电流趋势并及时关断。</p>
+<h2>LM5050-1完整连接关系</h2>
+<p>每一路使用以下连接方式，两路结构相同。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚或器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN</td>
+<td>输入电源，同时连接NMOS源极</td>
+</tr>
+<tr class="even">
+<td>OUT</td>
+<td>公共输出，同时连接NMOS漏极</td>
+</tr>
+<tr class="odd">
+<td>GATE</td>
+<td>NMOS栅极</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>系统公共地</td>
+</tr>
+<tr class="odd">
+<td>OFF</td>
+<td>正常工作时保持低电平</td>
+</tr>
+<tr class="even">
+<td>VS</td>
+<td>通过100Ω电阻连接输出端</td>
+</tr>
+<tr class="odd">
+<td>VS旁路电容</td>
+<td>100nF，连接VS与GND</td>
+</tr>
+<tr class="even">
+<td>CIN</td>
+<td>输入电源与GND之间</td>
+</tr>
+<tr class="odd">
+<td>COUT</td>
+<td>公共输出与GND之间</td>
+</tr>
+<tr class="even">
+<td>负载</td>
+<td>公共输出与GND之间</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>VS偏置网络参考TI数据手册典型应用电路。</p>
+<h3>单通道LM5050-1详细连接参考</h3>
+<p>单路连接示意，输入去耦、TVS及其他系统级保护器件未绘出。</p>
+<h3>阶段一：初始上电</h3>
+<p>输入电压建立后，外部NMOS尚未充分导通，电流首先可以通过其体二极管向输出端供电。</p>
+<p>电流路径：</p>
+<p>VIN → NMOS体二极管 → VOUT → 负载 → GND。</p>
+<p>控制器建立正常驱动条件后，开始提升MOSFET栅极电压。</p>
+<h3>阶段二：正常低损耗供电</h3>
+<p>控制器利用内部电荷泵驱动NMOS，并根据输入与输出之间的电压差调节栅极。</p>
+<p>当负载较大且MOSFET充分导通时，其压降主要由导通电阻决定。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>≈</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{DROP}\approx I R_{DS(on)}
+</annotation></semantics></math></span></p>
+<h3>阶段三：输入电源故障</h3>
+<p>假设电源A突然掉电，而公共输出端仍由电源B维持电压。</p>
+<p>此时Q1出现反向导电趋势，控制器检测到反向电压差后迅速降低栅极驱动，使Q1关断。</p>
+<p>关断后，体二极管处于反向偏置状态，阻断持续反灌。</p>
+<h3>阶段四：备用电源接管</h3>
+<p>电源B通过自己的理想二极管支路向负载供电。</p>
+<p>在切换过程中，输出电容可以提供短暂的电流补偿，降低输出电压跌落。</p>
+<p><strong>ORing不等于强制主备优先级，也不等于主动均流。</strong> 当两路电压接近时，两路可能共同承担部分负载。如果要求固定主电源优先，需要额外的优先级控制设计。</p>
+<h2>教学设计参数</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电源A</td>
+<td>24.2V</td>
+</tr>
+<tr class="even">
+<td>输入电源B</td>
+<td>23.8V</td>
+</tr>
+<tr class="odd">
+<td>最大负载电流</td>
+<td>5A</td>
+</tr>
+<tr class="even">
+<td>MOSFET导通电阻</td>
+<td>10mΩ</td>
+</tr>
+<tr class="odd">
+<td>肖特基正向压降</td>
+<td>0.5V</td>
+</tr>
+<tr class="even">
+<td>输出储能电容</td>
+<td>470μF</td>
+</tr>
+<tr class="odd">
+<td>MOSFET耐压初步目标</td>
+<td>80V，需核查实际瞬态</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>上述MOSFET电阻和肖特基压降为教学计算假设，并非某个具体型号的实测参数。</p>
+<h2>MOSFET导通压降</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{MOS}=IR_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>5</mn><mo>×</mo><mn>0.01</mn></mrow><annotation encoding="application/x-tex">
+V_{MOS}=5\times0.01
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>50</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{MOS}=50mV}
+</annotation></semantics></math></span></p>
+<h2>MOSFET导通损耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{MOS}=I^2R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mn>5</mn><mn>2</mn></msup><mo>×</mo><mn>0.01</mn></mrow><annotation encoding="application/x-tex">
+P_{MOS}=5^2\times0.01
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0.25</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{MOS}=0.25W}
+</annotation></semantics></math></span></p>
+<h2>与肖特基二极管比较</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mn>5</mn><mo>×</mo><mn>0.5</mn><mo>=</mo><mn>2.5</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_D=5\times0.5=2.5W
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mrow><mi>s</mi><mi>a</mi><mi>v</mi><mi>i</mi><mi>n</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2.5</mn><mo>−</mo><mn>0.25</mn></mrow><mn>2.5</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+\eta_{saving}=\frac{2.5-0.25}{2.5}\times100\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>η</mi><mrow><mi>s</mi><mi>a</mi><mi>v</mi><mi>i</mi><mi>n</mi><mi>g</mi></mrow></msub><mo>=</mo><mn>90</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\eta_{saving}=90\%}
+</annotation></semantics></math></span></p>
+<h3>5A负载下的理论导通损耗</h3>
+<p>仅比较功率器件导通损耗，不包含控制器静态功耗、驱动损耗和温度变化。</p>
+<h2>不同负载下的损耗趋势</h2>
+<p>该曲线采用固定0.5V正向压降和10mΩ导通电阻的简化模型。实际低电流工作时，理想二极管控制器可能处于线性调节状态，不能始终直接套用充分导通模型。</p>
+<h2>双电源切换时的输出电压跌落</h2>
+<p>理想二极管控制器响应速度很快，但实际系统仍可能存在输出电压跌落。</p>
+<p>在两路电源均暂时无法提供足够电流的时间段内，输出电容需要向负载供电。</p>
+<p>忽略ESR，并假设负载电流恒定：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mi>C</mi><mfrac><mrow><mi>Δ</mi><mi>V</mi></mrow><mrow><mi>Δ</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I=C\frac{\Delta V}{\Delta t}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><mi>V</mi><mo>=</mo><mfrac><mrow><mi>I</mi><mi>Δ</mi><mi>t</mi></mrow><mi>C</mi></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V=\frac{I\Delta t}{C}}
+</annotation></semantics></math></span></p>
+<p>假设系统存在100μs的供电缺口：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>5</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I=5A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>470</mn><mi>μ</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">
+C=470\mu F
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>V</mi><mo>=</mo><mfrac><mrow><mn>5</mn><mo>×</mo><mn>100</mn><mi>μ</mi><mi>s</mi></mrow><mrow><mn>470</mn><mi>μ</mi><mi>F</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V=\frac{5\times100\mu s}{470\mu F}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><mi>V</mi><mo>≈</mo><mn>1.064</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V\approx1.064V}
+</annotation></semantics></math></span></p>
+<p>如果希望这一假设条件下的电容放电跌落不超过0.5V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≥</mo><mfrac><mrow><mn>5</mn><mo>×</mo><mn>100</mn><mi>μ</mi><mi>s</mi></mrow><mn>0.5</mn></mfrac></mrow><annotation encoding="application/x-tex">
+C\geq\frac{5\times100\mu s}{0.5}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>C</mi><mo>≥</mo><mn>1000</mn><mi>μ</mi><mi>F</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{C\geq1000\mu F}
+</annotation></semantics></math></span></p>
+<p>注意，100μs是为了教学而假设的系统供电缺口，不是LM5050-1原厂切换时间，也不是实测数据。</p>
+<h3>切换期间输出电容放电计算</h3>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 10 to 500</p>
+<p><strong>Step:</strong> 10</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 100 to 2200</p>
+<p><strong>Step:</strong> 10</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0.5 to 10</p>
+<p><strong>Step:</strong> 0.5</p>
+</blockquote>
+<p>只展示供电缺口期间的理想电容放电，未模拟备用电源接管后的恢复过程、ESR和ESL。</p>
+<p>实际系统还要考虑备用电源的稳态电压可能低于主电源，以及线路压降、电容ESR和电源动态响应。</p>
+<h3>主电源故障与备用电源接管</h3>
+<p>定性波形，未按实际时间、电压或电流比例绘制，不代表实测结果。</p>
+<h2>参考BOM与器件选型</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>建议规格</th>
+<th>数量</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1、U2</td>
+<td>理想二极管控制器</td>
+<td>LM5050-1</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Q1、Q2</td>
+<td>功率NMOS</td>
+<td>初步80V、低导通电阻</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>R1、R2</td>
+<td>VS偏置电阻</td>
+<td>100Ω</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>C1、C2</td>
+<td>VS旁路电容</td>
+<td>100nF</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>C3、C4</td>
+<td>输入去耦电容</td>
+<td>100nF / 50V，按瞬态核查</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>C5</td>
+<td>输出储能电容</td>
+<td>470μF / 50V，教学值</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>F1、F2</td>
+<td>输入保护器件</td>
+<td>根据电源及故障电流选型</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>TVS1、TVS2</td>
+<td>瞬态保护</td>
+<td>根据24V母线实际浪涌选型</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>J1、J2</td>
+<td>电源输入端子</td>
+<td>满足电压、电流及温升要求</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>J3</td>
+<td>公共输出端子</td>
+<td>满足5A持续负载</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>MOSFET的具体型号尚未锁定。这是一份方案级参考BOM，不是已经完成验证的量产BOM。</p>
+<h3>MOSFET选型重点</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>覆盖母线电压及瞬态尖峰</td>
+</tr>
+<tr class="even">
+<td>RDS(on)</td>
+<td>使用实际栅极电压和高温条件下的规格</td>
+</tr>
+<tr class="odd">
+<td>ID</td>
+<td>结合封装、PCB散热和环境温度判断</td>
+</tr>
+<tr class="even">
+<td>Qg</td>
+<td>影响驱动速度及故障关断时间</td>
+</tr>
+<tr class="odd">
+<td>VGS(max)</td>
+<td>与控制器栅极驱动能力匹配</td>
+</tr>
+<tr class="even">
+<td>SOA</td>
+<td>验证启动、线性调节及异常工作应力</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>优先考虑低热阻及大电流布线便利性</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>冗余设计中，每一路电源和MOSFET原则上都应能够独立承担全部负载，不能简单地将5A负载平均分配给两颗只能承受2.5A的器件。</p>
+<h3>双电源ORing PCB布局概念</h3>
+<p>布局概念图，不是实际封装、PCB铜箔或可生产Gerber文件。</p>
+<h3>工程避坑</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确处理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NMOS源漏极接反</td>
+<td>确保体二极管由输入指向输出</td>
+</tr>
+<tr class="even">
+<td>IN和OUT采样走线过长</td>
+<td>从MOSFET对应焊盘独立引出采样线</td>
+</tr>
+<tr class="odd">
+<td>采样线共用大电流铜箔压降</td>
+<td>尽量采用Kelvin采样思路</td>
+</tr>
+<tr class="even">
+<td>GATE走线过长</td>
+<td>控制器靠近MOSFET放置</td>
+</tr>
+<tr class="odd">
+<td>两路电源铜箔过窄</td>
+<td>每路按全部负载电流设计</td>
+</tr>
+<tr class="even">
+<td>只核算常温导通电阻</td>
+<td>使用高温条件下的最大导通电阻</td>
+</tr>
+<tr class="odd">
+<td>忽略输入电压尖峰</td>
+<td>根据线路寄生电感及浪涌配置保护</td>
+</tr>
+<tr class="even">
+<td>忽略输出电容充电浪涌</td>
+<td>必要时增加热插拔或eFuse保护</td>
+</tr>
+<tr class="odd">
+<td>将ORing当成主动均流</td>
+<td>使用独立均流方案实现均衡负载</td>
+</tr>
+<tr class="even">
+<td>将OFF当成完全断电开关</td>
+<td>单MOSFET体二极管仍可能正向导电</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>理想二极管ORing、电子保险丝和热插拔保护电路解决的是不同问题，实际工业电源设计中可以组合使用。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/53-1.svg" alt="图 2　理想二极管电源ORing电路"></button><figcaption>图 2　理想二极管电源ORing电路</figcaption></figure>
+</div>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="53" id="lab-053"><div class="eyebrow">离线交互 · 理论计算</div><h3>ORing：比较二极管与 MOSFET 导通损耗</h3><p class="equation">P二极管 = I × VF；P MOSFET = I² × RDS(on)</p><form class="calc"><div class="fieldgrid"><label>电流（A）<input inputmode="decimal" max="50" min="0" name="i" required step="0.01" type="number" value="5"></label><label>二极管压降（V）<input inputmode="decimal" max="3" min="0.01" name="vf" required step="0.01" type="number" value="0.5"></label><label>MOSFET 导通电阻（mΩ）<input inputmode="decimal" max="500" min="0.1" name="r" required step="0.1" type="number" value="10"></label></div><button type="reset">恢复示例值</button><output aria-live="polite">二极管 2.500 W · MOSFET 0.250 W</output></form><p class="fine">比较固定压降／导通电阻下的导通损耗，不计驱动、开关及温升。</p></section>

@@ -1,0 +1,404 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/80-0.svg" alt="图 1　多路电源上电时序控制电路"></button><figcaption>图 1　多路电源上电时序控制电路</figcaption></figure>
+<h2>为什么需要电源时序控制？</h2>
+<p>FPGA、SoC、DSP以及部分高性能处理器，通常需要多路不同电压的电源分别为内部功能模块供电。</p>
+<p>例如，一个数字处理系统可能包含以下电源：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电源网络</th>
+<th>电压</th>
+<th>示例用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VCC_CORE</td>
+<td>1.0V</td>
+<td>内核供电</td>
+</tr>
+<tr class="even">
+<td>VCC_AUX</td>
+<td>1.8V</td>
+<td>辅助电路供电</td>
+</tr>
+<tr class="odd">
+<td>VCC_IO</td>
+<td>3.3V</td>
+<td>IO接口供电</td>
+</tr>
+</tbody>
+</table></div>
+<p>如果这些电源同时启动，或者启动顺序不符合芯片要求，可能导致内部逻辑初始化异常、跨电源域反向供电、启动失败，甚至超过器件允许的电气条件。</p>
+<p>电源时序控制（Power Sequencing）的作用，就是让多路电源按照指定顺序、时间间隔和电压建立条件启动或关闭。</p>
+<p>同时启动，但由于各电源建立速度不同，达到正常电压的顺序可能不确定。</p>
+<p>先建立内核电源，再建立辅助电源，最后建立IO电源。本顺序仅为教学示例，并非所有FPGA的通用要求。</p>
+<h2>三种常见电源时序控制方案</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<colgroup>
+<col style="width:25%">
+<col style="width:25%">
+<col style="width:25%">
+<col style="width:25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>控制方案</th>
+<th>工作原理</th>
+<th>优点</th>
+<th>局限性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RC延时</td>
+<td>电容充电达到EN门限</td>
+<td>成本低</td>
+<td>无法确认前级电压正常</td>
+</tr>
+<tr class="even">
+<td>PGOOD级联</td>
+<td>前级PG控制后级EN</td>
+<td>具备电源状态关联</td>
+<td>时序灵活性有限</td>
+</tr>
+<tr class="odd">
+<td>专用时序控制器</td>
+<td>独立检测并控制多路电源</td>
+<td>控制精度高、功能丰富</td>
+<td>成本及设计复杂度较高</td>
+</tr>
+</tbody>
+</table></div>
+<p>TI还提供利用负载开关实现电源时序的参考设计，通过控制输出上升速度和放电过程，配合不同的控制网络实现多路供电管理。</p>
+<h2>经典电路一：PGOOD与EN级联</h2>
+<p>这是多路DC-DC电源系统中较常见的硬件时序控制方法。</p>
+<ul>
+<li>待机</li>
+<li>第一级</li>
+<li>第二级</li>
+<li>第三级 原版控件的选中状态不随文档导出。</li>
+</ul>
+<h3>电气连接表</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>网络</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>三个DC-DC模块分别连接12V</td>
+</tr>
+<tr class="even">
+<td>EN1</td>
+<td>外部系统启动信号</td>
+</tr>
+<tr class="odd">
+<td>PG1</td>
+<td>连接EN2，通过10kΩ上拉至3.3V_AON</td>
+</tr>
+<tr class="even">
+<td>PG2</td>
+<td>连接EN3，通过10kΩ上拉至3.3V_AON</td>
+</tr>
+<tr class="odd">
+<td>VOUT1</td>
+<td>1.0V内核电源</td>
+</tr>
+<tr class="even">
+<td>VOUT2</td>
+<td>1.8V辅助电源</td>
+</tr>
+<tr class="odd">
+<td>VOUT3</td>
+<td>3.3V IO电源</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>所有模块共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>3.3V_AON表示独立的常供电逻辑电源。不能直接使用尚未启动的第三级3.3V作为整个时序链的唯一上拉电源，否则可能产生启动依赖问题。</p>
+<p>实际使用TPS62130A时，必须补齐电感、电容、反馈分压及其他配置网络，并核对PG与EN的电平兼容性。</p>
+<h3>状态一：系统待机</h3>
+<p>三个转换器的输入电源已经建立，但EN1尚未有效。</p>
+<p>在所选器件能够保持PG低电平的有效供电条件下，PG1和PG2均保持低电平，后两级电源不会启动。</p>
+<p>PG1低电平时的电流路径为：</p>
+<p><strong>3.3V_AON → 10kΩ上拉电阻 → PG1内部开漏晶体管 → GND。</strong></p>
+<h3>状态二：第一级电源启动</h3>
+<p>EN1变为高电平，U1开始转换，VCC_CORE逐渐上升。</p>
+<p>在输出尚未满足PG释放条件时，PG1仍保持低电平，U2继续等待。</p>
+<h3>状态三：第二级电源启动</h3>
+<p>U1输出满足PG释放条件后，PG1内部开漏晶体管截止。</p>
+<p>上拉电阻使EN2节点变为高电平，U2开始建立1.8V辅助电源。</p>
+<h3>状态四：第三级电源启动</h3>
+<p>U2输出满足PG释放条件后，PG2释放。</p>
+<p>EN3被上拉至高电平，U3开始建立3.3V IO电源。</p>
+<p>最终三路电源依次完成启动。</p>
+<h3>状态五：前级电源故障</h3>
+<p>如果U1输出发生欠压，并满足PG故障检测条件，PG1被拉低，U2关闭。</p>
+<p>随后PG2可能拉低并关闭U3，形成级联关断。</p>
+<p>但这种方式不一定能够保证严格的反向掉电顺序。如果系统要求IO先关闭、辅助电源其次、内核最后关闭，则需要额外的掉电时序控制。</p>
+<h2>经典电路二：RC延时启动</h2>
+<p>RC延时功能电路。假设EN为高有效输入，输入漏电流可忽略，电容初始电压为0V。</p>
+<p>当3.3V电源建立后，电阻R1向电容C1充电。</p>
+<p>EN节点电压遵循一阶RC充电规律：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mi>S</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{EN}(t)=V_S(1-e^{-t/RC})
+</annotation></semantics></math></span></p>
+<p>当EN节点达到实际启动门限时，后级转换器开始工作。</p>
+<h3>参数计算实例</h3>
+<p>假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>充电电源</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>100kΩ</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF</td>
+</tr>
+<tr class="even">
+<td>EN启动门限</td>
+<td>1.2V（教学假设）</td>
+</tr>
+</tbody>
+</table></div>
+<p>RC时间常数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">
+\tau=RC
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>100</mn><mi>k</mi><mi>Ω</mi><mo>×</mo><mn>100</mn><mi>n</mi><mi>F</mi><mo>=</mo><mn>10</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=100k\Omega\times100nF=10ms
+</annotation></semantics></math></span></p>
+<p>实际达到EN启动门限的理论时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mi>−</mi><mi>R</mi><mi>C</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><msub><mi>V</mi><mi>S</mi></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t_d=-RC\ln\left(1-\frac{V_{TH}}{V_S}\right)
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mi>−</mi><mn>10</mn><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>1.2</mn><mn>3.3</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t_d=-10\ln\left(1-\frac{1.2}{3.3}\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>≈</mo><mn>4.52</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_d\approx4.52ms}
+</annotation></semantics></math></span></p>
+<p><strong>RC时间常数为10ms，并不意味着电源一定延时10ms启动。</strong></p>
+<p>实际延时取决于EN启动门限、电阻、电容、输入电压以及引脚漏电流。</p>
+<h3>TPS22918负载开关</h3>
+<p>TI集成负载开关，支持输出上升时间控制和可配置输出放电功能。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>器件特性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入工作范围</td>
+<td>1～5.5V</td>
+</tr>
+<tr class="even">
+<td>最大连续电流</td>
+<td>2A</td>
+</tr>
+<tr class="odd">
+<td>导通电阻</td>
+<td>52mΩ典型值，具体条件见手册</td>
+</tr>
+<tr class="even">
+<td>ON</td>
+<td>高有效开关控制</td>
+</tr>
+<tr class="odd">
+<td>CT</td>
+<td>调节输出上升时间</td>
+</tr>
+<tr class="even">
+<td>QOD</td>
+<td>配置输出放电</td>
+</tr>
+<tr class="odd">
+<td>主动过流保护</td>
+<td>不具备独立限流功能</td>
+</tr>
+</tbody>
+</table></div>
+<p>TPS22918适用于已经存在多路稳压电源，但需要进一步控制各负载供电时间的系统。它是负载开关，不是降压稳压器。</p>
+<p>TPS22918简化应用图。QOD直接连接VOUT用于快速放电配置；CT具体容量及CIN、COUT需按原厂设计条件选取。</p>
+<h3>浪涌电流计算</h3>
+<p>假设负载开关输出连接100μF电容，目标电压3.3V，输出采用近似线性斜率上升。</p>
+<p>电容充电电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mi>C</mi><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=C\frac{dV}{dt}
+</annotation></semantics></math></span></p>
+<p>若全幅上升时间为100μs：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mfrac><mrow><mn>3.3</mn><mi>V</mi></mrow><mrow><mn>100</mn><mi>μ</mi><mi>s</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=100\mu F\times\frac{3.3V}{100\mu s}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>3.3</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_C=3.3A}
+</annotation></semantics></math></span></p>
+<p>若将全幅上升时间延长至5ms：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mfrac><mrow><mn>3.3</mn><mi>V</mi></mrow><mrow><mn>5</mn><mi>m</mi><mi>s</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=100\mu F\times\frac{3.3V}{5ms}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>66</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_C=66mA}
+</annotation></semantics></math></span></p>
+<p><strong>不同上升时间对应的理论电容充电电流</strong></p>
+<p>理论计算，仅包含电容充电电流，不包含负载工作电流。3.3A已超过TPS22918的2A连续电流额定值，不能据此认为器件可以安全承受该启动过程。</p>
+<p>实际设计需要将负载电流与电容充电电流叠加考虑，并核对器件瞬态能力、温升及上游电源供电能力。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0 to 30</p>
+<p><strong>Step:</strong> 1</p>
+</blockquote>
+<h2>专用电源时序控制器</h2>
+<p>对于多路电源数量较多、上电及掉电顺序复杂的系统，可以考虑专用电源时序控制器。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>厂商</th>
+<th>设计方向</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>LM3880</td>
+<td>TI</td>
+<td>三路电源时序控制</td>
+</tr>
+<tr class="even">
+<td>UCD9090</td>
+<td>TI</td>
+<td>多路数字电源监控与时序管理</td>
+</tr>
+<tr class="odd">
+<td>ADM1186</td>
+<td>ADI</td>
+<td>多路电源监控与时序控制</td>
+</tr>
+<tr class="even">
+<td>TPS22918</td>
+<td>TI</td>
+<td>负载供电开关及上升时间控制</td>
+</tr>
+</tbody>
+</table></div>
+<p>选型时应关注电源通道数量、检测门限精度、延时时间、故障处理逻辑、掉电顺序及配置方式。</p>
+<h2>PCB设计注意事项</h2>
+<p>PCB功能布局示意，不代表真实封装及可生产的布线。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PG及EN走线</td>
+<td>远离SW节点、电感及高dv/dt区域</td>
+</tr>
+<tr class="even">
+<td>RC延时电容</td>
+<td>靠近EN引脚，减小干扰</td>
+</tr>
+<tr class="odd">
+<td>上拉电阻</td>
+<td>确认上拉电源能够提前建立</td>
+</tr>
+<tr class="even">
+<td>输入去耦</td>
+<td>各级转换器独立配置就近输入电容</td>
+</tr>
+<tr class="odd">
+<td>功率回路</td>
+<td>缩小高di/dt回路面积</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>核对有效容量及直流偏压特性</td>
+</tr>
+<tr class="odd">
+<td>参考地</td>
+<td>保持连续低阻抗地平面</td>
+</tr>
+<tr class="even">
+<td>测试点</td>
+<td>每路VOUT、PG、EN均预留测试点</td>
+</tr>
+<tr class="odd">
+<td>跨电源域</td>
+<td>检查未上电器件的IO反向供电</td>
+</tr>
+<tr class="even">
+<td>掉电设计</td>
+<td>单独核对关闭顺序及输出放电时间</td>
+</tr>
+</tbody>
+</table></div>
+<h2>硬件工程常见错误</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>可能后果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>直接使用RC时间常数作为延时</td>
+<td>实际启动时间计算错误</td>
+</tr>
+<tr class="even">
+<td>将PG直接连接电源</td>
+<td>开漏输出可能损坏</td>
+</tr>
+<tr class="odd">
+<td>PG上拉至尚未启动的电源</td>
+<td>产生循环依赖，无法正常启动</td>
+</tr>
+<tr class="even">
+<td>忽略PG在完全掉电时的状态</td>
+<td>错误启动后级电源</td>
+</tr>
+<tr class="odd">
+<td>忽略EN输入漏电流</td>
+<td>RC延时发生偏移或无法达到门限</td>
+</tr>
+<tr class="even">
+<td>将负载开关当作稳压器</td>
+<td>输出电压不符合预期</td>
+</tr>
+<tr class="odd">
+<td>将负载开关当作限流芯片</td>
+<td>无法获得预期的过流保护</td>
+</tr>
+<tr class="even">
+<td>只设计上电、不设计掉电</td>
+<td>不满足目标芯片关断要求</td>
+</tr>
+<tr class="odd">
+<td>照搬其他FPGA的启动顺序</td>
+<td>可能违反目标器件电源规范</td>
+</tr>
+</tbody>
+</table></div>

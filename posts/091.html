@@ -1,0 +1,499 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/91-0.svg" alt="图 1　电源掉电检测电路"></button><figcaption>图 1　电源掉电检测电路</figcaption></figure>
+<h2>什么是电源掉电检测？</h2>
+<p>电源掉电检测电路是一种在系统供电完全失效之前，提前识别输入电压异常，并向主控芯片发送预警信号的电路。</p>
+<p>普通电子设备突然断电时，MCU可能来不及完成数据保存，导致运行参数丢失、Flash写入中断、文件系统损坏或者设备状态异常。</p>
+<p>解决这一问题，需要三个相互配合的部分：</p>
+<ul>
+<li>掉电检测电路：提前识别输入电压下降。</li>
+<li>储能供电电路：断电后短时间维持MCU运行。</li>
+<li>软件应急处理：关闭非必要负载，完成关键数据保存。</li>
+</ul>
+<p>掉电检测负责争取时间，储能电容负责提供能量，而软件决定如何利用这段时间。</p>
+<h2>核心元器件介绍</h2>
+<p>Texas Instruments</p>
+<p>内置400mV参考电压、双比较器及开漏输出，可用于过压和欠压监控。</p>
+<p>根据TI原厂资料，TPS3700的供电范围为1.8～18V，内部上升检测门限为400mV，具有内置迟滞功能，两个比较器均采用开漏输出。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>规格或设计说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>芯片型号</td>
+<td>TPS3700</td>
+</tr>
+<tr class="even">
+<td>工作电压</td>
+<td>1.8～18V</td>
+</tr>
+<tr class="odd">
+<td>上升检测门限</td>
+<td>400mV</td>
+</tr>
+<tr class="even">
+<td>上升门限精度</td>
+<td>±1%，原厂规定条件下</td>
+</tr>
+<tr class="odd">
+<td>比较器数量</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>输出类型</td>
+<td>开漏</td>
+</tr>
+<tr class="odd">
+<td>本期使用通道</td>
+<td>INA+、OUTA</td>
+</tr>
+<tr class="even">
+<td>检测功能</td>
+<td>输入电源欠压预警</td>
+</tr>
+</tbody>
+</table></div>
+<p>OUTA在INA+电压跌破下降检测门限时被拉低。恢复时需要超过上升门限，不能忽略内部迟滞。</p>
+<h2>经典电路原理图</h2>
+<p>教学拓扑：D1隔离输入电源与储能节点，TPS3700由储能节点供电，检测未经储能电容维持的原始输入电压。</p>
+<h2>元器件参数</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>参数或型号</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>TPS3700</td>
+<td>掉电检测</td>
+</tr>
+<tr class="even">
+<td>U2</td>
+<td>3.3V低压差稳压器</td>
+<td>MCU供电</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>SS14或满足要求的肖特基二极管</td>
+<td>防止储能反向释放</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>100kΩ，1%</td>
+<td>检测分压上臂</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>10kΩ，1%</td>
+<td>检测分压下臂</td>
+</tr>
+<tr class="even">
+<td>R3</td>
+<td>10kΩ</td>
+<td>开漏输出上拉</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>1000μF/10V</td>
+<td>掉电储能</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>100nF</td>
+<td>TPS3700电源去耦</td>
+</tr>
+</tbody>
+</table></div>
+<h2>电气连接关系</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>网络</th>
+<th>连接关系</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>D1阳极、R1上端</td>
+</tr>
+<tr class="even">
+<td>VHOLD</td>
+<td>D1阴极、C1正极、LDO输入、TPS3700 VDD</td>
+</tr>
+<tr class="odd">
+<td>SENSE</td>
+<td>R1下端、R2上端、INA+</td>
+</tr>
+<tr class="even">
+<td>PF_N</td>
+<td>OUTA、R3下端、MCU中断输入</td>
+</tr>
+<tr class="odd">
+<td>3.3V</td>
+<td>LDO输出、R3上端、MCU电源</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>R2下端、C1负极、INB−及所有公共地</td>
+</tr>
+<tr class="odd">
+<td>OUTB</td>
+<td>未使用，悬空</td>
+</tr>
+</tbody>
+</table></div>
+<p>实际设计中还需要配置LDO所要求的输入、输出电容及使能引脚。</p>
+<p><strong>最关键的连接：检测点必须位于隔离二极管之前，储能电容必须位于隔离二极管之后。</strong></p>
+<h2>动态电路工作原理</h2>
+<ul>
+<li>正常供电</li>
+<li>突然断电</li>
+<li>储能耗尽 原版控件的选中状态不随文档导出。</li>
+</ul>
+<h3>电流路径分析</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>工作阶段</th>
+<th>常规电流路径</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>正常供电</td>
+<td>VIN → D1 → LDO → MCU → GND</td>
+</tr>
+<tr class="even">
+<td>电容充电</td>
+<td>VIN → D1 → C1 → GND</td>
+</tr>
+<tr class="odd">
+<td>输入检测</td>
+<td>VIN → R1 → R2 → GND</td>
+</tr>
+<tr class="even">
+<td>掉电储能</td>
+<td>C1正极 → LDO → MCU → GND → C1负极</td>
+</tr>
+<tr class="odd">
+<td>掉电信号拉低</td>
+<td>3.3V → R3 → OUTA内部下拉管 → GND</td>
+</tr>
+</tbody>
+</table></div>
+<p>D1在掉电后阻止C1向输入侧其他负载反向放电，从而尽可能延长关键电路的运行时间。</p>
+<h2>掉电检测门限计算</h2>
+<p>TPS3700内部比较器具有400mV上升门限及内部迟滞。</p>
+<p>检测分压公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=V_{IN}\frac{R_2}{R_1+R_2}
+</annotation></semantics></math></span></p>
+<p>代入R1＝100kΩ，R2＝10kΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mn>11</mn></mfrac></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=\frac{V_{IN}}{11}
+</annotation></semantics></math></span></p>
+<p>输入电压为5V时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mfrac><mn>5</mn><mn>11</mn></mfrac><mo>=</mo><mn>454.5</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=\frac{5}{11}=454.5mV
+</annotation></semantics></math></span></p>
+<p>输入电压的标称上升检测门限为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>,</mo><mi>R</mi><mi>I</mi><mi>S</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>0.4</mn><mo>×</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">
+V_{IN,RISING}=0.4\times11
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>,</mo><mi>R</mi><mi>I</mi><mi>S</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>4.4</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{IN,RISING}=4.4V}
+</annotation></semantics></math></span></p>
+<p>实际下降触发门限需要扣除比较器内部迟滞：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>,</mo><mi>F</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>0.4</mn><mo>−</mo><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">
+V_{IN,FALLING}=(0.4-V_{HYS})\times11
+</annotation></semantics></math></span></p>
+<p>例如，仅为说明计算方法，假设内部迟滞为5mV，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>,</mo><mi>F</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>0.395</mn><mo>×</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">
+V_{IN,FALLING}=0.395\times11
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>,</mo><mi>F</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>4.345</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{IN,FALLING}=4.345V}
+</annotation></semantics></math></span></p>
+<p>这里的5mV为教学计算假设，不作为本次核实的原厂保证参数。量产设计应使用数据手册规定的迟滞及门限容差。</p>
+<h2>储能电容如何计算？</h2>
+<p>这是本期最重要的工程计算。</p>
+<p>假设使用LDO供电，并在短时间内近似认为储能电容放电电流恒定。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mi>C</mi><mfrac><mrow><mi>Δ</mi><mi>V</mi></mrow><mrow><mi>Δ</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I=C\frac{\Delta V}{\Delta t}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>C</mi><mo>=</mo><mfrac><mrow><mi>I</mi><mi>Δ</mi><mi>t</mi></mrow><mrow><mi>Δ</mi><mi>V</mi></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{C=\frac{I\Delta t}{\Delta V}}
+</annotation></semantics></math></span></p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>假设数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>二极管正向压降</td>
+<td>0.3V</td>
+</tr>
+<tr class="odd">
+<td>突然断电时储能初始电压</td>
+<td>4.7V</td>
+</tr>
+<tr class="even">
+<td>LDO输出电压</td>
+<td>3.3V</td>
+</tr>
+<tr class="odd">
+<td>假设最大压差</td>
+<td>0.2V</td>
+</tr>
+<tr class="even">
+<td>最低储能电压</td>
+<td>3.5V</td>
+</tr>
+<tr class="odd">
+<td>掉电阶段总电流</td>
+<td>30mA</td>
+</tr>
+<tr class="even">
+<td>数据保存目标时间</td>
+<td>20ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>允许储能电压下降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>V</mi><mo>=</mo><mn>4.7</mn><mo>−</mo><mn>3.5</mn><mo>=</mo><mn>1.2</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V=4.7-3.5=1.2V
+</annotation></semantics></math></span></p>
+<p>理论所需电容：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mfrac><mrow><mn>0.03</mn><mo>×</mo><mn>0.02</mn></mrow><mn>1.2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+C=\frac{0.03\times0.02}{1.2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>C</mi><mo>=</mo><mn>500</mn><mi>μ</mi><mi>F</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{C=500\mu F}
+</annotation></semantics></math></span></p>
+<p>500μF是上述理想条件下的最低理论值，不包含设计余量。</p>
+<h2>考虑电容容差</h2>
+<p>假设选用1000μF电解电容，容量负偏差为20%。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>M</mi><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>1000</mn><mo>×</mo><mn>0.8</mn><mo>=</mo><mn>800</mn><mi>μ</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">
+C_{MIN}=1000\times0.8=800\mu F
+</annotation></semantics></math></span></p>
+<p>理论保持时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>800</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>1.2</mn></mrow><mn>0.03</mn></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{800\times10^{-6}\times1.2}{0.03}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>=</mo><mn>32</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t=32ms}
+</annotation></semantics></math></span></p>
+<p>在这些假设条件下，32ms大于20ms的数据保存目标。</p>
+<p>但如果输入电压缓慢下降，触发掉电检测时储能电压可能已经低于4.7V，因此不能把32ms视为所有掉电情况下的保证保持时间。</p>
+<h2>不同储能电容的保持时间</h2>
+<p>计算条件：初始储能电压4.7V，最低电压3.5V，总电流30mA，容量负偏差20%。</p>
+<figure class="data-chart" data-chart="{" charttype":"bar","xkey":"c","series":[{"datakey":"t","label":"理论保持时间","valuesuffix":"ms"><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>c</th><th>理论保持时间</th></tr></thead><tbody><tr><td>100μF</td><td>3.2ms</td></tr><tr><td>220μF</td><td>7.04ms</td></tr><tr><td>470μF</td><td>15.04ms</td></tr><tr><td>680μF</td><td>21.76ms</td></tr><tr><td>1000μF</td><td>32ms</td></tr><tr><td>2200μF</td><td>70.4ms</td></tr><tr><td>4700μF</td><td>150.4ms</td></tr></tbody></table></div></details></figure>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>标称容量</th>
+<th>理论保持时间</th>
+<th>20ms目标</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100μF</td>
+<td>3.20ms</td>
+<td>不满足</td>
+</tr>
+<tr class="even">
+<td>220μF</td>
+<td>7.04ms</td>
+<td>不满足</td>
+</tr>
+<tr class="odd">
+<td>470μF</td>
+<td>15.04ms</td>
+<td>不满足</td>
+</tr>
+<tr class="even">
+<td>680μF</td>
+<td>21.76ms</td>
+<td>理论满足，余量较小</td>
+</tr>
+<tr class="odd">
+<td>1000μF</td>
+<td>32.00ms</td>
+<td>理论满足</td>
+</tr>
+<tr class="even">
+<td>2200μF</td>
+<td>70.40ms</td>
+<td>理论满足</td>
+</tr>
+<tr class="odd">
+<td>4700μF</td>
+<td>150.40ms</td>
+<td>理论满足</td>
+</tr>
+</tbody>
+</table></div>
+<p>电容并不是越大越好。过大的储能电容可能增加上电浪涌电流，影响电源启动，并提高二极管及前级电源的应力。</p>
+<h2>掉电检测时序波形</h2>
+<p>突发断电理论时序示意。采用800μF有效容量及30mA恒定放电电流，忽略传播延迟。32ms为计算值，非示波器实测结果。</p>
+<p>系统检测到掉电后，应立即启动数据保存程序，而不是等到MCU供电电压已经跌落至最低工作电压才开始处理。</p>
+<h2>MCU掉电处理流程</h2>
+<p>示意程序：</p>
+<div class="sourceCode" id="p091-cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="p091-cb2-1"><span class="dt">volatile</span> <span class="dt">bool</span> power_fail <span class="op">=</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="p091-cb2-2"></span>
+<span id="p091-cb2-3"><span class="dt">void</span> PowerFail_IRQHandler<span class="op">(</span><span class="dt">void</span><span class="op">)</span></span>
+<span id="p091-cb2-4"><span class="op">{</span></span>
+<span id="p091-cb2-5">    Clear_PowerFail_Interrupt<span class="op">();</span></span>
+<span id="p091-cb2-6"></span>
+<span id="p091-cb2-7">    Disable_Nonessential_Loads<span class="op">();</span></span>
+<span id="p091-cb2-8"></span>
+<span id="p091-cb2-9">    power_fail <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="p091-cb2-10"><span class="op">}</span></span>
+<span id="p091-cb2-11"></span>
+<span id="p091-cb2-12"><span class="dt">void</span> Emergency_Save_Task<span class="op">(</span><span class="dt">void</span><span class="op">)</span></span>
+<span id="p091-cb2-13"><span class="op">{</span></span>
+<span id="p091-cb2-14">    <span class="cf">if</span> <span class="op">(!</span>power_fail<span class="op">)</span></span>
+<span id="p091-cb2-15">        <span class="cf">return</span><span class="op">;</span></span>
+<span id="p091-cb2-16"></span>
+<span id="p091-cb2-17">    Stop_Normal_Tasks<span class="op">();</span></span>
+<span id="p091-cb2-18"></span>
+<span id="p091-cb2-19">    Save_Critical_Data<span class="op">();</span></span>
+<span id="p091-cb2-20"></span>
+<span id="p091-cb2-21">    Commit_CRC_And_Valid_Flag<span class="op">();</span></span>
+<span id="p091-cb2-22"></span>
+<span id="p091-cb2-23">    Enter_Safe_State<span class="op">();</span></span>
+<span id="p091-cb2-24"><span class="op">}</span></span></code></pre></div>
+<p>以上为通用C语言伪代码，并非针对某款STM32的完整可编译程序。</p>
+<p>实际工程中应优先使用预擦除存储区域、双备份、CRC校验及原子提交机制，避免在有限的储能时间内执行耗时且不可预测的Flash擦除操作。</p>
+<h2>应用场景</h2>
+<p>掉电保存运行参数和设备状态。</p>
+<p>保存累计计量数据。</p>
+<p>保存采集数据并安全结束写入。</p>
+<p>保存校准参数及运行配置。</p>
+<h2>PCB设计与工程避坑</h2>
+<p>PCB功能布局示意，非实际生产Gerber文件。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>检测取样点</td>
+<td>必须在隔离器件之前</td>
+</tr>
+<tr class="even">
+<td>储能电容位置</td>
+<td>隔离器件之后，靠近稳压器输入</td>
+</tr>
+<tr class="odd">
+<td>储能回路</td>
+<td>短而宽，降低寄生阻抗</td>
+</tr>
+<tr class="even">
+<td>检测芯片供电</td>
+<td>掉电后仍需维持有效工作</td>
+</tr>
+<tr class="odd">
+<td>去耦电容</td>
+<td>靠近TPS3700 VDD</td>
+</tr>
+<tr class="even">
+<td>二极管选型</td>
+<td>核对压降、反向漏电及浪涌能力</td>
+</tr>
+<tr class="odd">
+<td>电解电容选型</td>
+<td>核对容量容差、ESR、寿命及低温性能</td>
+</tr>
+<tr class="even">
+<td>分压电阻</td>
+<td>建议1%或更高精度</td>
+</tr>
+<tr class="odd">
+<td>MCU复位</td>
+<td>合理配置BOR门限</td>
+</tr>
+<tr class="even">
+<td>测试点</td>
+<td>预留VIN、VHOLD、3.3V及PF_N</td>
+</tr>
+<tr class="odd">
+<td>上电浪涌</td>
+<td>检查大电容充电对前级电源的影响</td>
+</tr>
+<tr class="even">
+<td>数据保存</td>
+<td>使用最坏条件写入时间进行设计</td>
+</tr>
+</tbody>
+</table></div>
+<h3>常见错误</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>错误设计</th>
+<th>可能后果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>检测点放在储能电容后面</td>
+<td>掉电预警过晚</td>
+</tr>
+<tr class="even">
+<td>没有隔离二极管</td>
+<td>储能被其他负载消耗</td>
+</tr>
+<tr class="odd">
+<td>比较器由原始输入供电</td>
+<td>断电时检测功能可能提前失效</td>
+</tr>
+<tr class="even">
+<td>电容容量只按标称值计算</td>
+<td>实际保持时间不足</td>
+</tr>
+<tr class="odd">
+<td>忽略Flash擦除时间</td>
+<td>数据保存失败</td>
+</tr>
+<tr class="even">
+<td>忽略电容ESR</td>
+<td>掉电瞬间电压突降</td>
+</tr>
+<tr class="odd">
+<td>MCU掉电后仍驱动其他模块</td>
+<td>储能消耗或反向灌电</td>
+</tr>
+<tr class="even">
+<td>忽略输入缓慢下降情况</td>
+<td>预警时剩余能量不足</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>工程总结：掉电检测不是简单地检测电源消失，而是必须在电源完全失效之前，为关键操作争取足够的时间和能量。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/91-1.svg" alt="图 2　电源掉电检测电路"></button><figcaption>图 2　电源掉电检测电路</figcaption></figure>
+</div>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="91" id="lab-091"><div class="eyebrow">离线交互 · 理论计算</div><h3>掉电检测：算储能电容与保持时间</h3><p class="equation">t = C有效 × ΔV ÷ I；C有效 = C标称 × (1 − 负偏差)</p><form class="calc"><div class="fieldgrid"><label>标称电容（μF）<input inputmode="decimal" max="100000" min="0.1" name="c" required step="0.1" type="number" value="1000"></label><label>容量负偏差（%）<input inputmode="decimal" max="99" min="0" name="tol" required step="0.1" type="number" value="20"></label><label>允许压降（V）<input inputmode="decimal" max="60" min="0.01" name="v" required step="0.01" type="number" value="1.2"></label><label>负载电流（mA）<input inputmode="decimal" max="10000" min="0.1" name="i" required step="0.1" type="number" value="30"></label><label>目标时间（ms）<input inputmode="decimal" max="10000" min="0.01" name="t" required step="0.01" type="number" value="20"></label></div><button type="reset">恢复示例值</button><output aria-live="polite">理论保持 32.00 ms · 最低有效容量 500.0 μF</output></form><p class="fine">恒流放电近似，仅计设定的容量负偏差；未考虑 ESR、温度、老化或检测延迟。</p></section>

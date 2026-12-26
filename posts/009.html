@@ -1,0 +1,168 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/9-0.svg" alt="图 1　RC高通滤波电路"></button><figcaption>图 1　RC高通滤波电路</figcaption></figure>
+<p class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi></mrow></mfrac><mo>≈</mo><mn>159.15</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">
+f_c=\frac{1}{2\pi RC}\approx159.15\,\mathrm{Hz}
+</annotation></semantics></math></p>
+<p>电子元器件特性 · 经典电路分析 · 硬件设计避坑</p>
+<p><strong>1. 什么是RC高通滤波器？</strong></p>
+<p>RC高通滤波器是一种由电阻和电容组成的无源滤波电路，能够衰减低频信号，并使较高频率的信号相对容易通过。</p>
+<p>它可以用于隔离直流偏置、交流信号耦合、抑制低频漂移及模拟信号调理。</p>
+<p><strong>2. 电容为什么能够隔直通交？</strong></p>
+<p>理想电容满足以下关系：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mi>C</mi><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+i=C\frac{dV}{dt}
+</annotation></semantics></math></span></p>
+<p>当电容两端电压保持恒定时，理想电容没有持续电流。</p>
+<p>对于交流信号，电容两端电压不断变化，因此存在交变电流。</p>
+<p>电容的容抗幅值为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>X</mi><mi>C</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mi>f</mi><mi>C</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+|X_C|=\frac{1}{2\pi fC}
+</annotation></semantics></math></span></p>
+<p>频率越高，理想电容容抗越小。但真实电容存在漏电流、ESR、ESL及自谐振频率，不能认为任何频率的交流信号都可以无损通过。</p>
+<p class="eq">本例采用C1=100nF、R1=10kΩ。</p>
+<p>Vin连接电容C1的一端，C1另一端连接Vout节点，R1连接在Vout与GND之间。输入信号源与输出测量端使用同一个参考地。</p>
+<p>输出电压从电阻R1两端取得。</p>
+<p>理论分析假设信号源内阻为零、后级输入阻抗无限大、元器件均为理想模型。</p>
+<p>假设输入从0V跳变到3.3V，电容初始电压为零。</p>
+<p>在理想模型中，跳变瞬间Vout也跳到3.3V，随后随着电容充电，输出电压逐渐下降。</p>
+<p>充电电流路径为：</p>
+<p>Vin → C1 → Vout → R1 → GND → 信号源回路。</p>
+<p>最终电容两端建立3.3V电压，输出趋近0V，电流趋近零。</p>
+<p>这就是高通电路隔离稳定直流分量的基本原理。</p>
+<p>当输入频率为10Hz时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>X</mi><mi>C</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>≈</mo><mn>159.15</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+|X_C|\approx159.15k\Omega
+</annotation></semantics></math></span></p>
+<p>电容容抗远大于10kΩ电阻，因此输出幅值较小。</p>
+<p>理论幅值比例约为6.27%。</p>
+<p>当输入频率为1kHz时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>X</mi><mi>C</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>≈</mo><mn>1.59</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+|X_C|\approx1.59k\Omega
+</annotation></semantics></math></span></p>
+<p>此时电容容抗明显小于10kΩ电阻，输出幅值接近输入幅值。</p>
+<p>理论幅值比例约为98.76%。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+f_c=\frac{1}{2\pi RC}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mo>×</mo><mn>10000</mn><mo>×</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+f_c=\frac{1}{2\pi\times10000\times100\times10^{-9}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>≈</mo><mn>159.15</mn><mi>H</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">
+f_c\approx159.15Hz
+</annotation></semantics></math></span></p>
+<p>在截止频率处，输出幅值约为输入的70.7%，对应−3.01dB。</p>
+<p>截止频率以下并不是完全没有输出，而是随着频率降低逐渐衰减。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>s</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>s</mi><mi>R</mi><mi>C</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>s</mi><mi>R</mi><mi>C</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+H(s)=\frac{sRC}{1+sRC}
+</annotation></semantics></math></span></p>
+<p>幅值响应：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><mi>H</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>f</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi><mi>f</mi><mi>R</mi><mi>C</mi></mrow><msqrt><mrow><mn>1</mn><mo>+</mo><msup><mrow><mo form="prefix" stretchy="true">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mi>R</mi><mi>C</mi><mo form="postfix" stretchy="true">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">
+|H(f)|=\frac{2\pi fRC}{\sqrt{1+(2\pi fRC)^2}}
+</annotation></semantics></math></span></p>
+<p>相位响应：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>f</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msup><mn>90</mn><mo>∘</mo></msup><mo>−</mo><mo>arctan</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mi>R</mi><mi>C</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\varphi(f)=90^\circ-\arctan(2\pi fRC)
+</annotation></semantics></math></span></p>
+<p>对于非零正弦频率，理想一阶RC高通输出相位超前于输入。在截止频率处，相位超前45°。</p>
+<p>远低于截止频率时，幅频曲线的渐近斜率为+20dB/十倍频。</p>
+<p>假设输入正弦信号峰值为1V。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入频率</th>
+<th>输出峰值</th>
+<th>幅值比例</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>稳态直流</td>
+<td>0V</td>
+<td>0%</td>
+</tr>
+<tr class="even">
+<td>10Hz</td>
+<td>0.063V</td>
+<td>6.27%</td>
+</tr>
+<tr class="odd">
+<td>100Hz</td>
+<td>0.532V</td>
+<td>53.20%</td>
+</tr>
+<tr class="even">
+<td>159.15Hz</td>
+<td>0.707V</td>
+<td>70.71%</td>
+</tr>
+<tr class="odd">
+<td>1kHz</td>
+<td>0.988V</td>
+<td>98.76%</td>
+</tr>
+<tr class="even">
+<td>10kHz</td>
+<td>0.9999V</td>
+<td>99.99%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本例时间常数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi><mo>=</mo><mn>1</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=RC=1ms
+</annotation></semantics></math></span></p>
+<p>输入从0V跳变至3.3V时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>3.3</mn><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mn>0.001</mn></mrow></msup></mrow><annotation encoding="application/x-tex">
+V_{out}(t)=3.3e^{-t/0.001}
+</annotation></semantics></math></span></p>
+<p>经过1ms，输出约为1.214V；经过5ms，输出约为22.2mV。</p>
+<p>如果输入在充分稳定后从3.3V下降到0V，理想输出会瞬间产生−3.3V负脉冲，再逐渐恢复至0V。</p>
+<p>这是将RC高通直接连接单电源MCU时需要特别注意的风险。</p>
+<p>如果输出连接10kΩ负载，则负载与R1并联，等效电阻变为5kΩ。</p>
+<p>假设信号源内阻仍为零，新的截止频率为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mi>′</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mo>×</mo><mn>5000</mn><mo>×</mo><mn>100</mn><mi>n</mi><mi>F</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+f_c'=\frac{1}{2\pi\times5000\times100nF}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mi>′</mi><mo>≈</mo><mn>318.31</mn><mi>H</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">
+f_c'\approx318.31Hz
+</annotation></semantics></math></span></p>
+<p>可见，后级负载会改变滤波器的频率响应。</p>
+<p>如果前级信号源还存在串联输出阻抗，则需要同时考虑通带增益下降及极点变化。</p>
+<p><strong>12. STM32 ADC交流耦合应用</strong></p>
+<p>假设传感器输出由直流偏置和交流信号组成：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>+</mo><mn>0.5</mn><mo>sin</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{in}=2+0.5\sin(2\pi ft)
+</annotation></semantics></math></span></p>
+<p>若直接经过接地型RC高通，稳态输出交流信号会围绕0V上下变化，可能出现负电压。</p>
+<p>对于常见的0～3.3V ADC，不能直接假定这种信号满足输入范围要求。</p>
+<p>可以将R1下端连接到稳定的1.65V偏置参考，而不是直接连接GND，使交流信号围绕1.65V变化。</p>
+<p>偏置参考需要具有适当的交流低阻抗，并根据ADC采样条件考虑缓冲、保护及建立时间。</p>
+<p>电阻应考虑阻值公差、温度系数、噪声及后级负载。</p>
+<p>电容应考虑容量公差、耐压、漏电流、介质特性、直流偏压及寄生参数。</p>
+<p>本例可优先考虑合适规格的非极性陶瓷电容。若使用有极性电容，必须检查实际两端电压及极性是否始终满足要求。</p>
+<ul>
+<li>耦合电容及偏置电阻合理靠近后级输入端。</li>
+<li>敏感模拟节点走线尽量短，远离高速数字信号和开关电源节点。</li>
+<li>高阻输入节点注意PCB表面污染及漏电。</li>
+<li>保持连续、低噪声的参考地及合理的回流路径。</li>
+<li>检查输入阶跃造成的正负瞬态电压。</li>
+<li>不要将隔直电容当作电气安全隔离器件。</li>
+<li>截止频率应根据有效信号带宽选择，避免有用低频信号被过度衰减。</li>
+</ul>
+<p>音频交流耦合、传感器交流信号提取、低频漂移抑制、振动信号检测、脉冲边沿提取及模拟前端信号调理。</p>
+<p>RC高通滤波器通过电容与电阻构成频率相关的分压网络。</p>
+<p>电容串联、电阻连接参考节点，输出从电阻两端取得。</p>
+<p>它可以隔离稳定直流分量，并对低频信号产生较强衰减。</p>
+<p>实际设计必须考虑前后级阻抗、信号带宽、偏置电压和器件非理想特性。</p>
+<p>本文全部计算均为理想模型理论值，未进行SPICE仿真或实际硬件测试。</p>
+<h2>阶跃响应：为什么隔直电路也会产生负电压？</h2>
+<p>理论示意：输入高电平持续5ms，RC时间常数为1ms，因此下降沿负峰值约为−3.278V。</p>
+<p><strong>这是本期最值得强调的工程知识。</strong> 电容能够隔离稳定直流分量，并不意味着它能够保护后级输入不出现过压或负压。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/9-1.svg" alt="图 2　RC高通滤波电路"></button><figcaption>图 2　RC高通滤波电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/9-2.svg" alt="图 3　RC高通滤波电路"></button><figcaption>图 3　RC高通滤波电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/9-3.svg" alt="图 4　RC高通滤波电路"></button><figcaption>图 4　RC高通滤波电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/9-4.svg" alt="图 5　RC高通滤波电路"></button><figcaption>图 5　RC高通滤波电路</figcaption></figure>
+</div>

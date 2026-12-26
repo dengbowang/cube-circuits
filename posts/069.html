@@ -1,0 +1,398 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/69-0.svg" alt="图 1　电子保险丝 eFuse 保护电路"></button><figcaption>图 1　电子保险丝 eFuse 保护电路</figcaption></figure>
+<h2>什么是电子保险丝？</h2>
+<p>电子保险丝（Electronic Fuse，简称eFuse）是一种利用半导体功率开关和检测控制电路实现电源保护的器件。</p>
+<p>传统保险丝依靠电流产生的热量使熔体熔断，从而切断电路。而电子保险丝通过检测电流、电压和温度，主动控制内部功率MOSFET。</p>
+<p>它可以将多种电源保护功能集成在一颗芯片中，包括浪涌电流管理、过流限制、短路保护、过压保护、欠压保护及过温关断。</p>
+<p>通过熔体发热熔断实现保护。</p>
+<p>通过集成功率MOSFET和控制电路实现保护。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>传统保险丝</th>
+<th>eFuse</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>保护原理</td>
+<td>热熔断</td>
+<td>电子检测与控制</td>
+</tr>
+<tr class="even">
+<td>故障恢复</td>
+<td>通常需要更换</td>
+<td>视型号及故障类型而定</td>
+</tr>
+<tr class="odd">
+<td>浪涌限制</td>
+<td>通常不主动控制</td>
+<td>可实现</td>
+</tr>
+<tr class="even">
+<td>限流阈值</td>
+<td>由熔体特性决定</td>
+<td>部分型号可编程</td>
+</tr>
+<tr class="odd">
+<td>反向电流保护</td>
+<td>不具备方向识别</td>
+<td>部分型号支持</td>
+</tr>
+<tr class="even">
+<td>电路复杂度</td>
+<td>低</td>
+<td>较高</td>
+</tr>
+<tr class="odd">
+<td>故障失效风险</td>
+<td>需要核查分断能力</td>
+<td>需要考虑半导体失效短路</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>电子保险丝不能在所有应用中直接替代传统保险丝。对于存在安规要求或较高故障能量的系统，仍需评估独立熔断保护。</p>
+<h2>TPS25940芯片介绍</h2>
+<p>TPS25940是Texas Instruments推出的一款低压eFuse器件，内部采用背靠背功率MOSFET结构。</p>
+<p>其主要特点如下：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>推荐输入电压</td>
+<td>2.7～18V</td>
+</tr>
+<tr class="even">
+<td>输入绝对最大额定值</td>
+<td>20V</td>
+</tr>
+<tr class="odd">
+<td>典型导通电阻</td>
+<td>42mΩ</td>
+</tr>
+<tr class="even">
+<td>标称可调限流范围</td>
+<td>0.6～5.3A</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>WQFN-20，3×4mm</td>
+</tr>
+<tr class="even">
+<td>输出电压上升速度</td>
+<td>外部电容配置</td>
+</tr>
+<tr class="odd">
+<td>反向电流阻断</td>
+<td>支持</td>
+</tr>
+<tr class="even">
+<td>TPS25940A</td>
+<td>热故障自动重试</td>
+</tr>
+<tr class="odd">
+<td>TPS25940L</td>
+<td>热故障锁存</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上为原厂规格摘要。绝对最大额定值不是允许长期工作的电压。</p>
+<h2>内部功能框图</h2>
+<p>功能概念图。两个MOSFET的体二极管方向相反；控制模块仅用于说明功能，不代表芯片内部晶体管级电路。</p>
+<p>背靠背MOSFET结构的优势是，在相应的关断控制条件下，可以阻断两个方向的电流通路。</p>
+<p>相比上一期LM5069外置MOSFET方案，集成eFuse能够减少外部器件数量，但其电压、电流和热耗散能力受到芯片自身规格及封装限制。</p>
+<h2>经典应用电路</h2>
+<ul>
+<li>软启动</li>
+<li>正常</li>
+<li>过载</li>
+<li>热关断</li>
+</ul>
+<p>功能级原理图。EN/UVLO、OVP分压网络、PGOOD、PGTH、IMON及FLT上拉电阻未完整绘制，内部开关采用简化表示。</p>
+<h3>引脚及连接说明</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚</th>
+<th>电路连接与功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN</td>
+<td>接12V输入电源</td>
+</tr>
+<tr class="even">
+<td>OUT</td>
+<td>接输出电容和负载</td>
+</tr>
+<tr class="odd">
+<td>EN/UVLO</td>
+<td>使能及欠压检测网络</td>
+</tr>
+<tr class="even">
+<td>OVP</td>
+<td>过压检测分压网络</td>
+</tr>
+<tr class="odd">
+<td>ILIM</td>
+<td>通过42.2kΩ电阻接GND</td>
+</tr>
+<tr class="even">
+<td>dVdT</td>
+<td>通过10nF电容接GND</td>
+</tr>
+<tr class="odd">
+<td>DEVSLP</td>
+<td>不使用休眠功能时接低电平</td>
+</tr>
+<tr class="even">
+<td>FLT</td>
+<td>开漏故障状态输出，按需上拉</td>
+</tr>
+<tr class="odd">
+<td>PGOOD</td>
+<td>开漏电源正常指示</td>
+</tr>
+<tr class="even">
+<td>PGTH</td>
+<td>输出电压状态检测</td>
+</tr>
+<tr class="odd">
+<td>IMON</td>
+<td>模拟电流监测输出</td>
+</tr>
+<tr class="even">
+<td>GND / PowerPAD</td>
+<td>接地平面及散热铜箔</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际绘制AD原理图时，应按原厂封装引脚表连接全部并联IN、OUT引脚及散热焊盘。</p>
+<h3>四种工作状态</h3>
+<p><strong>软启动：</strong> 输入电压满足启动条件后，内部MOSFET受控导通，输出电压按设定斜率上升，限制电容充电电流。</p>
+<p><strong>正常运行：</strong> 内部MOSFET充分导通，电流从IN流向OUT，再经过负载返回GND。</p>
+<p><strong>过载限流：</strong> 当负载电流达到设定值时，控制器调节内部MOSFET，使输出电流受到限制。此时输出电压可能下降。</p>
+<p><strong>故障关断：</strong> 持续过载可能导致芯片温度升高，触发过温保护。严重短路还涉及快速过流检测机制。自动重试型与锁存型的后续行为不同。</p>
+<p>需要特别注意：限流不等于立即断电，也不意味着芯片可以无限期承受短路。</p>
+<h2>关键参数与计算实例</h2>
+<p>本期使用12V直流电源作为教学案例。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>正常负载电流</td>
+<td>1A</td>
+</tr>
+<tr class="odd">
+<td>限流电阻</td>
+<td>42.2kΩ</td>
+</tr>
+<tr class="even">
+<td>软启动电容</td>
+<td>10nF</td>
+</tr>
+<tr class="odd">
+<td>输出电容</td>
+<td>470μF</td>
+</tr>
+<tr class="even">
+<td>典型导通电阻</td>
+<td>42mΩ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>过流限制计算</h2>
+<p>根据原厂电气特性表，RILIM为42.2kΩ时，在指定测试条件下：</p>
+<p class="eq">原厂数据手册电气特性表，V(IN)−V(OUT)=1V，另需考虑外部电阻公差和热效应。</p>
+<p>因此，不能简单地将该电路描述为精确的2A保护。</p>
+<p>根据典型数据点，可以使用以下近似关系进行初步估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>A</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>≈</mo><mfrac><mn>88</mn><mrow><msub><mi>R</mi><mrow><mi>I</mi><mi>L</mi><mi>I</mi><mi>M</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>k</mi><mi>Ω</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{LIM}(A)\approx\frac{88}{R_{ILIM}(k\Omega)}
+</annotation></semantics></math></span></p>
+<p>代入42.2kΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi></mrow></msub><mo>≈</mo><mn>2.085</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{LIM}\approx2.085A
+</annotation></semantics></math></span></p>
+<p>最终设计仍应依据原厂公式、保证值和实际工作条件。</p>
+<h2>输出电压上升斜率</h2>
+<p>根据原厂典型参数，dVdT引脚充电电流约为1μA，输出电压与dVdT电压的增益约为11.9。</p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>≈</mo><mfrac><mrow><mn>11.9</mn><msub><mi>I</mi><mrow><mi>d</mi><mi>V</mi><mi>d</mi><mi>T</mi></mrow></msub></mrow><msub><mi>C</mi><mrow><mi>d</mi><mi>V</mi><mi>d</mi><mi>T</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{dV_{OUT}}{dt}\approx
+\frac{11.9I_{dVdT}}{C_{dVdT}}
+</annotation></semantics></math></span></p>
+<p>当软启动电容为10nF时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>≈</mo><mn>1.19</mn><mi>V</mi><mi>/</mi><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\frac{dV_{OUT}}{dt}\approx1.19V/ms
+</annotation></semantics></math></span></p>
+<p>12V输出的理想上升时间为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mfrac><mn>12</mn><mn>1.19</mn></mfrac><mo>≈</mo><mn>10.08</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t_r=\frac{12}{1.19}\approx10.08ms
+</annotation></semantics></math></span></p>
+<p>这里不包含使能延迟、内部控制环路及启动过程中的其他限制。</p>
+<h2>电容浪涌电流</h2>
+<p>电容充电公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=C_{OUT}\frac{dV}{dt}
+</annotation></semantics></math></span></p>
+<p>代入470μF和1.19V/ms：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>470</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>1190</mn></mrow><annotation encoding="application/x-tex">
+I_C=470\times10^{-6}\times1190
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>≈</mo><mn>0.559</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_C\approx0.559A}
+</annotation></semantics></math></span></p>
+<p>在后级负载未启动的情况下，理论电容充电电流约为559mA。</p>
+<p>如果后级同时吸收1A恒定电流，输入总电流近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>0.559</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>1.559</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{IN}\approx0.559+1=1.559A
+</annotation></semantics></math></span></p>
+<p>该数值低于42.2kΩ对应的典型限流值，但仍需考虑启动瞬态和最坏工况。</p>
+<h2>正常运行压降</h2>
+<p>当负载电流为1A时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>d</mi><mi>r</mi><mi>o</mi><mi>p</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{drop}=IR_{ON}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>d</mi><mi>r</mi><mi>o</mi><mi>p</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>×</mo><mn>0.042</mn><mo>=</mo><mn>42</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{drop}=1\times0.042=42mV
+</annotation></semantics></math></span></p>
+<p>输出电压近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>12</mn><mo>−</mo><mn>0.042</mn><mo>=</mo><mn>11.958</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}=12-0.042=11.958V
+</annotation></semantics></math></span></p>
+<h2>正常导通损耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P=I^2R_{ON}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>负载电流</th>
+<th>典型压降</th>
+<th>典型导通损耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.5A</td>
+<td>21mV</td>
+<td>10.5mW</td>
+</tr>
+<tr class="even">
+<td>1A</td>
+<td>42mV</td>
+<td>42mW</td>
+</tr>
+<tr class="odd">
+<td>1.5A</td>
+<td>63mV</td>
+<td>94.5mW</td>
+</tr>
+<tr class="even">
+<td>2A</td>
+<td>84mV</td>
+<td>168mW</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上采用42mΩ典型值计算。实际导通电阻会随温度及器件差异变化。</p>
+<h2>短路状态下的热应力</h2>
+<p>假设输出短路、输入维持12V，并暂时处于约2.08A限流状态：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>≈</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">
+P\approx(V_{IN}-V_{OUT})I
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>≈</mo><mn>12</mn><mo>×</mo><mn>2.08</mn><mo>=</mo><mn>24.96</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P\approx12\times2.08=24.96W
+</annotation></semantics></math></span></p>
+<p>这远高于正常运行时的导通损耗。</p>
+<p>24.96W是简化模型下的瞬时功率估算，不代表芯片能够持续耗散该功率，也不是实测短路功率。实际过程受快速保护、限流动态、热关断及输入电源阻抗影响。</p>
+<h3>输出电容充电电流</h3>
+<p>理想线性软启动、空载模型，不包含使能延迟及实际开关瞬态。非仿真、非示波器实测。</p>
+<h2>应用场景与器件选型</h2>
+<p>TPS25940适用于12V电源模块、硬盘及SSD供电、低压工业控制板、通信设备子模块和需要反向电流阻断的电源系统。</p>
+<p><strong>不建议直接用于24V工业母线。</strong> 其推荐工作电压上限为18V，24V已经超过该范围。</p>
+<h3>教学案例BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>电子保险丝</td>
+<td>TPS25940A或TPS25940L</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>限流设定电阻</td>
+<td>42.2kΩ，1%</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>软启动电容</td>
+<td>10nF，X7R</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>输入去耦电容</td>
+<td>1μF，25V</td>
+</tr>
+<tr class="odd">
+<td>C3</td>
+<td>输出储能电容</td>
+<td>470μF，25V</td>
+</tr>
+<tr class="even">
+<td>R2、R3</td>
+<td>欠压检测网络</td>
+<td>按系统阈值计算</td>
+</tr>
+<tr class="odd">
+<td>R4、R5</td>
+<td>过压检测网络</td>
+<td>按系统阈值计算</td>
+</tr>
+<tr class="even">
+<td>R6</td>
+<td>FLT上拉电阻</td>
+<td>按接口电平选择</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>输入瞬态保护</td>
+<td>按实际瞬态环境选择</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本表为教学级初步BOM，尚未确定全部分压电阻、保护器件和具体订货型号。</p>
+<h2>PCB布局与工程避坑</h2>
+<p>PCB功能布局示意，未按实际封装尺寸绘制，不能直接作为生产Gerber使用。</p>
+<p>输入与输出功率路径应使用足够宽的铜箔，并将输入去耦电容靠近芯片IN和GND引脚。ILIM与dVdT属于敏感配置节点，相关器件应靠近芯片，避免受到功率走线干扰。</p>
+<p>WQFN底部散热焊盘应连接地平面，并根据原厂封装及装配规范设置散热过孔。</p>
+<h3>工程设计审核清单</h3>
+<p><strong>本期最重要的工程避坑：不要把限流值当作芯片可以持续承受的短路电流。</strong> 正常导通时的损耗取决于导通电阻，而限流期间的损耗主要取决于内部MOSFET承受的压差与电流。</p>

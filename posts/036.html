@@ -1,0 +1,562 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/36-0.svg" alt="图 1　Zeta升降压电路"></button><figcaption>图 1　Zeta升降压电路</figcaption></figure>
+<h2>什么是Zeta电路？</h2>
+<p>Zeta是一种非隔离、非反相的DC-DC升降压拓扑，可以在输入电压高于、低于或等于输出电压时，通过PWM控制实现稳定的正电压输出。</p>
+<p>经典非同步Zeta电路由一个高端功率开关、两个电感、一个能量传输电容和一个整流二极管构成。</p>
+<p>与SEPIC不同，Zeta在功率开关导通期间即可将输入能量传递至输出侧，并且输出端具有串联电感，有利于降低输出纹波。TI将其作为对输出纹波比较敏感的负载的一种可选电源拓扑。</p>
+<h2>标准Zeta原理图</h2>
+<ul>
+<li>Q1导通</li>
+<li>Q1关断</li>
+</ul>
+<h2>正确的电气连接</h2>
+<p>定义Q1之后的节点为A，耦合电容Cs右侧为节点B。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>高端功率开关，连接VIN与A</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>节点A与GND之间</td>
+</tr>
+<tr class="odd">
+<td>Cs</td>
+<td>节点A与节点B之间</td>
+</tr>
+<tr class="even">
+<td>D1</td>
+<td>阳极接GND，阴极接B</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>节点B与VOUT之间</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>PWM控制器</td>
+<td>控制高端功率开关</td>
+</tr>
+<tr class="even">
+<td>FB反馈网络</td>
+<td>检测输出电压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>若采用PMOS作为Q1，其源极连接VIN，漏极连接A；若采用NMOS，则漏极连接VIN，源极连接A，并配备适当的高端驱动电路。</p>
+<p>两个电感的电流参考方向分别为：</p>
+<ul>
+<li>L1：节点A流向GND。</li>
+<li>L2：节点B流向VOUT。</li>
+</ul>
+<p><strong>Zeta的二极管阴极接节点B，而不是接GND。</strong> 这是绘制原理图时最容易出错的位置之一。</p>
+<h2>MOSFET导通阶段</h2>
+<p>当Q1导通时，理想情况下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>A</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_A=V_{IN}
+</annotation></semantics></math></span></p>
+<p>定义耦合电容电压为B端相对于A端的电压，则稳态平均值为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{Cs}\approx V_{OUT}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>B</mi></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_B\approx V_{IN}+V_{OUT}
+</annotation></semantics></math></span></p>
+<p>D1阴极电压高于阳极，处于反向截止状态。</p>
+<p>主要电流路径：</p>
+<ul>
+<li>输入储能回路：VIN → Q1 → L1 → GND。</li>
+<li>输出供电回路：VIN → Q1 → Cs → L2 → 负载 → GND。</li>
+</ul>
+<p>此时L1与L2两端的理想电压均为VIN，因此两个电感电流同时增加。</p>
+<p>MOSFET承担两个电感电流之和：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>Q</mi></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_Q=I_{L1}+I_{L2}
+</annotation></semantics></math></span></p>
+<h2>MOSFET关断阶段</h2>
+<p>Q1关断后，电感电流不能突变，D1正向导通。</p>
+<p>理想情况下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>B</mi></msub><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+V_B\approx0
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>A</mi></msub><mo>≈</mo><mi>−</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_A\approx-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>主要电流路径：</p>
+<ul>
+<li>Cs充电回路：GND → D1 → Cs → L1 → GND。</li>
+<li>输出续流回路：GND → D1 → L2 → 负载 → GND。</li>
+</ul>
+<p>两个电感电流均逐渐下降，但方向保持不变。</p>
+<p>D1承担两个电感电流之和：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_D=I_{L1}+I_{L2}
+</annotation></semantics></math></span></p>
+<p>由于L2始终串联在输出端，在CCM连续导通模式下，输出侧功率级电流保持连续。</p>
+<h2>理论开关波形</h2>
+<p>12V输入、12V输出、50%占空比的理想CCM波形。PWM表示开关导通指令，并非PMOS实际VGS波形。以上不是仿真或实测结果。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>6–24V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>12V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>1A</td>
+</tr>
+<tr class="even">
+<td>输出功率</td>
+<td>12W</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>300kHz</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>47μH</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>47μH</td>
+</tr>
+<tr class="even">
+<td>Cs有效容量</td>
+<td>22μF</td>
+</tr>
+<tr class="odd">
+<td>Cout有效容量</td>
+<td>100μF</td>
+</tr>
+<tr class="even">
+<td>Cout ESR</td>
+<td>假设20mΩ</td>
+</tr>
+<tr class="odd">
+<td>转换效率</td>
+<td>假设85%</td>
+</tr>
+<tr class="even">
+<td>二极管正向压降</td>
+<td>假设0.4V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>采用两个独立电感，不考虑互感。上述参数用于理论教学，并非经过样机验证的完整量产设计。</p>
+<h2>占空比计算</h2>
+<p>根据电感伏秒平衡：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+DV_{IN}-(1-D)V_{OUT}=0
+</annotation></semantics></math></span></p>
+<p>得到理想转换关系：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mi>D</mi><mrow><mn>1</mn><mo>−</mo><mi>D</mi></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\frac{V_{OUT}}{V_{IN}}=\frac{D}{1-D}}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{V_{OUT}}{V_{IN}+V_{OUT}}
+</annotation></semantics></math></span></p>
+<p>考虑二极管正向压降时，近似公式为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>≈</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mi>F</mi></msub></mrow><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mi>F</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D\approx\frac{V_{OUT}+V_F}
+{V_{IN}+V_{OUT}+V_F}
+</annotation></semantics></math></span></p>
+<p>该关系与TI应用笔记SLVAFJ6给出的Zeta占空比公式一致。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>输出电压</th>
+<th>理想占空比</th>
+<th>转换状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>6V</td>
+<td>12V</td>
+<td>66.67%</td>
+<td>升压</td>
+</tr>
+<tr class="even">
+<td>9V</td>
+<td>12V</td>
+<td>57.14%</td>
+<td>升压</td>
+</tr>
+<tr class="odd">
+<td>12V</td>
+<td>12V</td>
+<td>50.00%</td>
+<td>等压</td>
+</tr>
+<tr class="even">
+<td>18V</td>
+<td>12V</td>
+<td>40.00%</td>
+<td>降压</td>
+</tr>
+<tr class="odd">
+<td>24V</td>
+<td>12V</td>
+<td>33.33%</td>
+<td>降压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>电感平均电流</h2>
+<p>以6V输入、12V/1A输出为例，理想无损条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mrow><mn>12</mn><mo>×</mo><mn>1</mn></mrow><mn>6</mn></mfrac><mo>=</mo><mn>2</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L1,avg}=\frac{V_{OUT}I_{OUT}}{V_{IN}}
+=\frac{12\times1}{6}=2A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L2,avg}=I_{OUT}=1A
+</annotation></semantics></math></span></p>
+<p>虽然L1不是直接串联在输入端，但在理想稳态下，其平均电流等于平均输入电流。</p>
+<p>假设实际转换效率为85%，输入电流估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><mfrac><mn>12</mn><mrow><mn>6</mn><mo>×</mo><mn>0.85</mn></mrow></mfrac><mo>=</mo><mn>2.353</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{IN}\approx\frac{12}{6\times0.85}
+=2.353A
+</annotation></semantics></math></span></p>
+<p>这是基于假设效率的工程估算，并非实测输入电流。</p>
+<h2>电感纹波电流</h2>
+<p>对于两个相同的独立电感：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=\frac{V_{IN}D}{Lf_s}
+</annotation></semantics></math></span></p>
+<p>6V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>6</mn><mo>×</mo><mn>0.6667</mn></mrow><mrow><mn>47</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>300000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{6\times0.6667}
+{47\times10^{-6}\times300000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.284</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.284A}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>+</mo><mn>0.142</mn><mo>=</mo><mn>2.142</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L1,peak}=2+0.142=2.142A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>+</mo><mn>0.142</mn><mo>=</mo><mn>1.142</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L2,peak}=1+0.142=1.142A
+</annotation></semantics></math></span></p>
+<p>MOSFET及二极管理想峰值电流约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>2.142</mn><mo>+</mo><mn>1.142</mn><mo>=</mo><mn>3.284</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{peak}=2.142+1.142=3.284A}
+</annotation></semantics></math></span></p>
+<p>输出只有1A，并不意味着功率开关只需承受1A。</p>
+<h2>MOSFET和二极管耐压</h2>
+<p>理想MOSFET关断电压幅值为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>Q</mi><mn>1</mn></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{Q1}\approx V_{IN}+V_{OUT}
+</annotation></semantics></math></span></p>
+<p>二极管理想反向耐压应力为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>R</mi><mo>,</mo><mi>D</mi><mn>1</mn></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{R,D1}\approx V_{IN}+V_{OUT}
+</annotation></semantics></math></span></p>
+<p>24V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>t</mi><mi>r</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>24</mn><mo>+</mo><mn>12</mn><mo>=</mo><mn>36</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{stress}=24+12=36V
+</annotation></semantics></math></span></p>
+<p>考虑二极管压降和耦合电容纹波后，MOSFET的实际设计耐压还应进一步增加裕量。开关振铃及输入浪涌也必须纳入校核。</p>
+<p>本例可初步考虑60V等级器件，但不能仅凭理论36V就认定60V器件一定安全。</p>
+<h2>耦合电容Cs</h2>
+<p>Zeta耦合电容的稳态平均电压近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{Cs}\approx V_{OUT}}
+</annotation></semantics></math></span></p>
+<p>这是它与SEPIC、Ćuk的一个重要区别。</p>
+<p>24V输入，输出电压幅值12V，理想稳态条件</p>
+<p>忽略电感纹波时，Cs的近似RMS电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msqrt><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></msqrt></mrow><annotation encoding="application/x-tex">
+I_{Cs,RMS}\approx I_{OUT}
+\sqrt{\frac{V_{OUT}}{V_{IN}}}
+</annotation></semantics></math></span></p>
+<p>6V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>1.414</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{Cs,RMS}\approx1.414A
+</annotation></semantics></math></span></p>
+<p>Cs电压纹波近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi></mrow><mrow><msub><mi>C</mi><mi>s</mi></msub><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cs}\approx
+\frac{I_{OUT}D}{C_sf_s}
+</annotation></semantics></math></span></p>
+<p>代入22μF有效容量：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><mn>101</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cs}\approx101mV
+</annotation></semantics></math></span></p>
+<p>即使Cs平均电压只有12V，也必须考虑较大的交流电流、ESR损耗、温升及直流偏压效应。</p>
+<h2>输出电压纹波</h2>
+<p>由于Zeta的输出端具有串联电感，输出电容主要承担电感纹波电流。</p>
+<p>理想电容充放电纹波：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub></mrow><mrow><mn>8</mn><msub><mi>f</mi><mi>s</mi></msub><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C\approx
+\frac{\Delta I_{L2}}{8f_sC_{OUT}}
+</annotation></semantics></math></span></p>
+<p>代入6V输入时的电感纹波：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>0.284</mn><mrow><mn>8</mn><mo>×</mo><mn>300000</mn><mo>×</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C=
+\frac{0.284}
+{8\times300000\times100\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mn>1.18</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_C\approx1.18mV
+</annotation></semantics></math></span></p>
+<p>假设ESR为20mΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>0.284</mn><mo>×</mo><mn>0.02</mn></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx0.284\times0.02
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>5.68</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx5.68mV
+</annotation></semantics></math></span></p>
+<p>将两项峰峰值相加，得到简化的保守估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≲</mo><mn>6.86</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{OUT}\lesssim6.86mV}
+</annotation></semantics></math></span></p>
+<p>这个数值不包含ESL、开关尖峰、寄生耦合及控制环路影响，不应作为实测性能宣传。</p>
+<h2>与SEPIC输出纹波对比</h2>
+<p>在相同的6V输入、12V/1A输出、300kHz开关频率和100μF有效输出电容条件下，仅比较理想电容充放电引起的纹波。</p>
+<p>理想电容充放电纹波，不含ESR和ESL</p>
+<p>在本例理想模型中，Zeta的电容充放电纹波约为SEPIC的5.3%。这不是两块实际电源板的测试对比。</p>
+<p>这就是Zeta电路值得关注的地方：通过输出端串联电感，减少输出电容承担的脉冲电流。</p>
+<h3>TI LM5116同步Zeta参考设计</h3>
+<p>TI提供的双独立电感同步Zeta参考设计，包含原理图、BOM、Gerber文件和测试报告。</p>
+<p>TI参考设计参数表列出的输入范围为6–16V，标称输出为13.2V/3A。该方案采用同步整流及LM5116控制器，与本期非同步教学电路不同，不能直接套用本期参数。</p>
+<h3>教学BOM及选型方向</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步选型建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>PWM控制器</td>
+<td>支持Zeta高端开关驱动的控制方案</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>功率MOSFET</td>
+<td>初步考虑60V等级</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>肖特基二极管</td>
+<td>初步考虑60V/5A等级</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>独立功率电感</td>
+<td>47μH，初步考虑4A饱和电流等级</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>独立功率电感</td>
+<td>47μH，初步考虑2.5A饱和电流等级</td>
+</tr>
+<tr class="even">
+<td>Cs</td>
+<td>能量传输电容</td>
+<td>35–50V等级，有效容量22μF</td>
+</tr>
+<tr class="odd">
+<td>Cin</td>
+<td>输入滤波电容</td>
+<td>50V等级，低ESR</td>
+</tr>
+<tr class="even">
+<td>Cout</td>
+<td>输出滤波电容</td>
+<td>25V等级，有效容量100μF</td>
+</tr>
+<tr class="odd">
+<td>Rg</td>
+<td>栅极电阻</td>
+<td>根据开关速度与EMI调整</td>
+</tr>
+<tr class="even">
+<td>RFB</td>
+<td>反馈电阻</td>
+<td>根据控制器反馈基准计算</td>
+</tr>
+<tr class="odd">
+<td>COMP</td>
+<td>环路补偿</td>
+<td>根据实际功率级模型设计</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>该表为选型方向，并非经过完整验证的生产BOM。</p>
+<h3>典型应用场景</h3>
+<p>Zeta适用于宽输入电压的中小功率供电，例如工业仪器、模拟信号调理板、便携式设备、传感器辅助电源及对输出纹波敏感的负载。</p>
+<p>如果应用对输入端EMI更加敏感，则应同时比较SEPIC方案，因为Zeta的输入功率级电流具有脉冲特性。</p>
+<h2>高频换流回路</h2>
+<p>PCB布局概念图。重点缩小Cin、Q1、Cs、D1及公共地构成的高频换流回路。此图不是实际生产PCB。</p>
+<h2>高端MOSFET驱动</h2>
+<p>Zeta与SEPIC在驱动方式上有明显区别。</p>
+<p>SEPIC通常使用低端NMOS，而Zeta需要高端功率开关。</p>
+<p>栅极低于源极时导通，必须限制VGS幅值。</p>
+<p>栅极需要高于源极，驱动器必须适应开关节点电压变化。</p>
+<p>上述为简化MOSFET符号示意，省略体二极管及完整驱动网络。</p>
+<p>对于NMOS方案，不能直接照搬普通Buck自举驱动电路。Zeta节点A在关断时可能低于GND，必须检查驱动器SW引脚、浮动电源和负压瞬态的绝对最大额定值。</p>
+<h2>常见设计错误</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确设计方法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>将Q1画成低端开关</td>
+<td>Q1连接VIN与节点A</td>
+</tr>
+<tr class="even">
+<td>D1方向画反</td>
+<td>阳极接GND，阴极接B</td>
+</tr>
+<tr class="odd">
+<td>忽略A节点负电压</td>
+<td>校核驱动器负压承受能力</td>
+</tr>
+<tr class="even">
+<td>MOS管耐压只按VIN选</td>
+<td>考虑VIN+VOUT及尖峰</td>
+</tr>
+<tr class="odd">
+<td>Cs只考虑标称容量</td>
+<td>校核有效容量和RMS电流</td>
+</tr>
+<tr class="even">
+<td>只关注输出纹波</td>
+<td>同时审核输入脉冲电流及EMI</td>
+</tr>
+<tr class="odd">
+<td>开关节点铜皮过大</td>
+<td>A、B节点紧凑布局</td>
+</tr>
+<tr class="even">
+<td>忽略双电感谐振</td>
+<td>进行环路分析及必要的阻尼设计</td>
+</tr>
+<tr class="odd">
+<td>电流采样回路过长</td>
+<td>使用短走线及Kelvin采样</td>
+</tr>
+<tr class="even">
+<td>反馈走线靠近开关节点</td>
+<td>远离高dv/dt节点和功率电感</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>环路补偿注意事项</h2>
+<p>TI指出，Zeta相较于典型SEPIC具有更有利的控制环路特性，并可能实现更高的环路带宽。</p>
+<p>不过，双电感与能量传输电容仍会引入额外谐振。具体的零极点分布与电感耦合方式、控制方法和工作点有关，不能因此省略环路补偿或稳定性验证。</p>
+<p>必要时可以研究Cs并联串联RC阻尼网络，并通过环路模型及实际频响测试确定参数。</p>
+<h3>+12V</h3>
+<p>三种非同步拓扑简图，省略输入输出滤波电容、负载和控制器。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>SEPIC</th>
+<th>Ćuk</th>
+<th>Zeta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输出极性</td>
+<td>正</td>
+<td>负</td>
+<td>正</td>
+</tr>
+<tr class="even">
+<td>功率开关位置</td>
+<td>低端</td>
+<td>低端</td>
+<td>高端</td>
+</tr>
+<tr class="odd">
+<td>输入功率级电流</td>
+<td>连续</td>
+<td>连续</td>
+<td>脉冲</td>
+</tr>
+<tr class="even">
+<td>输出功率级电流</td>
+<td>脉冲</td>
+<td>连续</td>
+<td>连续</td>
+</tr>
+<tr class="odd">
+<td>Cs平均电压</td>
+<td>VIN</td>
+<td>VIN+输出幅值</td>
+<td>VOUT</td>
+</tr>
+<tr class="even">
+<td>典型优势</td>
+<td>输入电流平滑</td>
+<td>负电源、两侧电流平滑</td>
+<td>正电源、低输出纹波</td>
+</tr>
+<tr class="odd">
+<td>驱动难度</td>
+<td>相对较低</td>
+<td>相对较低</td>
+<td>相对较高</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上电流特性基于经典非同步拓扑的理想CCM工作状态。</p>
+<p><strong>本期核心结论：Zeta并不是简单地比SEPIC更先进，而是将设计优势从输入侧电流连续转移到了输出侧电流连续。选择哪种拓扑，应根据负载、EMI、驱动难度及成本综合决定。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/36-1.svg" alt="图 2　Zeta升降压电路"></button><figcaption>图 2　Zeta升降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/36-2.svg" alt="图 3　Zeta升降压电路"></button><figcaption>图 3　Zeta升降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/36-3.svg" alt="图 4　Zeta升降压电路"></button><figcaption>图 4　Zeta升降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/36-4.svg" alt="图 5　Zeta升降压电路"></button><figcaption>图 5　Zeta升降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/36-5.svg" alt="图 6　Zeta升降压电路"></button><figcaption>图 6　Zeta升降压电路</figcaption></figure>
+</div>

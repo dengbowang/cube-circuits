@@ -1,0 +1,418 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/61-0.svg" alt="图 1　锂电池被动均衡电路"></button><figcaption>图 1　锂电池被动均衡电路</figcaption></figure>
+<h2>为什么串联锂电池需要均衡？</h2>
+<p>多节锂电池串联组成电池组后，虽然流经串联主回路的电流相同，但由于电芯容量、内阻、自放电率、老化程度和温度存在差异，各节电池的荷电状态并不一定相同。</p>
+<p>例如，一个3S锂电池组在充电末期出现以下情况：</p>
+<p>假设电芯额定充电上限为4.20V。电池图标仅表示相对电压差异，不代表精确SOC。</p>
+<p>虽然电池组总电压还没有达到12.6V，但是第一节电池已经达到4.20V。</p>
+<p>如果仅根据总电压继续充电，而没有独立的单体过压保护，就可能造成第一节电池过充。</p>
+<p>因此，BMS不仅需要检测电池组总电压，还需要分别检测每一节电池的电压，并根据实际情况进行均衡。</p>
+<p><strong>电池组总电压正常，不代表每一节电池都正常。</strong></p>
+<h2>什么是被动均衡？</h2>
+<p>被动均衡（Passive Cell Balancing）又称耗散式均衡。</p>
+<p>其基本原理是在需要均衡的电芯两端接入一个可控的电阻泄放支路，通过MOSFET控制支路导通，将部分电能转换成热能。</p>
+<p>被动均衡消耗多余电能，不会将电能直接转移到低电压电芯。</p>
+<p>被动均衡的优点是电路简单、成本低、控制方便，缺点是均衡电流通常较小，能量利用率较低，并且会产生热量。</p>
+<p>TI的BQ769x2系列电池管理芯片支持内部均衡，也支持通过外部MOSFET或三极管扩展均衡电流。</p>
+<h3>均衡开关状态</h3>
+<ul>
+<li>关闭</li>
+<li>导通</li>
+</ul>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 3 to 4.2</p>
+<p><strong>Step:</strong> 0.05</p>
+</blockquote>
+<ul>
+<li>22Ω</li>
+<li>47Ω</li>
+<li>100Ω</li>
+</ul>
+<h3>电路连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CELL</td>
+<td>正极Bn，负极Bn−1</td>
+</tr>
+<tr class="even">
+<td>Rbal</td>
+<td>一端连接Bn，另一端连接Q1漏极</td>
+</tr>
+<tr class="odd">
+<td>Q1</td>
+<td>N沟道MOSFET，源极连接Bn−1</td>
+</tr>
+<tr class="even">
+<td>Rg</td>
+<td>驱动输出与MOSFET栅极之间</td>
+</tr>
+<tr class="odd">
+<td>Rpd</td>
+<td>MOSFET栅极与源极之间</td>
+</tr>
+<tr class="even">
+<td>驱动电路</td>
+<td>以Bn−1为本地电位参考</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>参考BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rbal</td>
+<td>47Ω，1W，1%</td>
+<td>均衡泄放</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>逻辑电平NMOS</td>
+<td>均衡开关</td>
+</tr>
+<tr class="odd">
+<td>Rg</td>
+<td>100Ω</td>
+<td>栅极串联电阻</td>
+</tr>
+<tr class="even">
+<td>Rpd</td>
+<td>100kΩ</td>
+<td>栅极下拉</td>
+</tr>
+<tr class="odd">
+<td>U1</td>
+<td>BQ76952</td>
+<td>电池监测及均衡管理参考</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>其中Rg和Rpd为独立驱动教学电路的示例值，实际BQ76952外部均衡电路应按照原厂应用笔记设计，不能直接套用。</p>
+<h2>MOSFET关闭状态</h2>
+<p>当驱动输出为低电平时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>0</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{GS}\approx0V
+</annotation></semantics></math></span></p>
+<p>MOSFET关闭，泄放支路基本没有电流，电池不进行主动控制的电阻泄放。</p>
+<p>正常情况下，MOSFET体二极管处于反向偏置状态。</p>
+<h2>MOSFET导通状态</h2>
+<p>当驱动电路提供足够的栅源电压时，MOSFET充分导通。</p>
+<p>均衡电流路径为：</p>
+<p><strong>电池正极 → 均衡电阻Rbal → MOSFET漏极D → 源极S → 电池负极。</strong></p>
+<p>电池电能主要通过均衡电阻转换成热能。</p>
+<p>需要注意，MOSFET的栅极阈值电压VGS(th)只表示开始形成导电沟道的条件，并不代表MOSFET已经充分导通。</p>
+<h2>3S电池组被动均衡原理</h2>
+<p>假设3S电池组的单体电压分别为4.20V、4.10V、4.08V。</p>
+<p>BMS检测到最高电压电芯与最低电压电芯存在120mV压差，可以根据配置启动高电压电芯的均衡支路。</p>
+<p>在充电过程中，开启均衡支路的电芯，其净充电电流会减小。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>c</mi><mi>e</mi><mi>l</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>c</mi><mi>h</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_{cell}=I_{charge}-I_{bal}
+</annotation></semantics></math></span></p>
+<p>例如，充电器提供500mA电流，均衡支路分流89.17mA，那么该电芯的净充电电流约为410.83mA，而其他未均衡电芯仍获得500mA充电电流。</p>
+<p>这就是被动均衡能够减缓高电压电芯继续充电的原因。</p>
+<p>但是，如果充电电流明显大于均衡电流，高电压电芯仍可能继续升压。因此，<strong>均衡功能不能代替单体过压保护，也不能代替充电电流控制。</strong></p>
+<h2>均衡电流计算</h2>
+<p>假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电芯电压</td>
+<td>4.20V</td>
+</tr>
+<tr class="even">
+<td>均衡电阻</td>
+<td>47Ω</td>
+</tr>
+<tr class="odd">
+<td>MOSFET导通电阻</td>
+<td>0.1Ω</td>
+</tr>
+<tr class="even">
+<td>均衡占空比</td>
+<td>100%</td>
+</tr>
+<tr class="odd">
+<td>电芯容量</td>
+<td>2500mAh</td>
+</tr>
+<tr class="even">
+<td>假设电量差</td>
+<td>100mAh</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>均衡电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>c</mi><mi>e</mi><mi>l</mi><mi>l</mi></mrow></msub><mrow><msub><mi>R</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{bal}=\frac{V_{cell}}{R_{bal}+R_{DS(on)}}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mfrac><mn>4.2</mn><mrow><mn>47</mn><mo>+</mo><mn>0.1</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{bal}=\frac{4.2}{47+0.1}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>≈</mo><mn>89.17</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{bal}\approx89.17mA}
+</annotation></semantics></math></span></p>
+<h2>均衡电阻功耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>R</mi></msub><mo>=</mo><msubsup><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_R=I_{bal}^2R_{bal}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>R</mi></msub><mo>=</mo><msup><mn>0.08917</mn><mn>2</mn></msup><mo>×</mo><mn>47</mn></mrow><annotation encoding="application/x-tex">
+P_R=0.08917^2\times47
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mi>R</mi></msub><mo>≈</mo><mn>0.374</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_R\approx0.374W}
+</annotation></semantics></math></span></p>
+<p>如果使用额定功率为0.5W的电阻，理论负载率约为74.8%。</p>
+<p>对于密闭电池包、高环境温度或多个通道同时均衡的情况，这可能缺少足够的热设计余量。</p>
+<p>本例建议从1W规格进行评估，但最终必须根据电阻厂商的降额曲线、PCB铜面积及实际温升确定。</p>
+<h2>MOSFET导通损耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>=</mo><msubsup><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_Q=I_{bal}^2R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>=</mo><msup><mn>0.08917</mn><mn>2</mn></msup><mo>×</mo><mn>0.1</mn></mrow><annotation encoding="application/x-tex">
+P_Q=0.08917^2\times0.1
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>≈</mo><mn>0.795</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_Q\approx0.795mW}
+</annotation></semantics></math></span></p>
+<p>在MOSFET充分导通的假设下，主要发热器件是均衡电阻，而不是MOSFET。</p>
+<p>如果MOSFET栅极驱动不足，实际导通电阻可能明显增大，损耗分布也会发生变化。</p>
+<h3>对应均衡电阻功耗</h3>
+<p class="eq">理论计算条件：Vcell=4.2V，RDS(on)=0.1Ω，连续导通。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>均衡电阻</th>
+<th>均衡电流</th>
+<th>电阻功耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>22Ω</td>
+<td>190.05mA</td>
+<td>0.795W</td>
+</tr>
+<tr class="even">
+<td>33Ω</td>
+<td>126.89mA</td>
+<td>0.531W</td>
+</tr>
+<tr class="odd">
+<td>47Ω</td>
+<td>89.17mA</td>
+<td>0.374W</td>
+</tr>
+<tr class="even">
+<td>68Ω</td>
+<td>61.67mA</td>
+<td>0.259W</td>
+</tr>
+<tr class="odd">
+<td>100Ω</td>
+<td>41.96mA</td>
+<td>0.176W</td>
+</tr>
+<tr class="even">
+<td>220Ω</td>
+<td>19.08mA</td>
+<td>0.080W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>均衡电阻越小，均衡电流越大，均衡速度通常越快，但发热也更加严重。</p>
+<h2>均衡需要多长时间？</h2>
+<p>假设两节电芯之间存在100mAh的电量差，均衡电流为89.17mA。</p>
+<p>理想均衡时间为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mi>Δ</mi><mi>Q</mi></mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{\Delta Q}{I_{bal}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mn>100</mn><mn>89.17</mn></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{100}{89.17}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>1.12</mn><mi>h</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx1.12h}
+</annotation></semantics></math></span></p>
+<p>约为67.3分钟。</p>
+<p>但实际均衡过程可能存在间歇工作、电压采样暂停、温度保护和电芯电压变化，因此实际时间可能更长。</p>
+<p>TI原厂数据手册也指出，电池电压测量过程会影响均衡工作的有效时间，设计时需要考虑平均均衡电流和芯片热限制。</p>
+<h2>示例均衡条件</h2>
+<p>下面是一组用于理解原理的教学参数，并非所有锂电池的通用配置。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>控制参数</th>
+<th>示例值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>开始均衡的最低目标电芯电压</td>
+<td>4.10V</td>
+</tr>
+<tr class="even">
+<td>启动均衡压差</td>
+<td>30mV</td>
+</tr>
+<tr class="odd">
+<td>停止均衡压差</td>
+<td>10mV</td>
+</tr>
+<tr class="even">
+<td>PCB均衡区域停机温度</td>
+<td>70℃</td>
+</tr>
+<tr class="odd">
+<td>PCB均衡区域恢复温度</td>
+<td>60℃</td>
+</tr>
+<tr class="even">
+<td>均衡工作模式</td>
+<td>充电期间</td>
+</tr>
+<tr class="odd">
+<td>同时均衡通道数</td>
+<td>1路</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>电池温度保护必须另外依据电芯规格设置。表中的70℃和60℃仅用于示例PCB热管理逻辑，不是电池允许充电温度。</p>
+<h2>均衡控制波形</h2>
+<p>均衡启动与停止回差的理想逻辑波形。压差曲线仅用于说明控制过程，不代表真实电芯放电曲线。</p>
+<p>均衡启动后，如果单体压差下降到10mV以下，则停止均衡。</p>
+<p>设置不同的启动和停止阈值，可以减少临界状态下频繁启停。</p>
+<p>实际算法还需要考虑充电电流、测量精度、电芯内阻、静置时间、温度和保护状态。</p>
+<h2>实际芯片应用：BQ76952</h2>
+<p>Texas Instruments多串锂电池监测及保护芯片。</p>
+<p>3～16串 · 单体电压监测 · 电流检测 · 电池均衡</p>
+<p>BQ76952适用于多串锂离子、锂聚合物和磷酸铁锂电池组，支持自主均衡和主机控制均衡。</p>
+<p>TI官方应用笔记《Cell Balancing With BQ769x2 Battery Monitors》介绍了以下均衡方案：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>均衡方案</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>内部均衡</td>
+<td>外围器件较少</td>
+</tr>
+<tr class="even">
+<td>外部N沟道MOSFET</td>
+<td>可扩展均衡电流</td>
+</tr>
+<tr class="odd">
+<td>外部P沟道MOSFET</td>
+<td>采用相应的栅极驱动结构</td>
+</tr>
+<tr class="even">
+<td>外部三极管</td>
+<td>可作为其他外部均衡实现方式</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>实际设计重点：</strong></p>
+<p>本期教学电路使用独立本地驱动的NMOS，目的是讲清楚电阻泄放原理。BQ76952实际外部均衡方案还涉及VC采样输入电阻、滤波电容、栅极驱动及保护网络。</p>
+<p>设计真实BMS时，应优先参考TI应用笔记中的Figure 2-2、Figure 2-4及相关说明，而不是直接把教学电路连接到VC引脚。</p>
+<h2>均衡电阻的散热布局</h2>
+<p>PCB功能布局示意，不是已经完成布线或热仿真的PCB设计。</p>
+<p>假设三个47Ω均衡支路同时工作，每路功耗约0.374W。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>≈</mo><mn>3</mn><mo>×</mo><mn>0.374</mn><mo>=</mo><mn>1.122</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{total}\approx3\times0.374=1.122W
+</annotation></semantics></math></span></p>
+<p>如果扩展至16串，并假设全部支路均以4.2V连续导通：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>≈</mo><mn>16</mn><mo>×</mo><mn>0.374</mn><mo>=</mo><mn>5.984</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{total}\approx16\times0.374=5.984W
+</annotation></semantics></math></span></p>
+<p>这是理论热负荷估算，不代表BQ76952允许16路同时均衡。</p>
+<p>对于密闭电池包，接近6W的集中热源可能带来明显温升，因此必须限制同时均衡通道数，并根据热设计结果调整均衡电流和占空比。</p>
+<h2>工程审核清单</h2>
+<p>可用于实际原理图和PCB设计审核，当前未执行硬件验证。</p>
+<h2>最容易出现的错误：共地驱动</h2>
+<p>对于多节串联电池，各节电芯负端并不都处于电池组GND电位。</p>
+<p>以三节4.2V电池为例：</p>
+<p>各节点电压以电池组负极B0为参考。</p>
+<p>如果顶部电芯的NMOS源极处于8.4V，而MCU输出的GPIO高电平只有3.3V，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>3.3</mn><mo>−</mo><mn>8.4</mn><mo>=</mo><mi>−</mi><mn>5.1</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{GS}=3.3-8.4=-5.1V
+</annotation></semantics></math></span></p>
+<p>MOSFET无法按照预期导通。</p>
+<p>这也是为什么多串电池均衡不能简单地使用普通MCU GPIO共地驱动全部MOSFET，而需要合适的电位转换、本地驱动或专用电池管理芯片。</p>
+<h2>被动均衡与主动均衡的区别</h2>
+<p>结构简单、成本低、存在能量损耗。</p>
+<p>能量利用率通常更高，电路与控制更复杂。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>被动均衡</th>
+<th>主动均衡</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>核心器件</td>
+<td>电阻、MOSFET</td>
+<td>电容、电感或变压器</td>
+</tr>
+<tr class="even">
+<td>能量处理</td>
+<td>转化为热量</td>
+<td>在电芯或电池组之间转移</td>
+</tr>
+<tr class="odd">
+<td>电路复杂度</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+<tr class="even">
+<td>成本</td>
+<td>通常较低</td>
+<td>通常较高</td>
+</tr>
+<tr class="odd">
+<td>散热压力</td>
+<td>与泄放功率直接相关</td>
+<td>仍有转换损耗</td>
+</tr>
+<tr class="even">
+<td>典型应用</td>
+<td>消费电子、小型BMS</td>
+<td>大容量电池组、储能系统</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>均衡只能改善电芯之间的荷电状态差异，不能修复已经严重老化或损坏的电芯，也不能恢复其原始容量。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/61-1.svg" alt="图 2　锂电池被动均衡电路"></button><figcaption>图 2　锂电池被动均衡电路</figcaption></figure>
+</div>

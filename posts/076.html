@@ -1,0 +1,423 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/76-0.svg" alt="图 1　电源上电复位 POR 电路"></button><figcaption>图 1　电源上电复位 POR 电路</figcaption></figure>
+<h2>什么是上电复位？</h2>
+<p>上电复位（Power-On Reset，简称POR）是一种用于确保数字电路在供电满足规定条件后，才进入正常工作状态的电路。</p>
+<p>单片机、FPGA、DSP等数字器件在电源刚接通时，供电电压通常不是瞬间达到额定值，而是经历一个逐渐上升的过程。</p>
+<p>在电压不足时，数字逻辑、时钟系统和存储器可能无法满足正常工作条件。</p>
+<p>上电复位电路通过控制RESET信号，使处理器保持复位状态，直到电源超过检测阈值并经过规定延时，再允许处理器启动。</p>
+<p>上电复位概念时序。为便于理解，忽略迟滞、传播延迟及极低供电电压时的输出不确定区间。</p>
+<h2>为什么不直接使用RC复位？</h2>
+<p>传统RC上电复位电路由上拉电阻和接地电容构成。</p>
+<p>电压检测与复位延时独立控制，功能简图</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>RC复位</th>
+<th>专用复位芯片</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电压检测阈值</td>
+<td>依赖MCU输入门限</td>
+<td>内部精密参考</td>
+</tr>
+<tr class="even">
+<td>延时精度</td>
+<td>受RC和门限影响</td>
+<td>数据手册规定</td>
+</tr>
+<tr class="odd">
+<td>缓慢上电</td>
+<td>可能存在问题</td>
+<td>在规定工作条件下可靠检测</td>
+</tr>
+<tr class="even">
+<td>欠压检测</td>
+<td>能力有限</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>快速重新上电</td>
+<td>可能受电容残余电压影响</td>
+<td>支持重新检测</td>
+</tr>
+<tr class="even">
+<td>BOM成本</td>
+<td>较低</td>
+<td>相对较高</td>
+</tr>
+</tbody>
+</table></div>
+<p>RC复位并不是不能使用，但必须结合MCU自身POR、BOR及NRST引脚规范进行设计。</p>
+<h2>TPS3808G33芯片介绍</h2>
+<p>TPS3808是TI推出的低静态电流电源监控芯片，支持独立电压检测、手动复位及可配置的复位释放延时。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>本期采用值或特性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>型号</td>
+<td>TPS3808G33</td>
+</tr>
+<tr class="even">
+<td>监控电源</td>
+<td>标称3.3V</td>
+</tr>
+<tr class="odd">
+<td>典型下降检测阈值</td>
+<td>3.07V</td>
+</tr>
+<tr class="even">
+<td>RESET输出</td>
+<td>低有效、开漏</td>
+</tr>
+<tr class="odd">
+<td>CT悬空</td>
+<td>20ms典型延时</td>
+</tr>
+<tr class="even">
+<td>CT悬空延时范围</td>
+<td>12～28ms</td>
+</tr>
+<tr class="odd">
+<td>MR</td>
+<td>低有效手动复位</td>
+</tr>
+<tr class="even">
+<td>封装参考</td>
+<td>SOT-23-6</td>
+</tr>
+</tbody>
+</table></div>
+<p>其中20ms是典型复位释放延时，不是保证的最小延时。</p>
+<h2>经典应用原理图</h2>
+<p>本期采用TPS3808G33监控MCU的3.3V电源，CT引脚悬空，配置20ms典型复位释放延时。</p>
+<ul>
+<li>欠压</li>
+<li>延时</li>
+<li>正常</li>
+<li>手动 原版控件的选中状态不随文档导出。</li>
+</ul>
+<h3>电气连接表</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚或位号</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1 VDD</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>U1 SENSE</td>
+<td>3.3V</td>
+</tr>
+<tr class="odd">
+<td>U1 GND</td>
+<td>公共地</td>
+</tr>
+<tr class="even">
+<td>U1 RESET</td>
+<td>MCU NRST</td>
+</tr>
+<tr class="odd">
+<td>U1 CT</td>
+<td>悬空</td>
+</tr>
+<tr class="even">
+<td>U1 MR</td>
+<td>手动复位节点</td>
+</tr>
+<tr class="odd">
+<td>R1 10kΩ</td>
+<td>3.3V与RESET之间</td>
+</tr>
+<tr class="even">
+<td>R2 10kΩ</td>
+<td>3.3V与MR之间</td>
+</tr>
+<tr class="odd">
+<td>SW1</td>
+<td>MR与GND之间</td>
+</tr>
+<tr class="even">
+<td>C1 100nF</td>
+<td>VDD与GND之间</td>
+</tr>
+<tr class="odd">
+<td>MCU VDD</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>MCU GND</td>
+<td>公共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>RESET和MR均为低有效信号。正式绘制EDA原理图时，应使用带反相标识的引脚名称或符号，并核对实际封装引脚编号。</p>
+<h3>状态一：电源刚接通</h3>
+<p>当3.3V电源开始上升，SENSE端同步检测电源电压。</p>
+<p>在复位芯片已具备有效输出能力、但检测电压仍不足时，RESET保持低电平。</p>
+<p>MCU处于复位状态。</p>
+<p>控制电流路径为：</p>
+<p><strong>3.3V电源 → R1 → RESET内部开漏晶体管 → GND。</strong></p>
+<p>需要注意，在电源接近0V时，不能假定复位芯片仍能主动维持有效逻辑输出，应结合原厂低电压输出规范分析。</p>
+<h3>状态二：电源超过释放阈值</h3>
+<p>当SENSE超过相应的上升释放阈值后，内部定时器开始计时。</p>
+<p>由于CT悬空，本期采用20ms典型延时。</p>
+<p>在延时结束之前，RESET仍保持低电平。</p>
+<h3>状态三：复位释放</h3>
+<p>当电源持续满足检测条件且延时结束，内部开漏晶体管截止。</p>
+<p>R1将RESET节点拉高至3.3V，MCU退出外部复位状态，开始执行其内部启动流程。</p>
+<p>RESET高电平由外部上拉电阻建立，而不是由TPS3808主动输出。</p>
+<h3>状态四：运行期间电源跌落</h3>
+<p>假设MCU运行过程中，3.3V电源跌落至2.8V。</p>
+<p>此时SENSE低于3.07V典型下降阈值，复位芯片在规定响应时间后重新拉低RESET。</p>
+<p>电源恢复后，需要再次满足复位释放条件并完成延时。</p>
+<p>因此，这个电路不仅用于上电复位，也具有运行期间的欠压复位功能。</p>
+<h3>状态五：手动复位</h3>
+<p>按下SW1后，MR被拉低。</p>
+<p>即使3.3V电源正常，RESET也会进入低电平状态。</p>
+<p>松开按钮后，若电源满足要求，芯片重新执行复位释放延时。</p>
+<h2>电源检测裕量</h2>
+<p>标称供电电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>=</mo><mn>3.3</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DD}=3.3V
+</annotation></semantics></math></span></p>
+<p>典型下降检测阈值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>3.07</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{IT}=3.07V
+</annotation></semantics></math></span></p>
+<p>标称电压与典型阈值之差：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>V</mi><mo>=</mo><mn>3.3</mn><mo>−</mo><mn>3.07</mn><mo>=</mo><mn>0.23</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V=3.3-3.07=0.23V
+</annotation></semantics></math></span></p>
+<p>相对裕量：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>0.23</mn><mn>3.3</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi><mo>≈</mo><mn>6.97</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+\frac{0.23}{3.3}\times100\%\approx6.97\%
+</annotation></semantics></math></span></p>
+<p>这意味着在典型条件下，电源从3.3V下降约7%便可能触发外部欠压复位。</p>
+<p>实际设计还必须考虑检测阈值容差、稳压器输出精度、纹波以及MCU最低工作电压。</p>
+<h2>复位释放延时</h2>
+<p>CT悬空时：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>延时参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>最小值</td>
+<td>12ms</td>
+</tr>
+<tr class="even">
+<td>典型值</td>
+<td>20ms</td>
+</tr>
+<tr class="odd">
+<td>最大值</td>
+<td>28ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>原厂规定条件下的延时范围，并非统计概率分布。</p>
+<p>如果系统要求电源稳定后至少等待15ms，那么CT悬空的方案不能保证满足要求，因为其最小延时只有12ms。</p>
+<p>应重新选择延时配置，并按最坏工况进行验证。</p>
+<h2>RESET上拉电阻电流</h2>
+<p>R1采用10kΩ。</p>
+<p>忽略RESET低电平残余电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>R</mi><mi>E</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mn>3.3</mn><mn>10000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{RESET}=\frac{3.3}{10000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>R</mi><mi>E</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>330</mn><mi>μ</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{RESET}\approx330\mu A}
+</annotation></semantics></math></span></p>
+<p>上拉电阻功耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><msup><mn>3.3</mn><mn>2</mn></msup><mn>10000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+P=\frac{3.3^2}{10000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>P</mi><mo>≈</mo><mn>1.089</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P\approx1.089mW}
+</annotation></semantics></math></span></p>
+<p>该功耗主要出现在RESET被拉低期间。</p>
+<h2>RESET节点上升时间</h2>
+<p>假设RESET节点的总等效电容为20pF，包括MCU输入、PCB寄生电容及其他负载。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mi>L</mi></msub></mrow><annotation encoding="application/x-tex">
+\tau=R_1C_L
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>10</mn><mi>k</mi><mi>Ω</mi><mo>×</mo><mn>20</mn><mi>p</mi><mi>F</mi><mo>=</mo><mn>200</mn><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=10k\Omega\times20pF=200ns
+</annotation></semantics></math></span></p>
+<p>一阶RC网络的10%～90%上升时间近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2.2</mn><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">
+t_r\approx2.2RC
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>440</mn><mi>n</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_r\approx440ns}
+</annotation></semantics></math></span></p>
+<p>20pF为本期教学假设，并非实测寄生电容。</p>
+<h2>传统RC复位的延时计算</h2>
+<p class="eq">假设理想阶跃供电为3.3V，R=10kΩ，C=1μF。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>C</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_C(t)=V_{DD}(1-e^{-t/RC})
+</annotation></semantics></math></span></p>
+<p>假设MCU复位释放门限为0.7倍VDD：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>−</mi><mi>R</mi><mi>C</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>0.7</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=-RC\ln(1-0.7)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>−</mi><mn>10</mn><mi>m</mi><mi>s</mi><mo>×</mo><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>0.3</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=-10ms\times\ln(0.3)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>12.04</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx12.04ms}
+</annotation></semantics></math></span></p>
+<p>这说明RC时间常数10ms并不等于实际复位释放时间。实际时间取决于输入门限和电源上升过程。</p>
+<h2>完整工作时序</h2>
+<p>概念时序图，未按实际时间比例绘制。为突出工作原理，未单独画出检测迟滞及传播延迟。</p>
+<h3>参考BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>参数或型号</th>
+<th>数量</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>TPS3808G33DBVR</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>10kΩ / 1% / 0603</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>10kΩ / 1% / 0603</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>C1</td>
+<td>100nF / 16V / X7R</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>SW1</td>
+<td>常开轻触按键</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>TP1</td>
+<td>3.3V测试点</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>TP2</td>
+<td>RESET测试点</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<h3>PCB设计要点</h3>
+<p>PCB功能布局示意，不代表实际封装焊盘及生产布线。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>去耦电容</td>
+<td>靠近U1电源引脚</td>
+</tr>
+<tr class="even">
+<td>SENSE走线</td>
+<td>检测实际需要监控的MCU供电节点</td>
+</tr>
+<tr class="odd">
+<td>RESET走线</td>
+<td>远离DC-DC开关节点、电感及高速时钟</td>
+</tr>
+<tr class="even">
+<td>上拉电阻</td>
+<td>综合灌电流、上升时间及漏电流选择</td>
+</tr>
+<tr class="odd">
+<td>CT引脚</td>
+<td>按原厂配置，避免寄生耦合</td>
+</tr>
+<tr class="even">
+<td>MR引脚</td>
+<td>防止悬空及外部干扰误触发</td>
+</tr>
+<tr class="odd">
+<td>接地</td>
+<td>使用完整、低阻抗参考地</td>
+</tr>
+<tr class="even">
+<td>测试点</td>
+<td>预留VDD和RESET测量位置</td>
+</tr>
+<tr class="odd">
+<td>调试接口</td>
+<td>确认与SWD、JTAG复位控制兼容</td>
+</tr>
+</tbody>
+</table></div>
+<p>对于STM32等具有内部POR和BOR功能的MCU，是否增加外部复位芯片，应根据系统可靠性要求决定，而不是所有项目都必须增加。</p>
+<h3>典型应用场景</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>应用场景</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>STM32工业控制板</td>
+<td>提高异常供电条件下的复位可靠性</td>
+</tr>
+<tr class="even">
+<td>FPGA控制板</td>
+<td>配合电源和配置启动时序</td>
+</tr>
+<tr class="odd">
+<td>PLC扩展模块</td>
+<td>避免供电不足时继续执行程序</td>
+</tr>
+<tr class="even">
+<td>电池供电设备</td>
+<td>检测供电跌落并触发复位</td>
+</tr>
+<tr class="odd">
+<td>仪器仪表</td>
+<td>确保系统满足启动条件</td>
+</tr>
+<tr class="even">
+<td>多处理器系统</td>
+<td>配合外部复位及电源时序管理</td>
+</tr>
+</tbody>
+</table></div>
+<p>外部复位芯片不能替代看门狗、电源稳压器或完整的系统故障保护设计。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/76-1.svg" alt="图 2　电源上电复位 POR 电路"></button><figcaption>图 2　电源上电复位 POR 电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/76-2.svg" alt="图 3　电源上电复位 POR 电路"></button><figcaption>图 3　电源上电复位 POR 电路</figcaption></figure>
+</div>

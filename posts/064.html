@@ -1,0 +1,557 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/64-0.svg" alt="图 1　锂电池硬件过流保护电路"></button><figcaption>图 1　锂电池硬件过流保护电路</figcaption></figure>
+<h2>为什么需要硬件过流保护？</h2>
+<p>在锂电池管理系统中，MCU通常通过ADC读取电流检测放大器的输出，再根据程序判断是否发生过流。</p>
+<p>但是，软件保护存在一定的响应延迟，包括ADC转换、数字滤波、程序执行、中断响应和驱动控制等环节。</p>
+<p>如果MCU发生死机、程序跑飞或者任务阻塞，单纯依赖软件的过流保护还可能失效。</p>
+<p>因此，可靠的BMS通常需要独立于软件执行流程的硬件保护通道。</p>
+<h3>软件保护与硬件保护路径对比</h3>
+<p>系统功能框图。硬件保护直接进入驱动器关断逻辑，不必等待MCU执行保护程序。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>软件过流保护</th>
+<th>硬件过流保护</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>判断方式</td>
+<td>ADC＋程序</td>
+<td>硬件比较器</td>
+</tr>
+<tr class="even">
+<td>是否依赖程序执行</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr class="odd">
+<td>阈值调整</td>
+<td>灵活</td>
+<td>由硬件配置决定</td>
+</tr>
+<tr class="even">
+<td>响应时间</td>
+<td>取决于软件架构</td>
+<td>取决于比较器及关断链路</td>
+</tr>
+<tr class="odd">
+<td>故障记录</td>
+<td>容易实现</td>
+<td>通常配合MCU</td>
+</tr>
+<tr class="even">
+<td>主要用途</td>
+<td>管理、监测、分级保护</td>
+<td>独立快速保护</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>工程上，两种保护方式应相互配合，而不是简单地用其中一种替代另一种。</p>
+<h2>INA300电流检测比较器</h2>
+<p>德州仪器（TI）推出的专用过流检测比较器，直接检测分流电阻两端的差分电压，并与设定阈值进行比较。</p>
+<p>根据TI原厂数据手册，INA300支持以下功能。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作电源电压</td>
+<td>2.7～5.5V</td>
+</tr>
+<tr class="even">
+<td>输入共模电压</td>
+<td>0～36V</td>
+</tr>
+<tr class="odd">
+<td>检测阈值范围</td>
+<td>0～250mV</td>
+</tr>
+<tr class="even">
+<td>可选响应时间</td>
+<td>10、50、100μs</td>
+</tr>
+<tr class="odd">
+<td>可选迟滞电压</td>
+<td>2、4、8mV</td>
+</tr>
+<tr class="even">
+<td>输出形式</td>
+<td>开漏输出</td>
+</tr>
+<tr class="odd">
+<td>输出模式</td>
+<td>透明模式、锁存模式</td>
+</tr>
+<tr class="even">
+<td>工作温度</td>
+<td>−40～125℃</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>VSSOP-10、WSON-10</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>INA300与上一期INA240的主要区别是：INA240提供与电流成比例的模拟电压，而INA300主要输出过流判断信号。</p>
+<h2>硬件过流保护参考电路</h2>
+<p>本期采用以下教学设计参数：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电池标称电压</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>正常最大连续电流</td>
+<td>50A</td>
+</tr>
+<tr class="odd">
+<td>放电过流阈值</td>
+<td>60A</td>
+</tr>
+<tr class="even">
+<td>分流电阻</td>
+<td>1mΩ</td>
+</tr>
+<tr class="odd">
+<td>比较器供电</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>ALERT上拉电阻</td>
+<td>10kΩ</td>
+</tr>
+<tr class="odd">
+<td>电源去耦电容</td>
+<td>100nF</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>功能级参考原理图。功率MOSFET拓扑、驱动电源、控制引脚配置及故障安全逻辑未完全展开，不可直接作为量产PCB原理图使用。Rlimit按标称内部阈值设置电流计算。</p>
+<h3>电路连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚或器件</th>
+<th>连接说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rshunt</td>
+<td>串联在电池正极功率线路</td>
+</tr>
+<tr class="even">
+<td>IN+</td>
+<td>接分流电阻电池侧</td>
+</tr>
+<tr class="odd">
+<td>IN−</td>
+<td>接分流电阻负载侧</td>
+</tr>
+<tr class="even">
+<td>VS</td>
+<td>3.3V</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>系统信号地</td>
+</tr>
+<tr class="even">
+<td>LIMIT</td>
+<td>通过阈值设置电阻连接GND</td>
+</tr>
+<tr class="odd">
+<td>ALERT</td>
+<td>通过10kΩ上拉至3.3V</td>
+</tr>
+<tr class="even">
+<td>DELAY</td>
+<td>根据数据手册配置响应时间</td>
+</tr>
+<tr class="odd">
+<td>HYS</td>
+<td>根据数据手册配置迟滞</td>
+</tr>
+<tr class="even">
+<td>LATCH</td>
+<td>配置故障锁存与复位</td>
+</tr>
+<tr class="odd">
+<td>ENABLE</td>
+<td>保持确定的使能状态</td>
+</tr>
+<tr class="even">
+<td>功率MOSFET</td>
+<td>由专用驱动器控制</td>
+</tr>
+<tr class="odd">
+<td>MCU</td>
+<td>监测故障、记录状态及管理复位</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>ALERT是开漏逻辑输出，不是大功率MOSFET栅极驱动输出。</strong> 实际设计必须增加与功率开关拓扑匹配的驱动和硬件关断逻辑。</p>
+<h2>正常工作状态</h2>
+<p>假设电池正常放电电流为40A。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mi>I</mi><mo>×</mo><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{sense}=I\times R_{shunt}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>40</mn><mo>×</mo><mn>0.001</mn><mo>=</mo><mn>40</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{sense}=40\times0.001=40mV
+</annotation></semantics></math></span></p>
+<p>40mV低于60mV保护阈值。</p>
+<p>此时，在芯片已使能且没有历史锁存故障的情况下，ALERT开漏输出不导通，外部上拉电阻将其拉至高电平，功率开关可以保持正常导通。</p>
+<h2>发生过流</h2>
+<p>假设放电电流上升至80A。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>80</mn><mo>×</mo><mn>0.001</mn><mo>=</mo><mn>80</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{sense}=80\times0.001=80mV
+</annotation></semantics></math></span></p>
+<p>由于80mV超过60mV设定阈值，INA300在满足相应响应条件后，将ALERT拉低。</p>
+<p>硬件关断逻辑检测到低电平故障信号，控制MOSFET驱动器关闭功率开关。</p>
+<h2>故障锁存</h2>
+<p>如果采用透明输出模式，当MOSFET关断、电流下降后，比较器可能恢复正常输出。</p>
+<p>如果系统没有其他锁存或重启控制，就可能再次打开MOSFET，导致重复过流。</p>
+<p>因此，本例建议采用锁存模式，并由受控复位逻辑确认故障消除后再允许恢复供电。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0 to 100</p>
+<p><strong>Step:</strong> 1</p>
+<p><strong>Scale labels:</strong> 0 — 0A · 50 — 50A · 100 — 100A</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 20 to 90</p>
+<p><strong>Step:</strong> 5</p>
+</blockquote>
+<ul>
+<li>透明模式</li>
+<li>锁存模式</li>
+</ul>
+<h2>过流检测阈值</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>t</mi><mi>r</mi><mi>i</mi><mi>p</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{trip}=\frac{V_{limit}}{R_{shunt}}
+</annotation></semantics></math></span></p>
+<p>目标过流电流为60A，采样电阻为1mΩ。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>60</mn><mo>×</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">
+V_{limit}=60\times0.001
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>60</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{limit}=60mV}
+</annotation></semantics></math></span></p>
+<p>按INA300标称10μA阈值设置电流计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>I</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+R_{limit}=\frac{V_{limit}}{I_{limit}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>60</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>10</mn><mi>μ</mi><mi>A</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{limit}=\frac{60mV}{10\mu A}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mrow><mi>l</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>6</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_{limit}=6k\Omega}
+</annotation></semantics></math></span></p>
+<p>可初步采用6.00kΩ精密电阻。实际阈值精度还需要计入内部设置电流误差、比较器失调、电阻公差及温漂。</p>
+<h2>分流电阻功耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{shunt}=I^2R_{shunt}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电流</th>
+<th>采样压差</th>
+<th>瞬时功耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>30A</td>
+<td>30mV</td>
+<td>0.9W</td>
+</tr>
+<tr class="even">
+<td>40A</td>
+<td>40mV</td>
+<td>1.6W</td>
+</tr>
+<tr class="odd">
+<td>50A</td>
+<td>50mV</td>
+<td>2.5W</td>
+</tr>
+<tr class="even">
+<td>60A</td>
+<td>60mV</td>
+<td>3.6W</td>
+</tr>
+<tr class="odd">
+<td>80A</td>
+<td>80mV</td>
+<td>6.4W</td>
+</tr>
+<tr class="even">
+<td>100A</td>
+<td>100mV</td>
+<td>10W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>连续工作功率与短时脉冲承受能力是不同的参数。发生过流时，即使平均功耗较低，也需要核查分流电阻的脉冲负载曲线。</p>
+<h2>比较器迟滞</h2>
+<p>迟滞用于避免电流在保护阈值附近波动时，比较器输出反复翻转。</p>
+<p>假设选择4mV迟滞：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>I</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I=\frac{V_{HYS}}{R_{shunt}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>I</mi><mo>=</mo><mfrac><mrow><mn>4</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>1</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>4</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I=\frac{4mV}{1m\Omega}=4A
+</annotation></semantics></math></span></p>
+<p>在理想透明模式下，60A触发过流，电流下降至约56A以下时恢复正常。</p>
+<p>理想透明模式迟滞特性。锁存模式下，即使电流下降到恢复阈值以下，也需要满足锁存清除条件。</p>
+<h2>过流响应时间</h2>
+<p>INA300提供10μs、50μs和100μs三种可选响应时间设置。</p>
+<p>但是，芯片响应时间并不等于电池功率回路的完整关断时间。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>o</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><msub><mi>t</mi><mrow><mi>d</mi><mi>e</mi><mi>t</mi><mi>e</mi><mi>c</mi><mi>t</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>l</mi><mi>o</mi><mi>g</mi><mi>i</mi><mi>c</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>d</mi><mi>r</mi><mi>i</mi><mi>v</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+t_{off}=t_{detect}+t_{logic}+t_{driver}+t_{MOS}
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<div aria-label="可横向滚动的表格" class="eq" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>d</mi><mi>e</mi><mi>t</mi><mi>e</mi><mi>c</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">t_{detect}</annotation></semantics></math></td>
+<td>比较器检测响应时间</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>l</mi><mi>o</mi><mi>g</mi><mi>i</mi><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">t_{logic}</annotation></semantics></math></td>
+<td>硬件逻辑传播时间</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>d</mi><mi>r</mi><mi>i</mi><mi>v</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">t_{driver}</annotation></semantics></math></td>
+<td>驱动器传播时间</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">t_{MOS}</annotation></semantics></math></td>
+<td>MOSFET实际关断过程</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>假设一个教学案例的各环节时间分别为10μs、1μs、2μs和3μs，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>o</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>10</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>3</mn><mo>=</mo><mn>16</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t_{off}=10+1+2+3=16\mu s
+</annotation></semantics></math></span></p>
+<p>该16μs仅用于说明延时叠加关系，不是INA300参考板或实际BMS的测试结果，也不是最坏情况下的保证关断时间。</p>
+<h2>过流保护动态波形</h2>
+<p>理论时序示意，未按实际时间比例绘制。第三路以N沟道MOSFET栅源电压为例。真实短路电流波形取决于电池内阻、线路电感、MOSFET及负载特性。</p>
+<h2>不能只看MOSFET最大电流</h2>
+<p>例如，某功率开关级的等效导通电阻假设为2mΩ，在50A连续电流下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{MOS}=I^2R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mn>50</mn><mn>2</mn></msup><mo>×</mo><mn>0.002</mn><mo>=</mo><mn>5</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{MOS}=50^2\times0.002=5W
+</annotation></semantics></math></span></p>
+<p>实际导通电阻会随结温和栅极驱动电压变化，因此不能直接用25℃典型导通电阻作为最坏工况设计依据。</p>
+<p>MOSFET选型需要重点核查：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>满足电池最高电压及瞬态尖峰</td>
+</tr>
+<tr class="even">
+<td>ID</td>
+<td>结合封装和实际散热能力</td>
+</tr>
+<tr class="odd">
+<td>RDS(on)</td>
+<td>按实际VGS和结温评估</td>
+</tr>
+<tr class="even">
+<td>SOA</td>
+<td>满足故障关断期间的电压、电流应力</td>
+</tr>
+<tr class="odd">
+<td>Qg</td>
+<td>与驱动能力和关断速度匹配</td>
+</tr>
+<tr class="even">
+<td>VGS(max)</td>
+<td>防止栅源过压</td>
+</tr>
+<tr class="odd">
+<td>雪崩能力</td>
+<td>根据实际瞬态能量进行评估</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>单个MOSFET不一定能双向阻断</h2>
+<p>功率开关与体二极管等效示意，并非完整MOSFET器件符号。背靠背MOSFET的具体共源或共漏拓扑及驱动方式需另行设计。</p>
+<p>单个MOSFET即使关闭沟道，也可能通过体二极管形成反向电流通路。</p>
+<p>如果BMS需要同时控制充电和放电，通常需要采用合适的背靠背MOSFET结构。</p>
+<p>此外，本期INA300单通道连接仅检测指定方向的正向过流。若需要独立检测充电过流，还需要增加反向检测通道或采用支持双向保护的专用BMS芯片。</p>
+<h2>关断速度并非越快越好</h2>
+<p>功率线路具有寄生电感，快速关断电流时可能产生电压尖峰。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mi>L</mi><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_L=L\frac{di}{dt}
+</annotation></semantics></math></span></p>
+<p>假设线路等效电感为100nH，电流在1μs内下降100A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mi>L</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mn>100</mn><mi>n</mi><mi>H</mi><mo>×</mo><mfrac><mrow><mn>100</mn><mi>A</mi></mrow><mrow><mn>1</mn><mi>μ</mi><mi>s</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+|V_L|=100nH\times\frac{100A}{1\mu s}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mi>L</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mn>10</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{|V_L|=10V}
+</annotation></semantics></math></span></p>
+<p>这是简化理论计算。真实电压尖峰还受到回路拓扑、钳位器件、寄生电容和MOSFET动态特性的影响。</p>
+<p>因此，需要综合考虑TVS钳位、功率回路电感、栅极电阻、MOSFET耐压和故障关断能量。</p>
+<h2>PCB设计注意事项</h2>
+<p>PCB布局概念图，非实际Gerber或封装焊盘图。</p>
+<p>关键布局原则是将分流电阻、比较器及阈值设置电阻组成紧凑的检测区域。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>分流电阻</td>
+<td>优先考虑四端子精密分流器</td>
+</tr>
+<tr class="even">
+<td>IN+、IN−</td>
+<td>独立Kelvin采样，走线短且对称</td>
+</tr>
+<tr class="odd">
+<td>LIMIT</td>
+<td>远离开关节点和高频干扰</td>
+</tr>
+<tr class="even">
+<td>去耦电容</td>
+<td>靠近VS和GND</td>
+</tr>
+<tr class="odd">
+<td>ALERT</td>
+<td>避免经过高噪声功率区域</td>
+</tr>
+<tr class="even">
+<td>驱动回路</td>
+<td>缩小栅极充放电电流环路</td>
+</tr>
+<tr class="odd">
+<td>功率回路</td>
+<td>减小寄生电感和连接阻抗</td>
+</tr>
+<tr class="even">
+<td>散热</td>
+<td>校核铜箔、过孔、MOSFET和分流器温升</td>
+</tr>
+<tr class="odd">
+<td>故障安全</td>
+<td>验证检测电路掉电时的功率开关状态</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于高侧检测，还必须确保电池最高电压及开关瞬态不超出INA300的输入工作范围和绝对最大额定值。</p>
+<h2>参考BOM与设计审核</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>参数或型号</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>INA300</td>
+<td>硬件过流比较器</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>1mΩ，初选≥5W</td>
+<td>电流检测</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>6.00kΩ精密电阻</td>
+<td>标称60mV阈值设置</td>
+</tr>
+<tr class="even">
+<td>R3</td>
+<td>10kΩ</td>
+<td>ALERT上拉</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF</td>
+<td>电源去耦</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>1μF，可选</td>
+<td>局部电源滤波</td>
+</tr>
+<tr class="odd">
+<td>U2</td>
+<td>待选型</td>
+<td>MOSFET栅极驱动器</td>
+</tr>
+<tr class="even">
+<td>Q1、Q2</td>
+<td>待选型</td>
+<td>功率开关级</td>
+</tr>
+<tr class="odd">
+<td>F1</td>
+<td>待选型</td>
+<td>独立熔断保护</td>
+</tr>
+<tr class="even">
+<td>D1</td>
+<td>待选型</td>
+<td>瞬态电压钳位</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本例尚未完成电池短路能力、MOSFET安全工作区、熔断器配合及驱动电路的详细选型。</p>
+<p>不建议直接使用大容量锂电池进行无控制的短路实验。初步验证应采用受控限流电源、电子负载及适当的防护措施。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/64-1.svg" alt="图 2　锂电池硬件过流保护电路"></button><figcaption>图 2　锂电池硬件过流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/64-2.svg" alt="图 3　锂电池硬件过流保护电路"></button><figcaption>图 3　锂电池硬件过流保护电路</figcaption></figure>
+</div>

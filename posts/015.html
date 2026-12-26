@@ -1,0 +1,344 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/15-0.svg" alt="图 1　NPN三极管低端开关电路"></button><figcaption>图 1　NPN三极管低端开关电路</figcaption></figure>
+<h2>什么是NPN三极管？</h2>
+<p>NPN三极管属于双极型晶体管（BJT），由两个N型半导体区域和一个P型半导体区域构成，具有三个电极。</p>
+<p>NPN三极管的发射极箭头朝外。内部结构仅用于理解N-P-N关系，不代表真实芯片尺寸及掺杂分布。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚</th>
+<th>名称</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B</td>
+<td>Base，基极</td>
+<td>输入控制电流</td>
+</tr>
+<tr class="even">
+<td>C</td>
+<td>Collector，集电极</td>
+<td>接入负载电流</td>
+</tr>
+<tr class="odd">
+<td>E</td>
+<td>Emitter，发射极</td>
+<td>提供电流返回路径</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>在开关应用中，基极驱动控制集电极与发射极之间的导通状态。负载所需的能量来自负载电源，而不是由三极管凭空产生。</p>
+<h2>经典NPN低端开关原理图</h2>
+<p>使用3.3V单片机GPIO控制5V红色LED。</p>
+<ul>
+<li>GPIO低电平</li>
+<li>GPIO高电平</li>
+</ul>
+<p>采用简化稳态模型。绿色为集电极负载电流，青蓝色为基极驱动路径。GPIO与5V负载电源共地。</p>
+<h3>元器件清单（BOM）</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>型号或参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>2N3904</td>
+<td>NPN开关三极管</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>2.2kΩ</td>
+<td>基极限流电阻</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>330Ω</td>
+<td>LED限流电阻</td>
+</tr>
+<tr class="even">
+<td>R3</td>
+<td>100kΩ</td>
+<td>基极下拉电阻</td>
+</tr>
+<tr class="odd">
+<td>LED1</td>
+<td>红色LED</td>
+<td>示例负载</td>
+</tr>
+<tr class="even">
+<td>MCU</td>
+<td>3.3V GPIO</td>
+<td>控制信号</td>
+</tr>
+<tr class="odd">
+<td>VCC</td>
+<td>5V DC</td>
+<td>负载电源</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>正确的电气连接</h3>
+<ul>
+<li>GPIO经过R1连接Q1基极B。</li>
+<li>R3连接在基极B与发射极E之间。</li>
+<li>发射极E连接GND。</li>
+<li>5V电源经过R2连接LED阳极，LED阴极连接集电极C。</li>
+<li>MCU与5V电源共地。</li>
+</ul>
+<p>该结构称为低端开关，因为三极管位于负载与地之间，控制负载的接地回路。</p>
+<h2>三极管的三个工作区域</h2>
+<p>GPIO输出低电平，基极没有足够的正向驱动，集电极电流近似为零，LED熄灭。</p>
+<p>基极获得一定驱动电流，但三极管尚未进入饱和。在满足放大区条件时，集电极电流近似等于基极电流乘以电流增益。</p>
+<p>基极驱动足够时，三极管进入饱和状态，集电极与发射极之间的电压较低，负载电流主要由电源及负载阻抗决定。</p>
+<p>对于普通低频开关应用，通常希望三极管在截止区和饱和区之间切换，而不是长时间停留在放大区。</p>
+<h2>2N3904关键参数</h2>
+<p>本期参考onsemi官方2N3904数据手册及产品选型资料。该器件属于通用NPN晶体管，适用于小信号放大及低功率开关。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值或说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VCEO</td>
+<td>40V</td>
+</tr>
+<tr class="even">
+<td>IC连续额定值</td>
+<td>200mA</td>
+</tr>
+<tr class="odd">
+<td>VEBO</td>
+<td>6V</td>
+</tr>
+<tr class="even">
+<td>VCE(sat)</td>
+<td>随集电极电流及基极驱动变化</td>
+</tr>
+<tr class="odd">
+<td>hFE</td>
+<td>随电流、温度及工作状态变化</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>本例采用TO-92</td>
+</tr>
+<tr class="odd">
+<td>极性</td>
+<td>NPN</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>200mA是器件额定值，不代表任何条件下都可以安全驱动200mA负载。</strong> 还需要检查功耗、温升、基极驱动及安全工作区。</p>
+<h2>LED限流电阻计算</h2>
+<p>假设设计条件如下：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>计算假设</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>负载电源</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>GPIO高电平</td>
+<td>3.3V</td>
+</tr>
+<tr class="odd">
+<td>红色LED正向压降</td>
+<td>2.0V</td>
+</tr>
+<tr class="even">
+<td>VCE(sat)</td>
+<td>0.2V</td>
+</tr>
+<tr class="odd">
+<td>VBE(sat)</td>
+<td>0.8V</td>
+</tr>
+<tr class="even">
+<td>强制电流增益设计目标</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上电压均为教学计算假设，并非本电路实测结果。</p>
+<p>若目标LED电流约8.5mA：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mi>F</mi></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>C</mi><mi>E</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>s</mi><mi>a</mi><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><msub><mi>I</mi><mi>C</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+R_2=\frac{V_{CC}-V_F-V_{CE(sat)}}{I_C}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mn>5</mn><mo>−</mo><mn>2</mn><mo>−</mo><mn>0.2</mn></mrow><mn>0.0085</mn></mfrac><mo>≈</mo><mn>329.4</mn><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_2=\frac{5-2-0.2}{0.0085}
+\approx329.4\Omega
+</annotation></semantics></math></span></p>
+<p>选用330Ω标准电阻，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mfrac><mrow><mn>5</mn><mo>−</mo><mn>2</mn><mo>−</mo><mn>0.2</mn></mrow><mn>330</mn></mfrac><mo>≈</mo><mn>8.48</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_C=\frac{5-2-0.2}{330}
+\approx8.48mA
+</annotation></semantics></math></span></p>
+<h2>基极电阻计算</h2>
+<p>不能直接使用数据手册中的典型hFE来保证开关饱和。</p>
+<p>本例采用强制电流增益10作为初步设计目标，与onsemi数据手册中部分饱和特性曲线的测试条件一致。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><msub><mi>I</mi><mi>C</mi></msub><mn>10</mn></mfrac><mo>≈</mo><mn>0.848</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{B(target)}=\frac{I_C}{10}
+\approx0.848mA
+</annotation></semantics></math></span></p>
+<p>100kΩ下拉电阻消耗的电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>R</mi><mn>3</mn></mrow></msub><mo>=</mo><mfrac><mn>0.8</mn><mn>100000</mn></mfrac><mo>=</mo><mn>8</mn><mi>μ</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{R3}=\frac{0.8}{100000}=8\mu A
+</annotation></semantics></math></span></p>
+<p>因此基极限流电阻的初步最大值为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mn>1</mn><mrow><mo form="prefix" stretchy="true">(</mo><mi>m</mi><mi>a</mi><mi>x</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mrow><mn>3.3</mn><mo>−</mo><mn>0.8</mn></mrow><mrow><mn>0.848</mn><mi>m</mi><mi>A</mi><mo>+</mo><mn>0.008</mn><mi>m</mi><mi>A</mi></mrow></mfrac><mo>≈</mo><mn>2.92</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{1(max)}=
+\frac{3.3-0.8}{0.848mA+0.008mA}
+\approx2.92k\Omega
+</annotation></semantics></math></span></p>
+<p>选择2.2kΩ，预留一定驱动余量。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>G</mi><mi>P</mi><mi>I</mi><mi>O</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>3.3</mn><mo>−</mo><mn>0.8</mn></mrow><mn>2200</mn></mfrac><mo>≈</mo><mn>1.136</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{GPIO}=\frac{3.3-0.8}{2200}
+\approx1.136mA
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>B</mi></msub><mo>=</mo><mn>1.136</mn><mo>−</mo><mn>0.008</mn><mo>≈</mo><mn>1.128</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_B=1.136-0.008
+\approx1.128mA
+</annotation></semantics></math></span></p>
+<p>对应强制电流增益约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mrow><mi>f</mi><mi>o</mi><mi>r</mi><mi>c</mi><mi>e</mi><mi>d</mi></mrow></msub><mo>=</mo><mfrac><mn>8.48</mn><mn>1.128</mn></mfrac><mo>≈</mo><mn>7.52</mn></mrow><annotation encoding="application/x-tex">
+\beta_{forced}=\frac{8.48}{1.128}
+\approx7.52
+</annotation></semantics></math></span></p>
+<p>正式设计时仍需使用GPIO最小保证输出高电压、器件参数容差及实际温度范围进行验证。</p>
+<h2>三极管功耗计算</h2>
+<p>三极管导通时的集电极回路损耗约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>C</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>C</mi><mi>E</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>s</mi><mi>a</mi><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><msub><mi>I</mi><mi>C</mi></msub></mrow><annotation encoding="application/x-tex">
+P_C=V_{CE(sat)}I_C
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>C</mi></msub><mo>=</mo><mn>0.2</mn><mo>×</mo><mn>8.48</mn><mi>m</mi><mi>A</mi><mo>=</mo><mn>1.70</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_C=0.2\times8.48mA=1.70mW
+</annotation></semantics></math></span></p>
+<p>基极回路输入功率约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>B</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>E</mi></mrow></msub><msub><mi>I</mi><mi>B</mi></msub><mo>≈</mo><mn>0.90</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_B=V_{BE}I_B\approx0.90mW
+</annotation></semantics></math></span></p>
+<p>三极管总稳态耗散功率近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>=</mo><msub><mi>P</mi><mi>C</mi></msub><mo>+</mo><msub><mi>P</mi><mi>B</mi></msub><mo>≈</mo><mn>2.60</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_Q=P_C+P_B\approx2.60mW
+</annotation></semantics></math></span></p>
+<p>LED限流电阻功耗约为23.76mW，基极限流电阻功耗约为2.84mW。</p>
+<p>以上均为理论估算，未计入开关瞬态损耗。</p>
+<h2>为什么需要基极下拉电阻？</h2>
+<p>单片机上电复位期间，GPIO可能处于高阻态。基极下拉电阻可以为基极提供确定的低电位，降低漏电流和干扰引起误导通的风险。</p>
+<p>本例使用100kΩ，但实际阻值应结合GPIO漏电流、外部干扰、启动时序及默认关断要求选择。</p>
+<p>基极限流电阻与基极下拉电阻的功能不同，不能相互替代。</p>
+<h2>NPN三极管与NMOS开关的区别</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>NPN三极管</th>
+<th>NMOS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>控制方式</td>
+<td>需要持续基极驱动</td>
+<td>栅源电压控制</td>
+</tr>
+<tr class="even">
+<td>控制端稳态电流</td>
+<td>存在基极电流</td>
+<td>理想情况下接近零</td>
+</tr>
+<tr class="odd">
+<td>导通损耗</td>
+<td>与VCE(sat)有关</td>
+<td>与RDS(on)有关</td>
+</tr>
+<tr class="even">
+<td>主要驱动参数</td>
+<td>IB、强制电流增益</td>
+<td>VGS、栅极电荷</td>
+</tr>
+<tr class="odd">
+<td>低功率开关</td>
+<td>常用</td>
+<td>常用</td>
+</tr>
+<tr class="even">
+<td>较大电流负载</td>
+<td>需重点检查驱动和功耗</td>
+<td>通常优先考虑合适的功率MOSFET</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>两种器件没有绝对的优劣，需要根据负载电流、开关频率、成本和驱动能力选择。</p>
+<h2>PCB设计与工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确设计方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GPIO直接连接基极</td>
+<td>串联基极限流电阻</td>
+</tr>
+<tr class="even">
+<td>按典型hFE设计饱和驱动</td>
+<td>使用强制电流增益及饱和参数</td>
+</tr>
+<tr class="odd">
+<td>集电极与发射极接反</td>
+<td>核对原厂引脚定义</td>
+</tr>
+<tr class="even">
+<td>MCU与负载电源未共地</td>
+<td>非隔离方案建立公共参考地</td>
+</tr>
+<tr class="odd">
+<td>LED未串联限流电阻</td>
+<td>根据电源和LED压降计算</td>
+</tr>
+<tr class="even">
+<td>忽略GPIO上电高阻状态</td>
+<td>根据需要增加基极下拉</td>
+</tr>
+<tr class="odd">
+<td>直接驱动继电器线圈</td>
+<td>增加合适的续流保护</td>
+</tr>
+<tr class="even">
+<td>忽略高频开关损耗</td>
+<td>检查饱和存储时间及开关速度</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>PCB布局时，应让基极电阻靠近三极管，合理布置负载回流路径，避免大电流经过MCU或敏感模拟电路的地线。</p>
+<p>典型应用包括LED指示灯、蜂鸣器、小型继电器及其他低功率负载控制。感性负载需要额外保护，不能直接照搬本期LED电路。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/15-1.svg" alt="图 2　NPN三极管低端开关电路"></button><figcaption>图 2　NPN三极管低端开关电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/15-2.svg" alt="图 3　NPN三极管低端开关电路"></button><figcaption>图 3　NPN三极管低端开关电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/15-3.svg" alt="图 4　NPN三极管低端开关电路"></button><figcaption>图 4　NPN三极管低端开关电路</figcaption></figure>
+</div>

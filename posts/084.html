@@ -1,0 +1,386 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/84-0.svg" alt="图 1　电源过压保护电路（OVP）"></button><figcaption>图 1　电源过压保护电路（OVP）</figcaption></figure>
+<h2>什么是电源过压保护？</h2>
+<p>过压保护（Overvoltage Protection，OVP）是电子设备中用于防止异常高电压损坏后级电路的一种保护机制。</p>
+<p>例如，一个额定输入电压为12V的设备，如果误接24V电源，可能导致输入电容击穿、电源管理芯片损坏、MOSFET失效，甚至造成PCB烧毁。</p>
+<p>常见过压保护方案包括：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>保护方案</th>
+<th>工作原理</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>TVS二极管</td>
+<td>瞬态电压钳位</td>
+<td>适合瞬态浪涌</td>
+</tr>
+<tr class="even">
+<td>稳压二极管</td>
+<td>电压钳位</td>
+<td>适合小功率应用</td>
+</tr>
+<tr class="odd">
+<td>Crowbar保护</td>
+<td>触发短路并配合保险丝</td>
+<td>需要协调熔断保护</td>
+</tr>
+<tr class="even">
+<td>比较器＋MOSFET</td>
+<td>检测过压并断开供电</td>
+<td>门限灵活</td>
+</tr>
+<tr class="odd">
+<td>eFuse电子保险丝</td>
+<td>集成检测与功率开关</td>
+<td>集成度高</td>
+</tr>
+<tr class="even">
+<td>专用OVP芯片</td>
+<td>自动检测及关断</td>
+<td>外围电路简单</td>
+</tr>
+</tbody>
+</table></div>
+<p>本期重点讲解主动关断型过压保护，也称过压锁定（OVLO）。</p>
+<h2>钳位保护与关断保护的区别</h2>
+<p>限制输出电压，保护器件可能需要承受额外能量。</p>
+<p>切断主功率路径，输出随后根据负载及电容放电。</p>
+<p>以上为概念性波形，并非实测数据。实际恢复过程取决于芯片型号及故障恢复机制。</p>
+<h2>经典过压保护电路</h2>
+<p>本期选用TI TPS259470系列作为教学参考。该系列属于集成式eFuse，具有内部功率MOSFET、过压检测及多种电源保护功能。</p>
+<p>TPS25947系列提供可调过压锁定或过压钳位等不同功能版本，选型时必须核对具体订货型号。</p>
+<h3>原理图</h3>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 10 to 23</p>
+<p><strong>Step:</strong> 0.1</p>
+<p><strong>Scale labels:</strong> 10 — 10V · 12 — 12V · 15 — 15V · 23 — 23V</p>
+</blockquote>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN</td>
+<td>连接输入电源</td>
+</tr>
+<tr class="even">
+<td>OUT</td>
+<td>连接后级负载</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>IN与OVLO之间</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>OVLO与GND之间</td>
+</tr>
+<tr class="odd">
+<td>OVLO</td>
+<td>过压检测分压节点</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>公共参考地</td>
+</tr>
+<tr class="odd">
+<td>CIN</td>
+<td>输入端与GND之间</td>
+</tr>
+<tr class="even">
+<td>COUT</td>
+<td>输出端与GND之间</td>
+</tr>
+<tr class="odd">
+<td>其他控制引脚</td>
+<td>按具体型号原厂应用电路配置</td>
+</tr>
+</tbody>
+</table></div>
+<p>两个分压电阻负责电压检测，不承担负载电流。</p>
+<p>TI原厂数据手册给出了通过外部电阻分压网络设置过压锁定门限的方法。</p>
+<h2>电路工作状态与电流路径</h2>
+<p><strong>状态一：正常供电</strong> VIN为12V，未达到过压门限，内部MOSFET导通。电流从VIN经过功率开关流向负载，再经GND返回电源。</p>
+<p><strong>状态二：输入过压</strong> VIN升高至20V，OVLO检测电压超过门限。控制逻辑关断内部功率开关，阻止输入继续向负载供电。</p>
+<p><strong>状态三：故障恢复</strong> 输入恢复至正常范围后，支持相应恢复机制的器件重新使能输出。具体恢复条件、迟滞和启动过程必须参考数据手册。</p>
+<h2>基本分压公式</h2>
+<p>忽略检测引脚漏电流时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>L</mi><mi>O</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{OVLO}=V_{IN}\frac{R_2}{R_1+R_2}
+</annotation></semantics></math></span></p>
+<p>当检测电压达到比较器门限时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{TRIP}=V_{REF}
+\left(1+\frac{R_1}{R_2}\right)
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><msub><mi>V</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_1=R_2
+\left(\frac{V_{TRIP}}{V_{REF}}-1\right)
+</annotation></semantics></math></span></p>
+<h2>教学计算实例</h2>
+<p>以下采用假设的1.20V比较器门限进行计算，用于说明通用分压设计方法。该数值不作为本次已核实的TPS259470实际门限参数。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>额定输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>目标过压门限</td>
+<td>15V</td>
+</tr>
+<tr class="odd">
+<td>假设比较器门限</td>
+<td>1.20V</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>10kΩ</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>115kΩ</td>
+</tr>
+</tbody>
+</table></div>
+<p>代入计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>10</mn><mi>k</mi><mi>Ω</mi><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>15</mn><mn>1.2</mn></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_1=10k\Omega
+\left(\frac{15}{1.2}-1\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>115</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_1=115k\Omega}
+</annotation></semantics></math></span></p>
+<p>采用上述电阻时：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>理论检测电压</th>
+<th>理想保护状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10V</td>
+<td>0.800V</td>
+<td>正常</td>
+</tr>
+<tr class="even">
+<td>12V</td>
+<td>0.960V</td>
+<td>正常</td>
+</tr>
+<tr class="odd">
+<td>13.8V</td>
+<td>1.104V</td>
+<td>正常</td>
+</tr>
+<tr class="even">
+<td>15V</td>
+<td>1.200V</td>
+<td>达到门限</td>
+</tr>
+<tr class="odd">
+<td>20V</td>
+<td>1.600V</td>
+<td>过压关断</td>
+</tr>
+<tr class="even">
+<td>24V</td>
+<td>1.920V</td>
+<td>理论过压</td>
+</tr>
+</tbody>
+</table></div>
+<p>24V一项仅为分压数学计算，不代表芯片可以在24V下正常工作。</p>
+<h2>输入电压与检测电压关系</h2>
+<figure class="data-chart" data-chart="{" charttype":"line","xkey":"vin","xaxisscale":"linear","xaxislabel":"输入电压 vin（v）","series":[{"datakey":"sense","label":"理论检测电压","valuesuffix":" v"},{"datakey":"ref","label":"假设比较器门限","valuesuffix":" v"}],"data":[{"vin":0,"sense":0,"ref":1.2},{"vin":5,"sense":0.4,"ref":1.2},{"vin":10,"sense":0.8,"re><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>输入电压 VIN（V）</th><th>理论检测电压</th><th>假设比较器门限</th></tr></thead><tbody><tr><td>0</td><td>0 V</td><td>1.2 V</td></tr><tr><td>5</td><td>0.4 V</td><td>1.2 V</td></tr><tr><td>10</td><td>0.8 V</td><td>1.2 V</td></tr><tr><td>12</td><td>0.96 V</td><td>1.2 V</td></tr><tr><td>15</td><td>1.2 V</td><td>1.2 V</td></tr><tr><td>18</td><td>1.44 V</td><td>1.2 V</td></tr><tr><td>20</td><td>1.6 V</td><td>1.2 V</td></tr><tr><td>24</td><td>1.92 V</td><td>1.2 V</td></tr></tbody></table></div></details></figure>
+<p>两条曲线在15V处相交，即理想过压保护触发点。</p>
+<h2>功率MOSFET导通损耗计算</h2>
+<p>主动关断型保护电路在正常工作时，内部MOSFET仍然存在导通电阻。</p>
+<p>TPS25947系列典型导通电阻约为28.3mΩ。</p>
+<p>导通压降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mi>O</mi><mi>A</mi><mi>D</mi></mrow></msub><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{DROP}=I_{LOAD}R_{ON}
+</annotation></semantics></math></span></p>
+<p>导通损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><msubsup><mi>I</mi><mrow><mi>L</mi><mi>O</mi><mi>A</mi><mi>D</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{LOSS}=I_{LOAD}^{2}R_{ON}
+</annotation></semantics></math></span></p>
+<p>假设负载电流为3A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mn>3</mn><mo>×</mo><mn>0.0283</mn><mo>=</mo><mn>84.9</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DROP}=3\times0.0283=84.9mV
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mn>3</mn><mn>2</mn></msup><mo>×</mo><mn>0.0283</mn><mo>=</mo><mn>0.2547</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{LOSS}=3^2\times0.0283=0.2547W
+</annotation></semantics></math></span></p>
+<figure class="data-chart" data-chart="{" charttype":"bar","xkey":"current","series":[{"datakey":"loss","label":"理论导通损耗","valuesuf w"}],"data":[{"current":"0.5a","loss":0.0071},{"current":"1a","loss":0.0283},{"current":"2a","loss":><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>current</th><th>理论导通损耗</th></tr></thead><tbody><tr><td>0.5A</td><td>0.0071 W</td></tr><tr><td>1A</td><td>0.0283 W</td></tr><tr><td>2A</td><td>0.1132 W</td></tr><tr><td>3A</td><td>0.2547 W</td></tr><tr><td>4A</td><td>0.4528 W</td></tr><tr><td>5A</td><td>0.7075 W</td></tr><tr><td>5.5A</td><td>0.8561 W</td></tr></tbody></table></div></details></figure>
+<p>采用典型导通电阻恒定不变的理论计算，未考虑结温升高、电阻变化及PCB散热条件。</p>
+<p>负载电流增加时，导通损耗按电流平方增长，因此不能只看芯片标称最大电流，还必须进行热设计。</p>
+<h2>过压保护动态波形</h2>
+<p>理论示意波形，恢复段使用虚线表示型号相关行为。未按实际响应时间比例绘制。</p>
+<p>需要特别注意，过压保护并不意味着输出端完全没有过冲。比较器检测、控制逻辑和MOSFET关断都需要时间。</p>
+<p>因此，对过压敏感的后级器件，仍需评估故障电压上升速率、输出电容、保护响应时间及最大允许电压。</p>
+<h2>关键参数与器件选型</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>TPS25947系列参考特性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>正常输入工作范围</td>
+<td>2.7～23V</td>
+</tr>
+<tr class="even">
+<td>连续绝对最大输入电压</td>
+<td>28V</td>
+</tr>
+<tr class="odd">
+<td>系列标称电流能力</td>
+<td>5.5A</td>
+</tr>
+<tr class="even">
+<td>典型导通电阻</td>
+<td>28.3mΩ</td>
+</tr>
+<tr class="odd">
+<td>可调OVLO典型响应时间</td>
+<td>1.2μs</td>
+</tr>
+<tr class="even">
+<td>反向电流阻断</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>过流保护</td>
+<td>支持，具体行为与型号有关</td>
+</tr>
+<tr class="even">
+<td>故障恢复</td>
+<td>根据型号和故障类型确定</td>
+</tr>
+</tbody>
+</table></div>
+<p>资料来源：TI TPS25947系列产品页面及数据手册。</p>
+<p><strong>特别注意：28V绝对最大额定值不是推荐工作电压。</strong></p>
+<p>如果系统需要长期承受24V误接或更高的工业电源浪涌，应重新选择具有足够输入耐压裕量的保护器件，并进行故障条件验证。</p>
+<h2>PCB布局与设计注意事项</h2>
+<p>PCB功能布局示意，不代表实际封装焊盘及可生产PCB。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>PCB设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN、OUT功率走线</td>
+<td>根据电流、铜厚和温升设计</td>
+</tr>
+<tr class="even">
+<td>输入电容</td>
+<td>靠近芯片输入端</td>
+</tr>
+<tr class="odd">
+<td>输出电容</td>
+<td>靠近输出及负载供电节点</td>
+</tr>
+<tr class="even">
+<td>OVLO分压电阻</td>
+<td>靠近检测引脚</td>
+</tr>
+<tr class="odd">
+<td>检测走线</td>
+<td>避免与高噪声功率节点长距离并行</td>
+</tr>
+<tr class="even">
+<td>检测参考地</td>
+<td>避免大电流地线压降</td>
+</tr>
+<tr class="odd">
+<td>芯片散热</td>
+<td>按原厂封装及布局建议设计</td>
+</tr>
+<tr class="even">
+<td>TVS保护</td>
+<td>根据输入浪涌能量及钳位电压选择</td>
+</tr>
+<tr class="odd">
+<td>测试点</td>
+<td>预留VIN、OVLO、VOUT和GND</td>
+</tr>
+</tbody>
+</table></div>
+<h3>常见工程错误</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>错误设计</th>
+<th>可能后果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>将TVS当作长期稳压器</td>
+<td>持续过压时过热失效</td>
+</tr>
+<tr class="even">
+<td>忽略芯片输入耐压</td>
+<td>保护芯片自身先损坏</td>
+</tr>
+<tr class="odd">
+<td>仅使用典型门限计算</td>
+<td>批量产品保护点偏移</td>
+</tr>
+<tr class="even">
+<td>门限设置过高</td>
+<td>后级器件可能先损坏</td>
+</tr>
+<tr class="odd">
+<td>门限设置过低</td>
+<td>正常电源波动导致误关断</td>
+</tr>
+<tr class="even">
+<td>忽略MOSFET导通损耗</td>
+<td>芯片温升过高</td>
+</tr>
+<tr class="odd">
+<td>认为关断后输出立即为零</td>
+<td>忽略输出电容储能</td>
+</tr>
+<tr class="even">
+<td>忽略故障恢复逻辑</td>
+<td>设备异常重启或无法恢复</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/84-1.svg" alt="图 2　电源过压保护电路（OVP）"></button><figcaption>图 2　电源过压保护电路（OVP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/84-2.svg" alt="图 3　电源过压保护电路（OVP）"></button><figcaption>图 3　电源过压保护电路（OVP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/84-3.svg" alt="图 4　电源过压保护电路（OVP）"></button><figcaption>图 4　电源过压保护电路（OVP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/84-4.svg" alt="图 5　电源过压保护电路（OVP）"></button><figcaption>图 5　电源过压保护电路（OVP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/84-5.svg" alt="图 6　电源过压保护电路（OVP）"></button><figcaption>图 6　电源过压保护电路（OVP）</figcaption></figure>
+</div>

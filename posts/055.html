@@ -1,0 +1,500 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/55-0.svg" alt="图 1　锂电池 Power Path 电源路径管理电路"></button><figcaption>图 1　锂电池 Power Path 电源路径管理电路</figcaption></figure>
+<h2>普通锂电池充电电路存在什么问题？</h2>
+<p>常见的TP4056是一种线性单节锂电池充电芯片。如果直接将系统负载并联在电池端，充电器输出的电流就会同时流向电池和系统负载。</p>
+<p>此时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mi>O</mi><mi>A</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_{CHG}=I_{BAT}+I_{LOAD}
+</annotation></semantics></math></span></p>
+<p>充电芯片检测到的电流不再完全等于电池实际充电电流。</p>
+<p>当电池接近充满时，即使电池实际充电电流已经很小，系统负载仍可能消耗较大的电流，导致充电终止判断受到影响。</p>
+<h3>普通充电电路与Power Path电路对比</h3>
+<p>功能拓扑对比图，省略公共地与外围配置电路。</p>
+<p>Power Path通过独立的系统供电路径与电池充电路径，使芯片能够分别管理系统负载和电池充电电流。</p>
+<h2>BQ24074芯片特性</h2>
+<p>BQ24074是TI推出的单节锂电池线性充电管理芯片，具有动态电源路径管理功能（DPPM）。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>规格或功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电池类型</td>
+<td>单节4.2V锂离子电池</td>
+</tr>
+<tr class="even">
+<td>输入工作电压</td>
+<td>4.35–10.5V</td>
+</tr>
+<tr class="odd">
+<td>充电电压</td>
+<td>4.2V</td>
+</tr>
+<tr class="even">
+<td>OUT调节电压</td>
+<td>4.4V</td>
+</tr>
+<tr class="odd">
+<td>最大设定充电电流</td>
+<td>1.5A</td>
+</tr>
+<tr class="even">
+<td>输入限流</td>
+<td>支持配置</td>
+</tr>
+<tr class="odd">
+<td>电池温度检测</td>
+<td>NTC</td>
+</tr>
+<tr class="even">
+<td>充电方式</td>
+<td>预充电、恒流、恒压</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>VQFN-16，3×3mm</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>BQ24074可以在输入电流不足时降低电池充电电流，必要时由电池补充系统负载所需电流。</p>
+<p><strong>注意：这是线性充电芯片，不是开关型充电芯片。</strong> 输入与电池之间的压差越大，充电过程中产生的热量通常越大。</p>
+<h2>本期设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>外部输入电压</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>输入电流限制目标</td>
+<td>1A</td>
+</tr>
+<tr class="odd">
+<td>电池类型</td>
+<td>单节4.2V锂电池</td>
+</tr>
+<tr class="even">
+<td>电池容量</td>
+<td>2000mAh</td>
+</tr>
+<tr class="odd">
+<td>充电电流目标</td>
+<td>500mA</td>
+</tr>
+<tr class="even">
+<td>正常系统负载</td>
+<td>300mA</td>
+</tr>
+<tr class="odd">
+<td>峰值系统负载</td>
+<td>1200mA</td>
+</tr>
+<tr class="even">
+<td>输入电容</td>
+<td>4.7μF</td>
+</tr>
+<tr class="odd">
+<td>输出电容</td>
+<td>10μF</td>
+</tr>
+<tr class="even">
+<td>BAT端电容</td>
+<td>4.7μF</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>电池容量与充电电流均为教学假设，实际设计必须符合电芯厂商规定。</p>
+<h2>动态电路工作原理</h2>
+<ul>
+<li>正常充电</li>
+<li>负载增大</li>
+<li>拔掉电源</li>
+</ul>
+<p>简化功能图及理想电流分配模型，忽略芯片静态电流、热调节和其他限制。</p>
+<h2>完整外围连接说明</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚</th>
+<th>编号</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>TS</td>
+<td>1</td>
+<td>电池包10kΩ NTC温度检测网络</td>
+</tr>
+<tr class="even">
+<td>BAT</td>
+<td>2、3</td>
+<td>两脚并接电池正极，4.7μF至GND</td>
+</tr>
+<tr class="odd">
+<td>CE</td>
+<td>4</td>
+<td>接低电平，使能充电</td>
+</tr>
+<tr class="even">
+<td>EN2</td>
+<td>5</td>
+<td>高电平</td>
+</tr>
+<tr class="odd">
+<td>EN1</td>
+<td>6</td>
+<td>低电平，选择外部电阻限流模式</td>
+</tr>
+<tr class="even">
+<td>PGOOD</td>
+<td>7</td>
+<td>开漏电源状态输出，按需上拉</td>
+</tr>
+<tr class="odd">
+<td>VSS</td>
+<td>8</td>
+<td>公共地</td>
+</tr>
+<tr class="even">
+<td>CHG</td>
+<td>9</td>
+<td>开漏充电状态输出，按需上拉</td>
+</tr>
+<tr class="odd">
+<td>OUT</td>
+<td>10、11</td>
+<td>两脚并接系统负载，10μF至GND</td>
+</tr>
+<tr class="even">
+<td>ILIM</td>
+<td>12</td>
+<td>输入限流设定电阻至GND</td>
+</tr>
+<tr class="odd">
+<td>IN</td>
+<td>13</td>
+<td>5V输入，4.7μF至GND</td>
+</tr>
+<tr class="even">
+<td>TMR</td>
+<td>14</td>
+<td>悬空采用原厂默认安全计时</td>
+</tr>
+<tr class="odd">
+<td>ITERM</td>
+<td>15</td>
+<td>悬空采用默认终止电流比例</td>
+</tr>
+<tr class="even">
+<td>ISET</td>
+<td>16</td>
+<td>充电电流设定电阻至GND</td>
+</tr>
+<tr class="odd">
+<td>EP</td>
+<td>散热焊盘</td>
+<td>连接GND铜箔</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>连接依据BQ24074原厂引脚定义及工作模式表。</p>
+<p>系统负载必须连接OUT，而不是直接并联到BAT。电池负极、输入电源负极和系统地应具有正确的公共地参考。</p>
+<h2>四种工作状态与电流路径</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>工作状态</th>
+<th>输入电流</th>
+<th>系统负载</th>
+<th>电池净电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>正常充电</td>
+<td>800mA</td>
+<td>300mA</td>
+<td>+500mA</td>
+</tr>
+<tr class="even">
+<td>负载增加</td>
+<td>1000mA</td>
+<td>800mA</td>
+<td>+200mA</td>
+</tr>
+<tr class="odd">
+<td>电池补充供电</td>
+<td>1000mA</td>
+<td>1200mA</td>
+<td>−200mA</td>
+</tr>
+<tr class="even">
+<td>外部电源断开</td>
+<td>0mA</td>
+<td>300mA</td>
+<td>−300mA</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>正值表示充电，负值表示放电。表中为理想稳态电流预算，并非实际测量结果。</p>
+<h3>状态一：正常充电</h3>
+<p>外部5V电源通过IN进入芯片，一部分电流经OUT提供给系统，另一部分经BAT路径为电池充电。</p>
+<p>系统负载300mA，电池充电500mA，因此输入电流约为800mA。</p>
+<h3>状态二：系统负载增大</h3>
+<p>当系统负载增加到800mA，若仍维持500mA充电电流，总需求将达到1300mA，超过1A输入限流目标。</p>
+<p>DPPM通过降低充电电流，优先保障系统负载供电。</p>
+<p>理想情况下，剩余200mA用于电池充电。</p>
+<h3>状态三：电池补充供电</h3>
+<p>当系统负载达到1200mA，外部电源只能提供1000mA，且OUT下降至电池补充供电条件时，电池可以提供剩余的200mA。</p>
+<p>这意味着：<strong>即使插着充电器，电池也可能处于放电状态。</strong></p>
+<h3>状态四：外部电源断开</h3>
+<p>拔掉外部电源后，电池通过内部供电路径向OUT供电。</p>
+<p>此时OUT跟随电池电压并存在路径压降，不再维持正常输入供电时的4.4V调节值。</p>
+<h2>充电电流设置</h2>
+<p>BQ24074通过ISET引脚外接电阻设置快充电流。其计算形式为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>K</mi><mrow><mi>I</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub><msub><mi>R</mi><mrow><mi>I</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{CHG}=\frac{K_{ISET}}{R_{ISET}}
+</annotation></semantics></math></span></p>
+<p>本期目标充电电流为500mA。</p>
+<p>采用典型设计系数890A·Ω进行教学估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>I</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mn>890</mn><mn>0.5</mn></mfrac></mrow><annotation encoding="application/x-tex">
+R_{ISET}=\frac{890}{0.5}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>I</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1780</mn><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{ISET}=1780\Omega
+</annotation></semantics></math></span></p>
+<p>可以初步选择1.78kΩ、1%电阻。</p>
+<h2>输入电流限制</h2>
+<p>外部限流电阻的计算形式为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>L</mi><mi>I</mi><mi>M</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><msub><mi>K</mi><mrow><mi>I</mi><mi>L</mi><mi>I</mi><mi>M</mi></mrow></msub><msub><mi>R</mi><mrow><mi>I</mi><mi>L</mi><mi>I</mi><mi>M</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN(LIM)}=\frac{K_{ILIM}}{R_{ILIM}}
+</annotation></semantics></math></span></p>
+<p>以典型设计系数1610A·Ω估算，目标输入限流为1A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>I</mi><mi>L</mi><mi>I</mi><mi>M</mi></mrow></msub><mo>=</mo><mfrac><mn>1610</mn><mn>1</mn></mfrac><mo>=</mo><mn>1610</mn><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{ILIM}=\frac{1610}{1}=1610\Omega
+</annotation></semantics></math></span></p>
+<p>初步选择1.62kΩ、1%电阻。</p>
+<p>上述两个电阻属于初步设计值，投板前必须根据原厂电气特性表核对系数、误差范围及输入电源允许电流，不应将典型值当作精确保证值。</p>
+<h2>电流预算</h2>
+<p>忽略芯片自身消耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><msub><mi>I</mi><mrow><mi>S</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_{IN}\approx I_{SYS}+I_{BAT}
+</annotation></semantics></math></span></p>
+<p>当输入限流为1A、系统负载为300mA时，理论剩余充电能力为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>A</mi><mi>V</mi><mi>A</mi><mi>I</mi><mi>L</mi><mi>A</mi><mi>B</mi><mi>L</mi><mi>E</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><mn>0.3</mn><mo>=</mo><mn>0.7</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{AVAILABLE}=1-0.3=0.7A
+</annotation></semantics></math></span></p>
+<p>但ISET已经将充电电流设定为500mA，因此电池不会仅因为剩余能力为700mA就自动以700mA充电。</p>
+<h2>线性充电芯片的发热计算</h2>
+<p>这是本期最值得强调的工程知识点。</p>
+<p>假设输入5V，电池电压3.7V，OUT为4.4V，系统负载300mA，充电电流500mA。</p>
+<p>电池充电路径对应的近似损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{BAT}=(V_{IN}-V_{BAT})I_{BAT}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>5</mn><mo>−</mo><mn>3.7</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><mn>0.5</mn><mo>=</mo><mn>0.65</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{BAT}=(5-3.7)\times0.5=0.65W
+</annotation></semantics></math></span></p>
+<p>系统供电路径对应的近似损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>S</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mrow><mi>S</mi><mi>Y</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{SYS}=(V_{IN}-V_{OUT})I_{SYS}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>S</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>5</mn><mo>−</mo><mn>4.4</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><mn>0.3</mn><mo>=</mo><mn>0.18</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{SYS}=(5-4.4)\times0.3=0.18W
+</annotation></semantics></math></span></p>
+<p>总功率损耗约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0.83</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{LOSS}=0.83W}
+</annotation></semantics></math></span></p>
+<p>对于一颗3×3mm封装的芯片，0.83W的发热不可忽视。</p>
+<p>固定5V输入、500mA充电、300mA负载和4.4V输出的理论对比。低电压预充阶段和接近充满的恒压阶段，实际电流并不一定维持500mA。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 4.8 to 9</p>
+<p><strong>Step:</strong> 0.1</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 3.2 to 4.2</p>
+<p><strong>Step:</strong> 0.1</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 100 to 1000</p>
+<p><strong>Step:</strong> 50</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 30 to 100</p>
+<p><strong>Step:</strong> 5</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 20 to 60</p>
+<p><strong>Step:</strong> 5</p>
+</blockquote>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><msub><mi>θ</mi><mrow><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+T_J\approx T_A+P_{LOSS}\theta_{JA}
+</annotation></semantics></math></span></p>
+<p>热阻为可调教学假设，并非原厂保证参数。固定系统负载300mA，未模拟芯片热调节。</p>
+<h3>系统负载变化时的电流分配</h3>
+<p>单位：mA。理论稳态分段示意，未展示实际切换延迟和瞬态响应。</p>
+<p>电池正常充电过程还包括预充电、恒流充电和恒压充电三个主要阶段。进入恒压阶段后，电池充电电流逐渐减小，达到规定终止条件后结束充电。</p>
+<p>Power Path的价值在于将系统负载与电池充电电流分开管理，减少负载对充电终止判断的干扰。</p>
+<h2>参考BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>建议规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>充电管理IC</td>
+<td>BQ24074</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>ISET设定电阻</td>
+<td>1.78kΩ / 1%，初选</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>ILIM设定电阻</td>
+<td>1.62kΩ / 1%，初选</td>
+</tr>
+<tr class="even">
+<td>R3、R4</td>
+<td>状态输出上拉</td>
+<td>10kΩ / 1%</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>输入去耦</td>
+<td>4.7μF / 16V X7R</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>系统输出电容</td>
+<td>10μF / 10V X7R</td>
+</tr>
+<tr class="odd">
+<td>C3</td>
+<td>电池端电容</td>
+<td>4.7μF / 10V X7R</td>
+</tr>
+<tr class="even">
+<td>NTC1</td>
+<td>电池温度检测</td>
+<td>10kΩ NTC，匹配温度曲线</td>
+</tr>
+<tr class="odd">
+<td>J1</td>
+<td>外部电源接口</td>
+<td>5V电源输入</td>
+</tr>
+<tr class="even">
+<td>J2</td>
+<td>电池接口</td>
+<td>单节锂电池</td>
+</tr>
+<tr class="odd">
+<td>J3</td>
+<td>系统供电接口</td>
+<td>OUT、GND</td>
+</tr>
+<tr class="even">
+<td>BAT1</td>
+<td>锂电池</td>
+<td>4.2V充电体系，2000mAh教学示例</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>该BOM为教学设计初稿，不是经过样机验证的量产BOM。</p>
+<h3>Power Path PCB布局概念图</h3>
+<p>布局概念示意，不代表实际封装焊盘位置。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>PCB要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN输入</td>
+<td>缩短供电路径，避免输入压降</td>
+</tr>
+<tr class="even">
+<td>OUT输出</td>
+<td>按系统峰值电流设计线宽</td>
+</tr>
+<tr class="odd">
+<td>BAT走线</td>
+<td>缩短充放电路径，降低压降</td>
+</tr>
+<tr class="even">
+<td>去耦电容</td>
+<td>靠近对应电源引脚</td>
+</tr>
+<tr class="odd">
+<td>ISET、ILIM</td>
+<td>电阻靠近芯片，地参考稳定</td>
+</tr>
+<tr class="even">
+<td>TS温度检测</td>
+<td>远离大电流干扰与局部热源</td>
+</tr>
+<tr class="odd">
+<td>EP散热焊盘</td>
+<td>正确接地并设置散热过孔</td>
+</tr>
+<tr class="even">
+<td>GND平面</td>
+<td>保持完整低阻抗回流路径</td>
+</tr>
+<tr class="odd">
+<td>电池接口</td>
+<td>明确极性，防止装配反接</td>
+</tr>
+<tr class="even">
+<td>后级稳压</td>
+<td>根据电池放电范围选择Buck或Buck-Boost</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>工程避坑</h2>
+<p><strong>避坑1：不要把系统负载直接连接BAT。</strong> 否则会失去独立负载路径管理的主要优势。</p>
+<p><strong>避坑2：OUT不是固定5V。</strong> 外部电源正常时，BQ24074的OUT调节目标为4.4V；电池供电时，OUT随电池电压变化。</p>
+<p><strong>避坑3：输入电压越高不一定越好。</strong> 对线性充电芯片而言，较大的输入压差会增加发热。</p>
+<p><strong>避坑4：1.5A不代表始终可以充到1.5A。</strong> 输入限流、系统负载和热调节都会影响实际充电电流。</p>
+<p><strong>避坑5：不要随意取消NTC温度检测。</strong> 实际锂电池产品应根据电芯规格配置温度保护，并验证异常温度条件。</p>
+<p><strong>避坑6：Power Path不能替代完整的电池保护。</strong> 电芯过充、过放、短路及其他保护仍需结合电池保护方案设计。</p>
+<p><strong>避坑7：USB接口不代表可以任意取1A。</strong> 必须确认电源接口和供电端允许的电流；USB-C还需正确设计CC识别。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/55-1.svg" alt="图 2　锂电池 Power Path 电源路径管理电路"></button><figcaption>图 2　锂电池 Power Path 电源路径管理电路</figcaption></figure>
+</div>

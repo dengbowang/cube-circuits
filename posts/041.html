@@ -1,0 +1,403 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/41-0.svg" alt="图 1　Buck最小导通时间"></button><figcaption>图 1　Buck最小导通时间</figcaption></figure>
+<h2>什么是最小导通时间？</h2>
+<p>Buck降压转换器通过控制高侧MOSFET的导通时间，调节每个开关周期向电感和负载传输的能量。</p>
+<p>理论上，占空比可以无限接近零。但在实际芯片内部，PWM控制器、电流检测电路、比较器和MOSFET驱动电路均存在响应时间。</p>
+<p>因此，高侧MOSFET能够被控制的导通脉冲存在一个最短时间限制，称为：</p>
+<p><strong>Minimum On-Time（最小导通时间）</strong></p>
+<p>通常在芯片数据手册中表示为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><annotation encoding="application/x-tex">
+t_{ON(MIN)}
+</annotation></semantics></math></span></p>
+<p>TI的LMR33630数据手册指出，控制电路固有延迟及消隐时间会限制最小导通时间，进而限制最小占空比及降压转换比。</p>
+<h2>同步Buck基本工作原理</h2>
+<ul>
+<li>上管导通</li>
+<li>下管续流</li>
+</ul>
+<p>理想CCM等效开关原理图，忽略死区、导通压降及寄生参数。</p>
+<h3>正确的电路连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件</th>
+<th>电气连接</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电容Cin</td>
+<td>VIN与PGND之间</td>
+</tr>
+<tr class="even">
+<td>高侧NMOS QH</td>
+<td>D接VIN，S接SW</td>
+</tr>
+<tr class="odd">
+<td>低侧NMOS QL</td>
+<td>D接SW，S接PGND</td>
+</tr>
+<tr class="even">
+<td>功率电感L1</td>
+<td>SW与VOUT之间</td>
+</tr>
+<tr class="odd">
+<td>输出电容Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>负载RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>反馈分压网络</td>
+<td>VOUT经分压连接FB</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>高侧与低侧MOSFET由控制器交替驱动，必须设置适当死区时间，避免上下管同时导通。</p>
+<h3>电流路径</h3>
+<p>上管导通时：</p>
+<p>VIN → QH → L1 → 负载 → PGND → 输入电源回路。</p>
+<p>下管导通时：</p>
+<p>PGND → QL → L1 → 负载 → PGND。</p>
+<p>上述路径为主要负载电流路径，实际输出电容同时承担电感电流与负载电流之间的差值。</p>
+<h2>最小导通时间为什么限制降压能力？</h2>
+<p>理想连续导通模式下，根据电感伏秒平衡：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+(V_{IN}-V_{OUT})t_{ON}
+=V_{OUT}t_{OFF}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mi>D</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT}=D V_{IN}}
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mi>T</mi></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{t_{ON}}{T}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><msub><mi>f</mi><mi>s</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{f_s}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{ON}=\frac{V_{OUT}}{V_{IN}f_s}}
+</annotation></semantics></math></span></p>
+<p>可以发现：</p>
+<ul>
+<li>输入电压越高，所需导通时间越短。</li>
+<li>输出电压越低，所需导通时间越短。</li>
+<li>开关频率越高，所需导通时间越短。</li>
+</ul>
+<p>当所需导通时间低于芯片能够实现的最小导通时间时，控制器便无法继续按照原设定频率正常缩短PWM脉冲。</p>
+<h3>同一开关频率下的PWM波形对比</h3>
+<p>2MHz固定频率下的理论脉宽对比。第三路仅表示脉宽限制，不代表实际闭环控制器必然持续输出该波形。</p>
+<p>达到最小导通时间限制后，不同芯片可能采取不同控制策略，例如降低开关频率、跳过部分脉冲，或者在不支持相应调节的条件下出现输出稳压异常。</p>
+<p>不能简单地认为所有Buck芯片都会产生输出过压。</p>
+<h2>24V转1.2V的设计案例</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>1.2V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>2A</td>
+</tr>
+<tr class="even">
+<td>开关频率</td>
+<td>2MHz</td>
+</tr>
+<tr class="odd">
+<td>假设最小导通时间</td>
+<td>80ns</td>
+</tr>
+<tr class="even">
+<td>示例功率电感</td>
+<td>2.2μH</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本案例为理论教学模型，80ns是初始设计假设，后续将结合真实芯片数据手册分析。</p>
+<h3>计算占空比</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>1.2</mn><mn>24</mn></mfrac><mo>=</mo><mn>5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{1.2}{24}=5\%
+</annotation></semantics></math></span></p>
+<h3>计算开关周期</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup></mrow></mfrac><mo>=</mo><mn>500</mn><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{2\times10^6}=500ns
+</annotation></semantics></math></span></p>
+<h3>计算所需导通时间</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>500</mn><mi>n</mi><mi>s</mi><mo>×</mo><mn>5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+t_{ON}=500ns\times5\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>25</mn><mi>n</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{ON}=25ns}
+</annotation></semantics></math></span></p>
+<p>但芯片最小导通时间为80ns。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>25</mn><mi>n</mi><mi>s</mi><mo>&lt;</mo><mn>80</mn><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+25ns&lt;80ns
+</annotation></semantics></math></span></p>
+<p>因此，在理想固定频率PWM模型下，该设计无法满足所需脉宽。</p>
+<h2>计算最小占空比</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><msub><mi>f</mi><mi>s</mi></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D_{MIN}=t_{ON(MIN)}f_s}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>80</mn><mi>n</mi><mi>s</mi><mo>×</mo><mn>2</mn><mi>M</mi><mi>H</mi><mi>z</mi><mo>=</mo><mn>16</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D_{MIN}=80ns\times2MHz=16\%
+</annotation></semantics></math></span></p>
+<p>如果强制保持2MHz、每周期均导通80ns，并维持理想CCM稳态：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>24</mn><mi>V</mi><mo>×</mo><mn>16</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT(MIN)}=24V\times16\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>3.84</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT(MIN)}=3.84V}
+</annotation></semantics></math></span></p>
+<p>这里的3.84V表示<strong>理想固定频率连续PWM模型的输出电压下限</strong>，并非真实芯片一定会输出3.84V。</p>
+<h2>计算允许的最高开关频率</h2>
+<p>为了实现24V转1.2V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>f</mi><mrow><mi>s</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{f_{s(MAX)}=
+\frac{V_{OUT}}{V_{IN}t_{ON(MIN)}}}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>s</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mn>1.2</mn><mrow><mn>24</mn><mo>×</mo><mn>80</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+f_{s(MAX)}=
+\frac{1.2}{24\times80\times10^{-9}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>f</mi><mrow><mi>s</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>625</mn><mi>k</mi><mi>H</mi><mi>z</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{f_{s(MAX)}=625kHz}
+</annotation></semantics></math></span></p>
+<p>625kHz只是理论边界，实际设计还需要考虑输入电压上限、开关频率误差、温度和最小导通时间参数的最坏情况。</p>
+<h2>不同开关频率的对比</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>开关频率</th>
+<th>所需导通时间</th>
+<th>理论判断</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>400kHz</td>
+<td>125ns</td>
+<td>满足</td>
+</tr>
+<tr class="even">
+<td>500kHz</td>
+<td>100ns</td>
+<td>满足</td>
+</tr>
+<tr class="odd">
+<td>625kHz</td>
+<td>80ns</td>
+<td>临界</td>
+</tr>
+<tr class="even">
+<td>1MHz</td>
+<td>50ns</td>
+<td>不满足</td>
+</tr>
+<tr class="odd">
+<td>1.4MHz</td>
+<td>35.7ns</td>
+<td>不满足</td>
+</tr>
+<tr class="even">
+<td>2MHz</td>
+<td>25ns</td>
+<td>不满足</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上均为24V转1.2V、最小导通时间80ns的理论计算。</p>
+<h3>TI LMR33630同步Buck芯片</h3>
+<p>内置功率MOSFET的同步降压转换器，采用峰值电流模式控制，适用于工业电源及嵌入式设备。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作输入电压</td>
+<td>3.8–36V</td>
+</tr>
+<tr class="even">
+<td>输出电流</td>
+<td>最大3A</td>
+</tr>
+<tr class="odd">
+<td>开关频率版本</td>
+<td>400kHz、1.4MHz、2.1MHz</td>
+</tr>
+<tr class="even">
+<td>RNX封装最小导通时间</td>
+<td>典型68ns，最大80ns</td>
+</tr>
+<tr class="odd">
+<td>DDA封装最小导通时间</td>
+<td>典型75ns，最大108ns</td>
+</tr>
+<tr class="even">
+<td>控制方式</td>
+<td>峰值电流模式</td>
+</tr>
+<tr class="odd">
+<td>最小导通时间应对机制</td>
+<td>自动降低开关频率</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上参数来自TI产品资料及数据手册Rev.F。</p>
+<h2>为什么不能只看典型值？</h2>
+<p>以RNX封装为例，典型最小导通时间为68ns，但数据手册给出的最大值为80ns。</p>
+<p>在保证固定频率运行的最坏情况设计中，应优先采用80ns进行计算，而不是68ns。</p>
+<p>不同封装的参数也不能直接混用。</p>
+<h2>考虑最高输入电压及频率误差</h2>
+<p>假设工业电源输入范围为18–30V，目标输出为1.2V。</p>
+<p>选择LMR33630的400kHz版本，频率上限按数据手册460kHz计算。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mn>1.2</mn><mrow><mn>30</mn><mo>×</mo><mn>460000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t_{ON}=
+\frac{1.2}{30\times460000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>86.96</mn><mi>n</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{ON}\approx86.96ns}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>封装</th>
+<th>最坏情况最小导通时间</th>
+<th>理论余量</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RNX</td>
+<td>80ns</td>
+<td>+6.96ns</td>
+</tr>
+<tr class="even">
+<td>DDA</td>
+<td>108ns</td>
+<td>−21.04ns</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这意味着同一系列芯片、相同标称开关频率，不同封装在高降压比应用中也可能表现出不同的固定频率运行能力。</p>
+<p>RNX虽然通过该项理想计算，但裕量较小，仍需要结合实际损耗和工作条件验证。</p>
+<h2>芯片如何解决最小导通时间问题？</h2>
+<p>TI LMR33630在达到最小导通时间限制后，会主动降低开关频率，以扩大可调节的转换比。</p>
+<h3>频率折返工作原理</h3>
+<p>两组PWM的理想平均占空比均为5%。这是频率折返的数学示意，不是LMR33630实际测试波形。</p>
+<p>因此，芯片可能仍然能够稳定输出目标电压，但实际开关频率已经低于标称频率。</p>
+<p>这会进一步影响电感纹波、输出纹波及EMI频谱。</p>
+<h2>降频后为什么需要重新检查电感？</h2>
+<p>仍以24V转1.2V、输出2A、电感2.2μH为例。</p>
+<p>理想CCM下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{V_{OUT}(1-D)}{Lf_s}
+</annotation></semantics></math></span></p>
+<p>当开关频率为2MHz时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.259</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_L\approx0.259A
+</annotation></semantics></math></span></p>
+<p>当开关频率降低至625kHz时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.829</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_L\approx0.829A
+</annotation></semantics></math></span></p>
+<h3>电感电流理论波形</h3>
+<p>两种频率下的理想电感电流示意，假设均能维持目标输出电压。2MHz工况是用于比较的假想基准。</p>
+<p>降频后的电感峰值电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L(PEAK)}=I_{OUT}+\frac{\Delta I_L}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>2</mn><mo>+</mo><mfrac><mn>0.829</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L(PEAK)}=2+\frac{0.829}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>2.415</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L(PEAK)}\approx2.415A}
+</annotation></semantics></math></span></p>
+<p>因此，不能只检查标称频率下的电感参数，还应考虑频率折返后的实际工作条件。</p>
+<h2>工程解决方案</h2>
+<p><strong>方案一：降低开关频率</strong></p>
+<p>最直接的解决办法。代价是可能需要更大的功率电感，并重新评估输出纹波及EMI。</p>
+<p><strong>方案二：选择更短最小导通时间的芯片</strong></p>
+<p>适用于高降压比、高频率、小型化设计。必须核查最大规格值，而非仅看宣传页典型值。</p>
+<p><strong>方案三：采用两级降压架构</strong></p>
+<p>例如先将24V降到5V，再将5V降到1.2V。可降低单级转换比，但增加器件数量、面积及转换损耗。</p>
+<h3>单级与两级降压对比</h3>
+<p>两级降压可以提高各级占空比，但是否更优仍需综合效率、成本和负载条件评估。</p>
+<h2>PCB设计注意事项</h2>
+<p>最小导通时间主要由芯片内部控制架构决定，PCB布局无法直接消除这一限制。但是，良好的PCB设计有助于减少开关噪声和电流检测干扰。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电容</td>
+<td>紧贴VIN与PGND</td>
+</tr>
+<tr class="even">
+<td>高频换流回路</td>
+<td>尽可能缩小回路面积</td>
+</tr>
+<tr class="odd">
+<td>SW节点</td>
+<td>避免不必要的大面积铜皮</td>
+</tr>
+<tr class="even">
+<td>FB反馈线</td>
+<td>远离SW及功率电感</td>
+</tr>
+<tr class="odd">
+<td>电流检测</td>
+<td>外置采样电阻时按原厂要求采用Kelvin连接</td>
+</tr>
+<tr class="even">
+<td>自举电容</td>
+<td>靠近BOOT与SW引脚</td>
+</tr>
+<tr class="odd">
+<td>输出电容</td>
+<td>按实际最低工作频率评估纹波</td>
+</tr>
+<tr class="even">
+<td>功率电感</td>
+<td>核查降频后的峰值电流及饱和电流</td>
+</tr>
+<tr class="odd">
+<td>EMI测试</td>
+<td>覆盖标称频率及频率折返工况</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于24V工业控制板、PLC扩展板、FPGA核心供电和高速处理器电源，高输入电压与低输出电压组合尤其需要注意该参数。</p>
+<h2>工程避坑检查清单</h2>
+<p><strong>Buck高降压比设计审核</strong> /10</p>

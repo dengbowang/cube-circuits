@@ -1,0 +1,481 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/45-0.svg" alt="图 1　Buck逐周期过流保护电路（OCP）"></button><figcaption>图 1　Buck逐周期过流保护电路（OCP）</figcaption></figure>
+<h2>什么是逐周期过流保护？</h2>
+<p>OCP，全称 Over Current Protection，即过流保护。</p>
+<p>在开关电源中，当负载电流过大或者输出发生短路时，如果没有有效的电流限制，可能导致电感饱和、MOSFET损坏、续流二极管过热，甚至造成PCB烧毁。</p>
+<p>逐周期过流保护（Cycle-by-Cycle Current Limit）是一种在每个开关周期内检测开关电流，并在达到限流条件后提前关断功率开关的保护机制。</p>
+<p>它不需要等待整个PWM周期结束，而是在检测到电流达到限制条件时终止本次导通脉冲。</p>
+<p>但需要注意，逐周期限流不等于彻底切断输出，也不意味着短路电流一定为零。</p>
+<h2>实际芯片案例：TPS54360</h2>
+<p>TI TPS54360是一款集成高侧MOSFET的非同步Buck降压转换器，支持峰值电流模式控制、逐周期限流、频率折返以及过温保护。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入工作电压</td>
+<td>4.5–60V</td>
+</tr>
+<tr class="even">
+<td>额定连续输出电流</td>
+<td>3.5A</td>
+</tr>
+<tr class="odd">
+<td>峰值电感限流阈值下限</td>
+<td>4.5A</td>
+</tr>
+<tr class="even">
+<td>高侧MOSFET导通电阻典型值</td>
+<td>92mΩ</td>
+</tr>
+<tr class="odd">
+<td>开关频率范围</td>
+<td>100kHz–2.5MHz</td>
+</tr>
+<tr class="even">
+<td>限流响应延迟典型值</td>
+<td>60ns</td>
+</tr>
+<tr class="odd">
+<td>最大频率折返分频比</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>其中4.5A是原厂规定的峰值限流阈值下限，<strong>不是固定限流值，也不是最大允许输出电流。</strong></p>
+<h3>非同步Buck峰值电流检测功能图</h3>
+<p>教学功能等效图。QH表示内部高侧MOSFET的开关等效符号，蓝色虚线表示检测及控制信号，不是功率连线。省略BOOT、FB、COMP等外围电路。</p>
+<h3>正确的电气连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>QH</td>
+<td>内部高侧MOSFET，连接VIN与PH</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>PH与VOUT之间</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>阳极接GND，阴极接PH</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>电流检测模块</td>
+<td>检测内部高侧开关电流</td>
+</tr>
+<tr class="even">
+<td>PWM控制逻辑</td>
+<td>根据电流检测及控制条件关断QH</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TPS54360内部已经具有电流检测功能，不需要为了实现该芯片的逐周期限流而额外串联外部采样电阻。</p>
+<h2>三个工作状态与电流路径</h2>
+<ul>
+<li>正常导通</li>
+<li>触发限流</li>
+<li>电感续流</li>
+</ul>
+<p>青蓝色表示主要电流回路，省略输出电容支路的瞬时电流分配。属于理论工作状态演示。</p>
+<p>下一开关周期到来时，如果控制条件允许，芯片可以再次开启高侧MOSFET，并重复检测电流。</p>
+<p>因此，逐周期保护的核心不是永久关闭芯片，而是限制每个开关周期中的峰值电流。</p>
+<h2>为什么3.5A输出不能直接设置3.5A峰值限流？</h2>
+<p>Buck电路在连续导通模式（CCM）下，电感电流不是恒定直流，而是带有三角形纹波的电流。</p>
+<p>平均电感电流近似等于输出电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>A</mi><mi>V</mi><mi>G</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_{L(AVG)}=I_{OUT}
+</annotation></semantics></math></span></p>
+<p>峰值电感电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mn>2</mn></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L(PEAK)}=I_{OUT}+\frac{\Delta I_L}{2}}
+</annotation></semantics></math></span></p>
+<p>谷值电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>V</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>E</mi><mi>Y</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>−</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L(VALLEY)}=I_{OUT}-\frac{\Delta I_L}{2}
+</annotation></semantics></math></span></p>
+<h3>额定输出电流与电感峰值电流</h3>
+<p>理论电流波形示意，纵轴非等比例绘制。以24V转5V、15μH、200kHz、3.5A负载为计算条件。</p>
+<p>如果峰值限流阈值直接设置成3.5A，那么平均输出电流尚未达到3.5A时，电感峰值就可能已经触发限流。</p>
+<p>这就是为什么芯片的峰值限流阈值必须高于正常设计工况下的峰值电感电流。</p>
+<h2>关键参数计算实例</h2>
+<p>设计一个24V转5V的非同步Buck电源。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压 VIN</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>输出电压 VOUT</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>输出电流 IOUT</td>
+<td>3.5A</td>
+</tr>
+<tr class="even">
+<td>开关频率 fSW</td>
+<td>200kHz</td>
+</tr>
+<tr class="odd">
+<td>电感 L</td>
+<td>15μH</td>
+</tr>
+<tr class="even">
+<td>芯片峰值限流阈值下限</td>
+<td>4.5A</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>计算理想占空比</h2>
+<p>忽略MOSFET和二极管压降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>≈</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+D\approx\frac{V_{OUT}}{V_{IN}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>5</mn><mn>24</mn></mfrac><mo>=</mo><mn>20.83</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{5}{24}=20.83\%
+</annotation></semantics></math></span></p>
+<p>开关周期：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mfrac><mo>=</mo><mn>5</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{f_{SW}}=5\mu s
+</annotation></semantics></math></span></p>
+<p>导通时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mi>D</mi><mi>T</mi><mo>≈</mo><mn>1.042</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t_{ON}=DT\approx1.042\mu s
+</annotation></semantics></math></span></p>
+<h2>计算电感纹波电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{(V_{IN}-V_{OUT})D}{Lf_{SW}}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">(</mo><mn>24</mn><mo>−</mo><mn>5</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><mn>0.2083</mn></mrow><mrow><mn>15</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>200000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{(24-5)\times0.2083}
+{15\times10^{-6}\times200000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>1.319</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx1.319A}
+</annotation></semantics></math></span></p>
+<p>纹波比例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mfrac><mn>1.319</mn><mn>3.5</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+r=\frac{1.319}{3.5}\times100\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>r</mi><mo>≈</mo><mn>37.7</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{r\approx37.7\%}
+</annotation></semantics></math></span></p>
+<h2>计算电感峰值电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>3.5</mn><mo>+</mo><mfrac><mn>1.319</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L(PEAK)}=3.5+\frac{1.319}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>4.160</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L(PEAK)}\approx4.160A}
+</annotation></semantics></math></span></p>
+<p>谷值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>V</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>E</mi><mi>Y</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>2.840</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L(VALLEY)}\approx2.840A}
+</annotation></semantics></math></span></p>
+<p>这意味着在标称参数下，正常峰值电流尚未达到原厂限流阈值下限，但0.34A的裕量仍需要结合电感容差、直流偏置、频率误差和最大输入电压进行检查。</p>
+<h2>电感容差带来的风险</h2>
+<p>假设15μH电感的实际电感量降低20%，变为12μH，其他条件不变。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>1.649</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_L\approx1.649A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>4.325</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L(PEAK)}\approx4.325A
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>实际电感量</th>
+<th>纹波电流</th>
+<th>峰值电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10μH</td>
+<td>1.979A</td>
+<td>4.490A</td>
+</tr>
+<tr class="even">
+<td>12μH</td>
+<td>1.649A</td>
+<td>4.325A</td>
+</tr>
+<tr class="odd">
+<td>15μH</td>
+<td>1.319A</td>
+<td>4.160A</td>
+</tr>
+<tr class="even">
+<td>18μH</td>
+<td>1.100A</td>
+<td>4.050A</td>
+</tr>
+<tr class="odd">
+<td>22μH</td>
+<td>0.900A</td>
+<td>3.950A</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>理论计算结果，固定24V输入、5V输出、3.5A负载及200kHz开关频率。未包含电感非线性饱和模型。</p>
+<p>电感量过小不仅会增大输出纹波，还可能使电源在正常负载下提前触发峰值限流。</p>
+<h2>为什么触发限流后，电流还会继续上升？</h2>
+<p>这是很多硬件工程师容易忽略的细节。</p>
+<p>内部电流检测、比较器、控制逻辑以及MOSFET关断过程都需要一定时间。</p>
+<p>TI数据手册给出的TPS54360限流延迟典型值为60ns。</p>
+<h3>限流响应延迟与电流过冲</h3>
+<p>延迟过冲的理论示意图，60ns时间区间经过视觉放大，并非示波器实测波形。</p>
+<p>电感电流上升斜率近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di_L}{dt}=\frac{V_{IN}-V_{OUT}}{L}
+</annotation></semantics></math></span></p>
+<p>因此，限流响应延迟期间的额外电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><mi>L</mi></mfrac><msub><mi>t</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_{delay}\approx
+\frac{V_{IN}-V_{OUT}}{L}t_{delay}}
+</annotation></semantics></math></span></p>
+<p>正常5V输出条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>24</mn><mo>−</mo><mn>5</mn></mrow><mrow><mn>15</mn><mi>μ</mi><mi>H</mi></mrow></mfrac><mo>×</mo><mn>60</mn><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_{delay}
+=\frac{24-5}{15\mu H}\times60ns
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub><mo>≈</mo><mn>0.076</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_{delay}\approx0.076A}
+</annotation></semantics></math></span></p>
+<p>当输出接近短路状态，忽略导通压降时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx0
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub><mo>≈</mo><mfrac><mn>24</mn><mrow><mn>15</mn><mi>μ</mi><mi>H</mi></mrow></mfrac><mo>×</mo><mn>60</mn><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_{delay}\approx
+\frac{24}{15\mu H}\times60ns
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub><mo>≈</mo><mn>0.096</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_{delay}\approx0.096A}
+</annotation></semantics></math></span></p>
+<p>如果输入电压提高至60V，电感降低至10μH：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub><mo>≈</mo><mfrac><mn>60</mn><mrow><mn>10</mn><mi>μ</mi><mi>H</mi></mrow></mfrac><mo>×</mo><mn>60</mn><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_{delay}\approx
+\frac{60}{10\mu H}\times60ns
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>d</mi><mi>e</mi><mi>l</mi><mi>a</mi><mi>y</mi></mrow></msub><mo>≈</mo><mn>0.36</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_{delay}\approx0.36A}
+</annotation></semantics></math></span></p>
+<p>这些计算表明，高输入电压、小电感量以及较长的限流响应延迟，都会增大峰值电流过冲。</p>
+<p>上述计算只考虑响应延迟造成的额外电流，不代表短路情况下的最大峰值电流保证值。</p>
+<h2>输出短路时，为什么还需要频率折返？</h2>
+<p>正常Buck工作时，高侧MOSFET关断后，电感通过续流二极管释放能量。</p>
+<p>电感电流下降斜率近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>≈</mo><mi>−</mi><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mi>F</mi></msub></mrow><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di_L}{dt}\approx
+-\frac{V_{OUT}+V_F}{L}
+</annotation></semantics></math></span></p>
+<p>假设续流二极管正向压降为0.5V。</p>
+<p>正常5V输出时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mfrac><mrow><mn>5</mn><mo>+</mo><mn>0.5</mn></mrow><mrow><mn>15</mn><mi>μ</mi><mi>H</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di_L}{dt}
+=-\frac{5+0.5}{15\mu H}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>≈</mo><mi>−</mi><mn>0.367</mn><mi>A</mi><mi>/</mi><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\frac{di_L}{dt}\approx-0.367A/\mu s}
+</annotation></semantics></math></span></p>
+<p>输出接近短路时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mfrac><mrow><mn>0</mn><mo>+</mo><mn>0.5</mn></mrow><mrow><mn>15</mn><mi>μ</mi><mi>H</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di_L}{dt}
+=-\frac{0+0.5}{15\mu H}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>≈</mo><mi>−</mi><mn>0.033</mn><mi>A</mi><mi>/</mi><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\frac{di_L}{dt}\approx-0.033A/\mu s}
+</annotation></semantics></math></span></p>
+<p>电流下降速度明显变慢。如果下一次开关导通来得太早，电感电流可能尚未充分下降。</p>
+<p>因此，TPS54360还采用频率折返（Frequency Foldback）机制，在反馈电压下降时降低开关频率，为电感电流衰减提供更多时间。</p>
+<h3>短路时频率折返的作用</h3>
+<p>定性原理示意，假设最小导通时间等因素导致故障电流累积。不是TPS54360实测波形。</p>
+<p>对于200kHz的标称开关频率，各分频状态对应：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>分频比</th>
+<th>理论开关频率</th>
+<th>周期</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>200kHz</td>
+<td>5μs</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>100kHz</td>
+<td>10μs</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>50kHz</td>
+<td>20μs</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>25kHz</td>
+<td>40μs</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际进入哪个分频状态由芯片内部控制机制及反馈电压决定，并非所有过流事件都会立即进入八分频。</p>
+<h2>几种过流保护方式的区别</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>保护方式</th>
+<th>工作机制</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>逐周期限流</td>
+<td>每周期检测峰值电流</td>
+<td>响应快，但仍可能持续开关</td>
+</tr>
+<tr class="even">
+<td>恒流限制</td>
+<td>将输出电流限制在一定范围</td>
+<td>输出电压可能下降</td>
+</tr>
+<tr class="odd">
+<td>频率折返</td>
+<td>故障时降低开关频率</td>
+<td>增加电感电流衰减时间</td>
+</tr>
+<tr class="even">
+<td>打嗝保护</td>
+<td>关断一段时间后尝试重启</td>
+<td>降低持续故障期间的平均功耗</td>
+</tr>
+<tr class="odd">
+<td>锁存关断</td>
+<td>故障后保持关闭</td>
+<td>通常需要复位或重新上电</td>
+</tr>
+<tr class="even">
+<td>过温保护</td>
+<td>温度超过阈值时关断</td>
+<td>防止持续热应力造成损坏</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TPS54360本期重点讲解的是逐周期峰值限流和频率折返，不应将其直接描述为打嗝保护芯片。</p>
+<h2>电感饱和电流不能只看3.5A</h2>
+<p>电感选型时需要区分两个参数。</p>
+<p><strong>Isat：饱和电流。</strong> 表示电感量下降到厂商规定比例时对应的电流。</p>
+<p><strong>Irms：温升电流。</strong> 表示在规定温升条件下允许的电流有效值。</p>
+<p>正常CCM工作时，电感电流有效值近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msqrt><mrow><msubsup><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mo>+</mo><mfrac><mrow><mi>Δ</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><mn>12</mn></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">
+I_{L(RMS)}=
+\sqrt{I_{OUT}^2+\frac{\Delta I_L^2}{12}}
+</annotation></semantics></math></span></p>
+<p>代入本期参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msqrt><mrow><msup><mn>3.5</mn><mn>2</mn></msup><mo>+</mo><mfrac><msup><mn>1.319</mn><mn>2</mn></msup><mn>12</mn></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">
+I_{L(RMS)}=
+\sqrt{3.5^2+\frac{1.319^2}{12}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>3.521</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L(RMS)}\approx3.521A}
+</annotation></semantics></math></span></p>
+<p>因此，电感的温升电流能力需要覆盖正常工作电流，而饱和电流还需要结合芯片限流阈值上限、故障过冲及高温下的电感特性确定。</p>
+<p>不能仅凭4.5A限流阈值下限就认定一颗5A饱和电流的电感一定安全。</p>
+<h3>非同步Buck PCB功能布局</h3>
+<p>功能布局示意，不对应真实封装引脚位置，也不是可直接生产的PCB设计。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电容</td>
+<td>靠近VIN和GND，减小高频换流回路</td>
+</tr>
+<tr class="even">
+<td>续流二极管</td>
+<td>靠近PH与功率地</td>
+</tr>
+<tr class="odd">
+<td>PH开关节点</td>
+<td>控制铜皮面积，减少寄生耦合</td>
+</tr>
+<tr class="even">
+<td>电感选型</td>
+<td>核查Isat、Irms、DCR及高温降额</td>
+</tr>
+<tr class="odd">
+<td>反馈走线</td>
+<td>远离PH、电感及高频功率回路</td>
+</tr>
+<tr class="even">
+<td>芯片散热</td>
+<td>按原厂PowerPAD要求设计散热铜皮和过孔</td>
+</tr>
+<tr class="odd">
+<td>功率走线</td>
+<td>核查电流承载能力、铜厚及温升</td>
+</tr>
+<tr class="even">
+<td>故障保护</td>
+<td>必要时增加保险丝、eFuse或上游限流</td>
+</tr>
+<tr class="odd">
+<td>短路测试</td>
+<td>使用具备限流能力的电源及受控测试负载</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/45-1.svg" alt="图 2　Buck逐周期过流保护电路（OCP）"></button><figcaption>图 2　Buck逐周期过流保护电路（OCP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/45-2.svg" alt="图 3　Buck逐周期过流保护电路（OCP）"></button><figcaption>图 3　Buck逐周期过流保护电路（OCP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/45-3.svg" alt="图 4　Buck逐周期过流保护电路（OCP）"></button><figcaption>图 4　Buck逐周期过流保护电路（OCP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/45-4.svg" alt="图 5　Buck逐周期过流保护电路（OCP）"></button><figcaption>图 5　Buck逐周期过流保护电路（OCP）</figcaption></figure>
+</div>

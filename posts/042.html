@@ -1,0 +1,603 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/42-0.svg" alt="图 1　Buck最小关断时间"></button><figcaption>图 1　Buck最小关断时间</figcaption></figure>
+<h2>什么是Buck最小关断时间？</h2>
+<p>Buck降压转换器通过调节功率MOSFET的导通与关断时间，实现输出电压控制。</p>
+<p>上一期讲解了最小导通时间，它限制了Buck在高输入、低输出条件下的固定频率降压能力。</p>
+<p>与之对应的，还有一个容易被忽略的参数：</p>
+<p><strong>Minimum Off-Time（最小关断时间）</strong></p>
+<p>通常表示为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><annotation encoding="application/x-tex">
+t_{OFF(MIN)}
+</annotation></semantics></math></span></p>
+<p>它表示高侧功率MOSFET在相应控制模式下，每次关断所需要满足的最短时间。</p>
+<p>产生这一限制的原因可能包括内部控制逻辑、驱动电路时序、死区控制以及部分芯片的自举电容刷新需求。</p>
+<p>不同芯片的内部架构不同，不能认为所有Buck芯片都具有相同的关断时间限制，也不能将最小关断时间直接等同于死区时间。</p>
+<p>当输出电压越来越接近输入电压时，Buck需要更大的占空比，高侧MOSFET的关断时间就会越来越短。</p>
+<p>如果所需关断时间低于芯片允许的最小值，就可能触发降频、进入压差工作状态，或者失去稳压能力。</p>
+<h3>同步Buck原理图</h3>
+<ul>
+<li>高侧导通</li>
+<li>低侧续流</li>
+</ul>
+<h3>正确的电气连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件</th>
+<th>连接方式</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cin</td>
+<td>VIN与PGND之间</td>
+<td>输入滤波及脉冲电流供给</td>
+</tr>
+<tr class="even">
+<td>QH高侧NMOS</td>
+<td>D接VIN，S接SW</td>
+<td>控制输入能量传输</td>
+</tr>
+<tr class="odd">
+<td>QL低侧NMOS</td>
+<td>D接SW，S接PGND</td>
+<td>同步整流及续流</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>SW与VOUT之间</td>
+<td>储能、平滑电流</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+<td>输出滤波</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+<td>负载</td>
+</tr>
+<tr class="odd">
+<td>反馈网络</td>
+<td>VOUT经电阻分压连接FB</td>
+<td>输出电压检测</td>
+</tr>
+<tr class="even">
+<td>CBOOT</td>
+<td>BOOT与SW之间</td>
+<td>适用于采用外部自举电容的高侧驱动架构</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>两种工作状态</h3>
+<p><strong>状态一：高侧MOSFET导通。</strong></p>
+<p>主要电流路径：</p>
+<p>VIN → QH → L1 → RL → PGND → 输入电源回路。</p>
+<p>理想电感两端电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>当输入12V、输出11.5V时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mn>0.5</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=0.5V
+</annotation></semantics></math></span></p>
+<p>电感电流以较小的斜率上升。</p>
+<p><strong>状态二：高侧MOSFET关断，低侧MOSFET导通。</strong></p>
+<p>主要电流路径：</p>
+<p>PGND → QL → L1 → RL → PGND。</p>
+<p>此时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mi>−</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mi>−</mi><mn>11.5</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=-V_{OUT}=-11.5V
+</annotation></semantics></math></span></p>
+<p>电感电流以较大的斜率下降。</p>
+<p>实际电路中，输出电容还承担电感电流与负载电流的差值；死区期间则可能由低侧MOSFET体二极管提供续流路径。</p>
+<h2>为什么输出电压越高，关断时间越短？</h2>
+<p>根据理想Buck连续导通模式下的电感伏秒平衡：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+(V_{IN}-V_{OUT})t_{ON}
+=V_{OUT}t_{OFF}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D=\frac{V_{OUT}}{V_{IN}}}
+</annotation></semantics></math></span></p>
+<p>开关周期：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><msub><mi>f</mi><mi>s</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{f_s}
+</annotation></semantics></math></span></p>
+<p>高侧MOSFET导通时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mi>D</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">
+t_{ON}=DT
+</annotation></semantics></math></span></p>
+<p>关断时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">
+t_{OFF}=(1-D)T
+</annotation></semantics></math></span></p>
+<p>最终得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>/</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><msub><mi>f</mi><mi>s</mi></msub></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+t_{OFF}=
+\frac{1-V_{OUT}/V_{IN}}{f_s}
+}
+</annotation></semantics></math></span></p>
+<p>由此可见，当输入电压逐渐接近输出电压时，占空比趋近100%，高侧MOSFET所需的关断时间趋近于零。</p>
+<p>但是实际控制器不一定支持如此短的关断时间。</p>
+<h2>最大占空比如何计算？</h2>
+<p>在固定频率、每周期必须满足最小关断时间的控制模型中：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>T</mi><mo>−</mo><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><mi>T</mi></mfrac></mrow><annotation encoding="application/x-tex">
+D_{MAX}=
+\frac{T-t_{OFF(MIN)}}{T}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>f</mi><mi>s</mi></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D_{MAX}=1-f_st_{OFF(MIN)}}
+</annotation></semantics></math></span></p>
+<p>理想固定频率下的最大输出电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msub><mi>f</mi><mi>s</mi></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+V_{OUT(MAX)}=
+V_{IN}(1-f_st_{OFF(MIN)})
+}
+</annotation></semantics></math></span></p>
+<p>注意，这个公式仅适用于上述固定频率模型，不能直接作为所有真实Buck芯片的绝对输出上限。</p>
+<p>部分芯片能够通过自动降频或特殊高占空比模式继续维持输出稳压。</p>
+<h2>12V转11.5V设计案例</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>目标输出电压</td>
+<td>11.5V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>2A</td>
+</tr>
+<tr class="even">
+<td>开关频率</td>
+<td>1MHz</td>
+</tr>
+<tr class="odd">
+<td>假设最小关断时间</td>
+<td>100ns</td>
+</tr>
+<tr class="even">
+<td>示例功率电感</td>
+<td>4.7μH</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>100ns为本期教学假设，不是后文LMR33630的实测值或保证规格。</p>
+<h3>第一步：计算目标占空比</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>11.5</mn><mn>12</mn></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{11.5}{12}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>D</mi><mo>=</mo><mn>95.83</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D=95.83\%}
+</annotation></semantics></math></span></p>
+<h3>第二步：计算开关周期</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mi>M</mi><mi>H</mi><mi>z</mi></mrow></mfrac><mo>=</mo><mn>1000</mn><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{1MHz}=1000ns
+</annotation></semantics></math></span></p>
+<h3>第三步：计算所需关断时间</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>=</mo><mn>1000</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>0.95833</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t_{OFF}=1000(1-0.95833)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>=</mo><mn>41.67</mn><mi>n</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{OFF}=41.67ns}
+</annotation></semantics></math></span></p>
+<p>但是假设芯片最小关断时间为100ns。</p>
+<p>因此，所需关断时间不足以满足芯片限制。</p>
+<h3>PWM关断时间对比</h3>
+<p>相同时间尺度下的理论PWM波形，非示波器实测。受限波形仅用于说明固定频率模型。</p>
+<h3>第四步：计算最大占空比</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><msup><mn>10</mn><mn>6</mn></msup><mo>×</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow><annotation encoding="application/x-tex">
+D_{MAX}=1-10^6\times100\times10^{-9}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mn>90</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D_{MAX}=90\%}
+</annotation></semantics></math></span></p>
+<p>理想最大输出电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>12</mn><mo>×</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">
+V_{OUT(MAX)}=12\times0.9
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>10.8</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT(MAX)}=10.8V}
+</annotation></semantics></math></span></p>
+<p>这意味着在固定1MHz频率、每周期至少关断100ns的理想模型下，无法实现11.5V输出。</p>
+<p>但支持降频的真实芯片，仍有可能实现目标输出电压。</p>
+<h2>降低频率能不能解决？</h2>
+<p>保持输出目标不变：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>≥</mo><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+t_{OFF}\geq t_{OFF(MIN)}
+</annotation></semantics></math></span></p>
+<p>得到允许的理论最高开关频率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>f</mi><mrow><mi>s</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>/</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+f_{s(MAX)}=
+\frac{1-V_{OUT}/V_{IN}}
+{t_{OFF(MIN)}}
+}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>s</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mn>11.5</mn><mi>/</mi><mn>12</mn></mrow><mrow><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+f_{s(MAX)}=
+\frac{1-11.5/12}{100\times10^{-9}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>f</mi><mrow><mi>s</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>416.67</mn><mi>k</mi><mi>H</mi><mi>z</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{f_{s(MAX)}\approx416.67kHz}
+</annotation></semantics></math></span></p>
+<p>因此，从理想时序角度分析，可以通过降低开关频率解决问题。</p>
+<p>不过416.67kHz是理论边界，并未考虑MOSFET导通损耗、电感DCR、输入电压波动及频率误差。</p>
+<h3>不同开关频率对比</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>开关频率</th>
+<th>最大占空比</th>
+<th>理想最大输出</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>200kHz</td>
+<td>98%</td>
+<td>11.76V</td>
+</tr>
+<tr class="even">
+<td>300kHz</td>
+<td>97%</td>
+<td>11.64V</td>
+</tr>
+<tr class="odd">
+<td>400kHz</td>
+<td>96%</td>
+<td>11.52V</td>
+</tr>
+<tr class="even">
+<td>500kHz</td>
+<td>95%</td>
+<td>11.40V</td>
+</tr>
+<tr class="odd">
+<td>1MHz</td>
+<td>90%</td>
+<td>10.80V</td>
+</tr>
+<tr class="even">
+<td>2MHz</td>
+<td>80%</td>
+<td>9.60V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上均为12V输入、假设最小关断时间100ns的理论计算。</p>
+<h2>为什么实际输出比理论计算还低？</h2>
+<p>除了最大占空比限制，功率MOSFET、电感以及PCB走线均存在电阻。</p>
+<p>考虑MOSFET和电感的导通损耗，近似得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mi>D</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">[</mo><mi>D</mi><msub><mi>R</mi><mi>H</mi></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>R</mi><mi>L</mi></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>C</mi><mi>R</mi></mrow></msub><mo form="postfix" stretchy="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx DV_{IN}
+-I_{OUT}[DR_H+(1-D)R_L+R_{DCR}]
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<div aria-label="可横向滚动的表格" class="eq" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>H</mi></msub><annotation encoding="application/x-tex">R_H</annotation></semantics></math></td>
+<td>高侧MOSFET导通电阻</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>L</mi></msub><annotation encoding="application/x-tex">R_L</annotation></semantics></math></td>
+<td>低侧MOSFET导通电阻</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>C</mi><mi>R</mi></mrow></msub><annotation encoding="application/x-tex">R_{DCR}</annotation></semantics></math></td>
+<td>电感直流电阻</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><annotation encoding="application/x-tex">I_{OUT}</annotation></semantics></math></td>
+<td>输出负载电流</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>假设采用以下参数：</p>
+<ul>
+<li>高侧MOSFET：75mΩ</li>
+<li>低侧MOSFET：50mΩ</li>
+<li>电感DCR：30mΩ</li>
+<li>输出电流：2A</li>
+<li>开关频率：400kHz</li>
+<li>最大占空比：96%</li>
+</ul>
+<p>理想输出为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>12</mn><mo>×</mo><mn>0.96</mn><mo>=</mo><mn>11.52</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT(MAX)}=12\times0.96=11.52V
+</annotation></semantics></math></span></p>
+<p>导通压降估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>2</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>0.96</mn><mo>×</mo><mn>0.075</mn><mo>+</mo><mn>0.04</mn><mo>×</mo><mn>0.05</mn><mo>+</mo><mn>0.03</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{LOSS}=2(0.96\times0.075+
+0.04\times0.05+0.03)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0.208</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{LOSS}=0.208V
+</annotation></semantics></math></span></p>
+<p>考虑导通损耗后：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>11.52</mn><mo>−</mo><mn>0.208</mn></mrow><annotation encoding="application/x-tex">
+V_{OUT(MAX)}\approx11.52-0.208
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>11.312</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT(MAX)}\approx11.312V}
+</annotation></semantics></math></span></p>
+<h3>400kHz工况下的输出电压对比</h3>
+<p>为突出压差，图表横轴从10V开始。全部数据为理论估算。</p>
+<p>这就是为什么400kHz虽然满足理想关断时间要求，但考虑导通损耗后仍可能无法稳定输出11.5V。</p>
+<p>进一步根据上述损耗模型计算所需占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>R</mi><mi>E</mi><mi>Q</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mi>L</mi></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>C</mi><mi>R</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mi>H</mi></msub><mo>−</mo><msub><mi>R</mi><mi>L</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D_{REQ}=
+\frac{V_{OUT}+I_{OUT}(R_L+R_{DCR})}
+{V_{IN}-I_{OUT}(R_H-R_L)}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>R</mi><mi>E</mi><mi>Q</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>11.5</mn><mo>+</mo><mn>2</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>0.05</mn><mo>+</mo><mn>0.03</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mn>12</mn><mo>−</mo><mn>2</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>0.075</mn><mo>−</mo><mn>0.05</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D_{REQ}=\frac{11.5+2(0.05+0.03)}
+{12-2(0.075-0.05)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>R</mi><mi>E</mi><mi>Q</mi></mrow></msub><mo>≈</mo><mn>97.57</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D_{REQ}\approx97.57\%
+</annotation></semantics></math></span></p>
+<p>对应的频率上限：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>f</mi><mrow><mi>s</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>A</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>242.7</mn><mi>k</mi><mi>H</mi><mi>z</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{f_{s(MAX)}\approx242.7kHz}
+</annotation></semantics></math></span></p>
+<p>相比忽略损耗时的416.67kHz，允许的开关频率进一步下降。</p>
+<p>实际设计还应考虑高温下导通电阻增大、PCB铜箔压降以及输入电源误差。</p>
+<h2>自举电容与最小关断时间的关系</h2>
+<p>很多同步Buck芯片采用N沟道MOSFET作为高侧开关。</p>
+<p>为了让高侧NMOS充分导通，栅极驱动电压通常需要高于其源极电压。常见实现方式是自举驱动。</p>
+<h3>典型自举供电原理</h3>
+<p>自举驱动功能等效图。QH、QL采用简化开关表示，实际芯片的自举二极管及驱动电路可能集成在内部。</p>
+<p>当高侧MOSFET关断、低侧MOSFET导通时，SW节点接近地电位，自举电容可以通过充电路径补充电荷。</p>
+<p>当高侧MOSFET导通时，自举电容为浮动高侧驱动电路提供能量。</p>
+<p>如果高侧MOSFET持续导通时间过长，自举电容可能因栅极驱动消耗、漏电及驱动电路静态电流而逐渐失去电荷。</p>
+<p>因此，部分自举驱动架构需要周期性刷新。</p>
+<p>但需要注意：</p>
+<p><strong>自举刷新需求只是部分芯片限制高占空比的原因之一，并不是所有Buck最小关断时间的唯一来源。</strong></p>
+<p>采用电荷泵、特殊高侧供电或P沟道高侧MOSFET等架构的芯片，可能支持真正的100%占空比模式。</p>
+<p>即使支持100%占空比，输出仍然存在导通压降，并不意味着输出电压一定等于输入电压。</p>
+<h2>真实芯片案例：TI LMR33630</h2>
+<p>TI的LMR33630是一款集成功率MOSFET的同步降压转换器。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂资料</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入工作电压</td>
+<td>3.8–36V</td>
+</tr>
+<tr class="even">
+<td>输出电流</td>
+<td>最大3A</td>
+</tr>
+<tr class="odd">
+<td>高频版本</td>
+<td>400kHz、1.4MHz、2.1MHz</td>
+</tr>
+<tr class="even">
+<td>高侧MOSFET标称导通电阻</td>
+<td>75mΩ</td>
+</tr>
+<tr class="odd">
+<td>低侧MOSFET标称导通电阻</td>
+<td>50mΩ</td>
+</tr>
+<tr class="even">
+<td>控制方式</td>
+<td>峰值电流模式</td>
+</tr>
+<tr class="odd">
+<td>压差工作机制</td>
+<td>自动降低开关频率</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上来自TI产品资料及数据手册。</p>
+<h2>芯片如何应对最小关断时间限制？</h2>
+<p>LMR33630数据手册第8.4.2节专门介绍了Dropout（压差工作状态）。</p>
+<p>当输入电压接近目标输出电压时，高侧MOSFET的关断时间逐渐达到限制。芯片通过主动降低开关频率，提高有效占空比，从而尽可能维持输出稳压。</p>
+<p>数据手册描述的压差判定条件下，开关频率可降低至约140kHz。该数值是原厂描述的工作特征，不是所有工况下的固定频率保证值。</p>
+<h3>降低频率，提高最大占空比</h3>
+<p>假设最小关断时间100ns的数学示意。两组低电平脉宽相同，周期不同。并非LMR33630实际测试波形。</p>
+<h2>什么是Dropout Voltage？</h2>
+<p>压差电压通常表示输入电压与输出电压之间的差值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{DROP}=V_{IN}-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>但在具体芯片数据手册中，Dropout Voltage往往有特定的测量判定条件。</p>
+<p>例如LMR33630以输出电压下降至标称值的99%作为压差特性的判定条件之一。</p>
+<p>因此，比较不同Buck芯片的压差参数时，必须同时核查负载电流、温度、输出电压和原厂测量定义，不能只比较一个数值。</p>
+<h2>最小导通时间与最小关断时间的区别</h2>
+<p>这两期内容可以组成一组完整的Buck占空比限制知识。</p>
+<h3>固定频率下的理论占空比工作窗口</h3>
+<p>假设参数下的固定频率理论工作窗口，不代表某一具体芯片的保证工作范围。</p>
+<div aria-label="可横向滚动的表格" class="eq" role="region" tabindex="0"><table>
+<colgroup>
+<col style="width:33%">
+<col style="width:33%">
+<col style="width:33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>最小导通时间</th>
+<th>最小关断时间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>英文</td>
+<td>Minimum On-Time</td>
+<td>Minimum Off-Time</td>
+</tr>
+<tr class="even">
+<td>对应集数</td>
+<td>041</td>
+<td>042</td>
+</tr>
+<tr class="odd">
+<td>主要限制</td>
+<td>最小占空比</td>
+<td>最大占空比</td>
+</tr>
+<tr class="even">
+<td>常见场景</td>
+<td>高压转低压</td>
+<td>输入接近输出</td>
+</tr>
+<tr class="odd">
+<td>理论公式</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>f</mi><mi>s</mi></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">D_{MIN}=f_st_{ON(MIN)}</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>f</mi><mi>s</mi></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">D_{MAX}=1-f_st_{OFF(MIN)}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>可能解决方法</td>
+<td>降频、短导通时间芯片</td>
+<td>降频、高占空比芯片</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>两者结合，可以得到固定频率下的理想占空比工作范围：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>f</mi><mi>s</mi></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≤</mo><mi>D</mi><mo>≤</mo><mn>1</mn><mo>−</mo><msub><mi>f</mi><mi>s</mi></msub><msub><mi>t</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>M</mi><mi>I</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+f_st_{ON(MIN)}
+\leq D\leq
+1-f_st_{OFF(MIN)}
+}
+</annotation></semantics></math></span></p>
+<p>这两个参数都应该纳入Buck芯片选型审核。</p>
+<h2>实际应用与工程解决方案</h2>
+<p>蓄电池电压随工作状态变化，输入电压下降时可能进入压差工作区，需要检查低输入电压下的稳压能力。</p>
+<p>随着电池放电，输入电压逐渐接近输出电压，高占空比能力会影响可利用的电池电压范围。</p>
+<p>电源线压降、输入防反接电路及滤波器损耗，可能使Buck实际输入电压低于电源端电压。</p>
+<h3>解决方案对比</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>解决方案</th>
+<th>优点</th>
+<th>局限性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>降低开关频率</td>
+<td>提高最大占空比</td>
+<td>可能增加电感纹波及体积</td>
+</tr>
+<tr class="even">
+<td>选择更短关断时间芯片</td>
+<td>保持较高开关频率</td>
+<td>受芯片架构限制</td>
+</tr>
+<tr class="odd">
+<td>选择支持100%占空比的芯片</td>
+<td>减少时序限制</td>
+<td>仍存在导通压降</td>
+</tr>
+<tr class="even">
+<td>降低功率路径电阻</td>
+<td>减小负载压降</td>
+<td>无法直接消除时序限制</td>
+</tr>
+<tr class="odd">
+<td>采用Buck-Boost架构</td>
+<td>输入跨越输出时仍可稳压</td>
+<td>成本及控制复杂度增加</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>如果要求输入电压低于目标输出电压时仍能保持稳压，普通Buck通常不再适用，应考虑升降压架构。</p>
+<h2>PCB设计注意事项</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入功率走线</td>
+<td>缩短走线，减少铜箔电阻</td>
+</tr>
+<tr class="even">
+<td>输入保护器件</td>
+<td>核查MOSFET、保险丝及连接器压降</td>
+</tr>
+<tr class="odd">
+<td>输入电容</td>
+<td>紧贴VIN与PGND</td>
+</tr>
+<tr class="even">
+<td>功率电感</td>
+<td>兼顾饱和电流、温升和DCR</td>
+</tr>
+<tr class="odd">
+<td>自举电容</td>
+<td>按原厂推荐值选型，靠近BOOT与SW</td>
+</tr>
+<tr class="even">
+<td>高频换流回路</td>
+<td>尽可能缩小面积</td>
+</tr>
+<tr class="odd">
+<td>SW铜皮</td>
+<td>满足载流和散热要求，避免不必要的大面积铺铜</td>
+</tr>
+<tr class="even">
+<td>FB反馈线</td>
+<td>远离SW节点，从合适的输出采样点引出</td>
+</tr>
+<tr class="odd">
+<td>功率MOSFET</td>
+<td>核查高温下RDS(on)</td>
+</tr>
+<tr class="even">
+<td>热设计</td>
+<td>考虑高占空比下高侧MOSFET持续导通损耗</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>特别需要注意，高占空比应用中，高侧MOSFET承担大部分导通时间，其导通电阻和温升可能成为主要压差因素。</p>
+<p>PCB布局可以改善额外压降和干扰，但不能直接改变芯片内部的最小关断时间规格。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/42-1.svg" alt="图 2　Buck最小关断时间"></button><figcaption>图 2　Buck最小关断时间</figcaption></figure>
+</div>

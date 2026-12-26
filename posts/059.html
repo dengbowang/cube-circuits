@@ -1,0 +1,654 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/59-0.svg" alt="图 1　锂电池库仑计电量检测电路"></button><figcaption>图 1　锂电池库仑计电量检测电路</figcaption></figure>
+<h2>什么是库仑计？</h2>
+<p>上一期介绍了通过电阻分压和ADC测量电池电压的方法。</p>
+<p>但是，锂电池端电压会受到负载电流、温度、电池内阻和老化程度的影响，仅通过电压很难准确判断剩余电量。</p>
+<p>库仑计（Coulomb Counter）采用另一种思路：持续测量流入和流出电池的电流，并对电流随时间进行积分，从而计算电池消耗或补充的电荷量。</p>
+<p>可以把电池想象成一个水箱：</p>
+<ul>
+<li>电池容量相当于水箱容量。</li>
+<li>电流相当于水流速度。</li>
+<li>电流积分相当于累计流入或流出的水量。</li>
+<li>SOC相当于水箱剩余水量的百分比。</li>
+</ul>
+<p>库仑计工作原理概念图。实际SOC算法还需要初始状态、容量及误差校正。</p>
+<h2>INA228芯片介绍</h2>
+<p>INA228是德州仪器推出的数字电流、电压、电功率、电能及电荷监测芯片，适合讲解高精度双向电流检测与电荷累积原理。</p>
+<p>根据TI官方数据手册，其内部能够完成电流测量和电荷累积，并通过I²C接口向MCU提供测量结果。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>芯片型号</td>
+<td>INA228</td>
+</tr>
+<tr class="even">
+<td>工作电源</td>
+<td>2.7～5.5V</td>
+</tr>
+<tr class="odd">
+<td>ADC分辨率</td>
+<td>20位</td>
+</tr>
+<tr class="even">
+<td>共模输入范围</td>
+<td>−0.3～85V</td>
+</tr>
+<tr class="odd">
+<td>分流电压量程</td>
+<td>±40.96mV / ±163.84mV</td>
+</tr>
+<tr class="even">
+<td>通信接口</td>
+<td>I²C</td>
+</tr>
+<tr class="odd">
+<td>输入失调电压</td>
+<td>最大±1μV</td>
+</tr>
+<tr class="even">
+<td>主要功能</td>
+<td>电流、电压、功率、电能、电荷累积</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>需要特别注意：<strong>INA228是高精度电荷监测芯片，不是能够独立完成完整SOC估算的专用电池电量计。</strong></p>
+<p>电池初始容量、老化补偿、充电效率和SOC修正仍需要由上层软件处理。</p>
+<h2>经典库仑计参考电路</h2>
+<p>高边电流采样功能示意图。省略地址选择、ALERT、充电器和电池保护电路，完整连接以以下文字及原厂数据手册为准。</p>
+<h2>参考器件清单</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>型号或参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>INA228</td>
+<td>电流及电荷监测</td>
+</tr>
+<tr class="even">
+<td>U2</td>
+<td>STM32F103C8T6</td>
+<td>SOC计算及数据处理</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>10mΩ，1%，1W</td>
+<td>电流采样</td>
+</tr>
+<tr class="even">
+<td>R2、R3</td>
+<td>4.7kΩ</td>
+<td>I²C上拉</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF</td>
+<td>INA228电源去耦</td>
+</tr>
+<tr class="even">
+<td>BAT1</td>
+<td>单节2000mAh锂电池</td>
+<td>教学参考电源</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>正确电路连接</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>INA228引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN+</td>
+<td>采样电阻电池侧</td>
+</tr>
+<tr class="even">
+<td>IN−</td>
+<td>采样电阻系统侧</td>
+</tr>
+<tr class="odd">
+<td>VBUS</td>
+<td>电池侧正电源节点</td>
+</tr>
+<tr class="even">
+<td>VS</td>
+<td>3.3V</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>系统参考地</td>
+</tr>
+<tr class="even">
+<td>SCL</td>
+<td>STM32 I²C时钟，4.7kΩ上拉</td>
+</tr>
+<tr class="odd">
+<td>SDA</td>
+<td>STM32 I²C数据，4.7kΩ上拉</td>
+</tr>
+<tr class="even">
+<td>A0、A1</td>
+<td>GND，地址设为0x40</td>
+</tr>
+<tr class="odd">
+<td>ALERT</td>
+<td>可选连接MCU中断输入，使用适当上拉</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>充电器正极与系统负载应位于采样电阻的系统侧，使电池的充电和放电电流均经过采样电阻。</p>
+<p>如果存在绕过采样电阻的供电支路，该支路的电流将无法被正确累计。</p>
+<p>TI原厂数据手册第8章提供了高边分流电阻检测的参考连接及输入滤波设计。</p>
+<h2>库仑计的三种工作状态</h2>
+<ul>
+<li>放电状态</li>
+<li>充电状态</li>
+<li>待机状态</li>
+</ul>
+<p>本期统一约定：放电为正，充电为负。数值均为理论示例。</p>
+<h2>电流检测公式</h2>
+<p>根据欧姆定律：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi></mrow></msub><mo>=</mo><mi>I</mi><mo>×</mo><msub><mi>R</mi><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{SHUNT}=I\times R_{SHUNT}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi></mrow></msub><msub><mi>R</mi><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I=\frac{V_{SHUNT}}{R_{SHUNT}}
+</annotation></semantics></math></span></p>
+<p>当采样电阻为10mΩ时：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>工作电流</th>
+<th>采样电压</th>
+<th>电阻损耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10mA</td>
+<td>0.1mV</td>
+<td>1μW</td>
+</tr>
+<tr class="even">
+<td>100mA</td>
+<td>1mV</td>
+<td>0.1mW</td>
+</tr>
+<tr class="odd">
+<td>500mA</td>
+<td>5mV</td>
+<td>2.5mW</td>
+</tr>
+<tr class="even">
+<td>1A</td>
+<td>10mV</td>
+<td>10mW</td>
+</tr>
+<tr class="odd">
+<td>2A</td>
+<td>20mV</td>
+<td>40mW</td>
+</tr>
+<tr class="even">
+<td>3A</td>
+<td>30mV</td>
+<td>90mW</td>
+</tr>
+<tr class="odd">
+<td>4A</td>
+<td>40mV</td>
+<td>160mW</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>采用±40.96mV量程时，10mΩ电阻对应的理论满量程电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>F</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>40.96</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>10</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>4.096</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{FS}=\frac{40.96mV}{10m\Omega}
+=4.096A
+</annotation></semantics></math></span></p>
+<p>工程上不应直接将4.096A作为允许的最大持续电流，需要为浪涌、测量误差和温升留出余量。</p>
+<h2>库仑积分计算</h2>
+<p>电荷量的基本公式为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mo>∫</mo><mi>I</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">
+Q=\int I(t)\,dt
+</annotation></semantics></math></span></p>
+<p>当电流保持恒定时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>I</mi><mo>×</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">
+Q=I\times t
+</annotation></semantics></math></span></p>
+<p>单位换算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>A</mi><mi>h</mi><mo>=</mo><mn>3600</mn><mi>C</mi></mrow><annotation encoding="application/x-tex">
+1Ah=3600C
+</annotation></semantics></math></span></p>
+<p>假设一节2000mAh电池，以500mA恒定电流放电30分钟。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>500</mn><mi>m</mi><mi>A</mi><mo>×</mo><mn>0.5</mn><mi>h</mi></mrow><annotation encoding="application/x-tex">
+Q_{OUT}=500mA\times0.5h
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>250</mn><mi>m</mi><mi>A</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">
+Q_{OUT}=250mAh
+</annotation></semantics></math></span></p>
+<p>如果初始电量为100%，忽略其他损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mrow><mi>R</mi><mi>E</mi><mi>M</mi></mrow></msub><mo>=</mo><mn>2000</mn><mo>−</mo><mn>250</mn><mo>=</mo><mn>1750</mn><mi>m</mi><mi>A</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">
+Q_{REM}=2000-250=1750mAh
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>O</mi><mi>C</mi><mo>=</mo><mfrac><mn>1750</mn><mn>2000</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+SOC=\frac{1750}{2000}\times100\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>S</mi><mi>O</mi><mi>C</mi><mo>=</mo><mn>87.5</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{SOC=87.5\%}
+</annotation></semantics></math></span></p>
+<h2>电流波形与电荷积分</h2>
+<p>库仑计真正关注的是电流曲线下方的面积，而不仅是某一时刻的电流大小。</p>
+<p>2000mAh电池的理论分段放电波形。阴影面积代表消耗电荷量，不是实际示波器采集结果。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>时间段</th>
+<th>电流</th>
+<th>消耗电量</th>
+<th>剩余SOC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0～10分钟</td>
+<td>1A</td>
+<td>166.67mAh</td>
+<td>91.67%</td>
+</tr>
+<tr class="even">
+<td>10～20分钟</td>
+<td>0.5A</td>
+<td>83.33mAh</td>
+<td>87.50%</td>
+</tr>
+<tr class="odd">
+<td>20～30分钟</td>
+<td>0A</td>
+<td>0mAh</td>
+<td>87.50%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>可以看到，电流越大，SOC下降的速度越快。当理想放电电流为零时，SOC保持不变。</p>
+<h2>INA228寄存器配置及软件设计</h2>
+<p>INA228内部具备电荷累积功能，可以减少MCU持续进行高频电流积分的负担。</p>
+<p>TI数据手册说明，电荷累积按照转换周期更新，不受输出平均次数的直接限制；电流校准寄存器SHUNT_CAL必须正确设置。</p>
+<h3>关键寄存器</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>寄存器</th>
+<th>地址</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CONFIG</td>
+<td>0x00</td>
+<td>基础配置及量程选择</td>
+</tr>
+<tr class="even">
+<td>ADC_CONFIG</td>
+<td>0x01</td>
+<td>ADC模式、转换时间及平均次数</td>
+</tr>
+<tr class="odd">
+<td>SHUNT_CAL</td>
+<td>0x02</td>
+<td>电流检测校准</td>
+</tr>
+<tr class="even">
+<td>VSHUNT</td>
+<td>0x04</td>
+<td>分流电压</td>
+</tr>
+<tr class="odd">
+<td>VBUS</td>
+<td>0x05</td>
+<td>总线电压</td>
+</tr>
+<tr class="even">
+<td>CURRENT</td>
+<td>0x07</td>
+<td>电流测量结果</td>
+</tr>
+<tr class="odd">
+<td>POWER</td>
+<td>0x08</td>
+<td>功率测量结果</td>
+</tr>
+<tr class="even">
+<td>ENERGY</td>
+<td>0x09</td>
+<td>累计电能</td>
+</tr>
+<tr class="odd">
+<td>CHARGE</td>
+<td>0x0A</td>
+<td>累计电荷量</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>推荐校准参数</h3>
+<p>假设：</p>
+<ul>
+<li>最大设计电流：4A</li>
+<li>采样电阻：0.01Ω</li>
+<li>ADCRANGE = 1，对应±40.96mV</li>
+<li>CURRENT_LSB选为10μA/bit</li>
+</ul>
+<p>INA228的校准公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi><mi>_</mi><mi>C</mi><mi>A</mi><mi>L</mi><mo>=</mo><mn>13107.2</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mo>×</mo><mi>C</mi><mi>U</mi><mi>R</mi><mi>R</mi><mi>E</mi><mi>N</mi><mi>T</mi><mi>_</mi><mi>L</mi><mi>S</mi><mi>B</mi><mo>×</mo><msub><mi>R</mi><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+SHUNT\_CAL=13107.2\times10^6
+\times CURRENT\_LSB\times R_{SHUNT}
+</annotation></semantics></math></span></p>
+<p>当ADCRANGE为1时，计算结果还需乘以4。</p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi><mi>_</mi><mi>C</mi><mi>A</mi><mi>L</mi><mo>=</mo><mn>5242.88</mn></mrow><annotation encoding="application/x-tex">
+SHUNT\_CAL=5242.88
+</annotation></semantics></math></span></p>
+<p>取整后：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>H</mi><mi>U</mi><mi>N</mi><mi>T</mi><mi>_</mi><mi>C</mi><mi>A</mi><mi>L</mi><mo>=</mo><mn>5243</mn><mo>=</mo><mn>0</mn><mi>x</mi><mn>147</mn><mi>B</mi></mrow><annotation encoding="application/x-tex">
+SHUNT\_CAL=5243=0x147B
+</annotation></semantics></math></span></p>
+<p>CHARGE寄存器采用40位有符号数，按CURRENT_LSB换算为库仑。</p>
+<p>实际编程时必须正确处理寄存器字节顺序、符号扩展、累积寄存器复位和溢出。</p>
+<h3>STM32电荷积分算法参考</h3>
+<p>以下代码用于理解软件积分原理，是独立于INA228硬件电荷累积功能的另一种实现方式。</p>
+<div class="sourceCode" id="cb202"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb202-1"><span class="pp">#include </span><span class="im">&lt;stdint.h&gt;</span></span>
+<span id="cb202-2"></span>
+<span id="cb202-3"><span class="kw">typedef</span> <span class="kw">struct</span></span>
+<span id="cb202-4"><span class="op">{</span></span>
+<span id="cb202-5">    <span class="dt">double</span> capacity_mAh<span class="op">;</span></span>
+<span id="cb202-6">    <span class="dt">double</span> remaining_mAh<span class="op">;</span></span>
+<span id="cb202-7">    <span class="dt">double</span> soc_percent<span class="op">;</span></span>
+<span id="cb202-8"><span class="op">}</span> BatteryGauge_t<span class="op">;</span></span>
+<span id="cb202-9"></span>
+<span id="cb202-10"><span class="dt">void</span> Gauge_Init<span class="op">(</span>BatteryGauge_t <span class="op">*</span>g<span class="op">,</span></span>
+<span id="cb202-11">                <span class="dt">double</span> capacity_mAh<span class="op">,</span></span>
+<span id="cb202-12">                <span class="dt">double</span> initial_soc<span class="op">)</span></span>
+<span id="cb202-13"><span class="op">{</span></span>
+<span id="cb202-14">    <span class="cf">if</span> <span class="op">(</span>capacity_mAh <span class="op">&lt;=</span> <span class="fl">0.0</span><span class="op">)</span></span>
+<span id="cb202-15">        capacity_mAh <span class="op">=</span> <span class="fl">1.0</span><span class="op">;</span></span>
+<span id="cb202-16"></span>
+<span id="cb202-17">    <span class="cf">if</span> <span class="op">(</span>initial_soc <span class="op">&gt;</span> <span class="fl">100.0</span><span class="op">)</span></span>
+<span id="cb202-18">        initial_soc <span class="op">=</span> <span class="fl">100.0</span><span class="op">;</span></span>
+<span id="cb202-19"></span>
+<span id="cb202-20">    <span class="cf">if</span> <span class="op">(</span>initial_soc <span class="op">&lt;</span> <span class="fl">0.0</span><span class="op">)</span></span>
+<span id="cb202-21">        initial_soc <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb202-22"></span>
+<span id="cb202-23">    g<span class="op">-&gt;</span>capacity_mAh <span class="op">=</span> capacity_mAh<span class="op">;</span></span>
+<span id="cb202-24"></span>
+<span id="cb202-25">    g<span class="op">-&gt;</span>remaining_mAh <span class="op">=</span></span>
+<span id="cb202-26">        capacity_mAh <span class="op">*</span> initial_soc <span class="op">/</span> <span class="fl">100.0</span><span class="op">;</span></span>
+<span id="cb202-27"></span>
+<span id="cb202-28">    g<span class="op">-&gt;</span>soc_percent <span class="op">=</span> initial_soc<span class="op">;</span></span>
+<span id="cb202-29"><span class="op">}</span></span>
+<span id="cb202-30"></span>
+<span id="cb202-31"><span class="dt">void</span> Gauge_Update<span class="op">(</span>BatteryGauge_t <span class="op">*</span>g<span class="op">,</span></span>
+<span id="cb202-32">                  <span class="dt">double</span> current_mA<span class="op">,</span></span>
+<span id="cb202-33">                  <span class="dt">uint32_t</span> dt_ms<span class="op">)</span></span>
+<span id="cb202-34"><span class="op">{</span></span>
+<span id="cb202-35">    <span class="co">// 正电流：放电</span></span>
+<span id="cb202-36">    <span class="co">// 负电流：充电</span></span>
+<span id="cb202-37"></span>
+<span id="cb202-38">    <span class="dt">double</span> delta_mAh <span class="op">=</span></span>
+<span id="cb202-39">        current_mA <span class="op">*</span> dt_ms <span class="op">/</span> <span class="fl">3600000.0</span><span class="op">;</span></span>
+<span id="cb202-40"></span>
+<span id="cb202-41">    g<span class="op">-&gt;</span>remaining_mAh <span class="op">-=</span> delta_mAh<span class="op">;</span></span>
+<span id="cb202-42"></span>
+<span id="cb202-43">    <span class="cf">if</span> <span class="op">(</span>g<span class="op">-&gt;</span>remaining_mAh <span class="op">&lt;</span> <span class="fl">0.0</span><span class="op">)</span></span>
+<span id="cb202-44">        g<span class="op">-&gt;</span>remaining_mAh <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb202-45"></span>
+<span id="cb202-46">    <span class="cf">if</span> <span class="op">(</span>g<span class="op">-&gt;</span>remaining_mAh <span class="op">&gt;</span> g<span class="op">-&gt;</span>capacity_mAh<span class="op">)</span></span>
+<span id="cb202-47">        g<span class="op">-&gt;</span>remaining_mAh <span class="op">=</span> g<span class="op">-&gt;</span>capacity_mAh<span class="op">;</span></span>
+<span id="cb202-48"></span>
+<span id="cb202-49">    g<span class="op">-&gt;</span>soc_percent <span class="op">=</span></span>
+<span id="cb202-50">        <span class="fl">100.0</span> <span class="op">*</span> g<span class="op">-&gt;</span>remaining_mAh <span class="op">/</span></span>
+<span id="cb202-51">        g<span class="op">-&gt;</span>capacity_mAh<span class="op">;</span></span>
+<span id="cb202-52"><span class="op">}</span></span></code></pre></div>
+<p>该代码没有包含INA228底层I²C驱动，也没有实现完整电池模型，未经过编译和硬件验证。</p>
+<p>量产软件还需要加入电流零点校准、实际时间间隔计算、掉电保存、容量学习及满充校正。</p>
+<h2>为什么库仑计也会测不准？</h2>
+<p>库仑计最大的工程问题之一是<strong>误差会随时间累积</strong>。</p>
+<p>假设整个电流检测系统存在恒定的1mA零点误差，即使电池实际上没有放电，系统仍可能不断累计虚假的放电量。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mrow><mi>E</mi><mi>R</mi><mi>R</mi><mi>O</mi><mi>R</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub><mo>×</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">
+Q_{ERROR}=I_{OFFSET}\times t
+</annotation></semantics></math></span></p>
+<p>对于2000mAh电池：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>累计时间</th>
+<th>虚假放电量</th>
+<th>SOC误差</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1小时</td>
+<td>1mAh</td>
+<td>0.05%</td>
+</tr>
+<tr class="even">
+<td>24小时</td>
+<td>24mAh</td>
+<td>1.2%</td>
+</tr>
+<tr class="odd">
+<td>7天</td>
+<td>168mAh</td>
+<td>8.4%</td>
+</tr>
+<tr class="even">
+<td>30天</td>
+<td>720mAh</td>
+<td>36%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>零点误差随时间累积</h3>
+<p>假设容量恒定为2000mAh、零点误差恒定且未进行校正的理论结果。</p>
+<p>这里的1mA是人为设定的系统误差示例，并不是INA228的实际测量误差。</p>
+<p>如果只考虑INA228最大±1μV输入失调电压，使用10mΩ采样电阻，其对应的电流失调分量为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi><mi>S</mi><mi>E</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>1</mn><mi>μ</mi><mi>V</mi></mrow><mrow><mn>10</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>100</mn><mi>μ</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{OFFSET}=\frac{1\mu V}{10m\Omega}
+=100\mu A
+</annotation></semantics></math></span></p>
+<p>实际系统还存在电阻容差、温漂、增益误差、PCB热电势及计时误差。</p>
+<p>因此，完整电量计通常需要结合开路电压、电池模型、温度及实际容量进行修正，而不是无限期地单纯积分。</p>
+<h2>PCB设计重点：Kelvin四线采样</h2>
+<p>采样电阻只有10mΩ时，PCB铜箔本身的电阻已经不能忽略。</p>
+<p>假设错误的采样位置额外引入2mΩ走线电阻：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>A</mi><mi>C</mi><mi>T</mi><mi>U</mi><mi>A</mi><mi>L</mi></mrow></msub><mo>=</mo><mn>10</mn><mi>m</mi><mi>Ω</mi><mo>+</mo><mn>2</mn><mi>m</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{ACTUAL}=10m\Omega+2m\Omega
+</annotation></semantics></math></span></p>
+<p>当实际电流为1A时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>M</mi><mi>E</mi><mi>A</mi><mi>S</mi><mi>U</mi><mi>R</mi><mi>E</mi><mi>D</mi></mrow></msub><mo>=</mo><mn>12</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{MEASURED}=12mV
+</annotation></semantics></math></span></p>
+<p>如果软件仍按照10mΩ计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>M</mi><mi>E</mi><mi>A</mi><mi>S</mi><mi>U</mi><mi>R</mi><mi>E</mi><mi>D</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>12</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>10</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>1.2</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{MEASURED}=\frac{12mV}{10m\Omega}
+=1.2A
+</annotation></semantics></math></span></p>
+<p>测量误差高达20%。</p>
+<p>PCB布局概念图。实际取样点应依据采样电阻厂商推荐焊盘设计，优先使用专用四端采样电阻。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>PCB设计项目</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>采样方式</td>
+<td>使用Kelvin四线采样</td>
+</tr>
+<tr class="even">
+<td>差分走线</td>
+<td>IN+、IN−靠近并行布线</td>
+</tr>
+<tr class="odd">
+<td>大电流走线</td>
+<td>根据温升、铜厚和电流设计宽度</td>
+</tr>
+<tr class="even">
+<td>采样电阻</td>
+<td>优先低温漂、高精度型号</td>
+</tr>
+<tr class="odd">
+<td>电源去耦</td>
+<td>100nF靠近INA228电源引脚</td>
+</tr>
+<tr class="even">
+<td>高频干扰</td>
+<td>远离Buck SW节点及功率电感</td>
+</tr>
+<tr class="odd">
+<td>输入滤波</td>
+<td>必要时使用匹配的串联电阻及差分电容</td>
+</tr>
+<tr class="even">
+<td>散热</td>
+<td>避免高热源造成采样电阻温度梯度</td>
+</tr>
+<tr class="odd">
+<td>I²C</td>
+<td>根据总线电容和通信速度选择上拉电阻</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>库仑计与ADC电量检测对比</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>ADC电压检测</th>
+<th>库仑计检测</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>检测对象</td>
+<td>电池端电压</td>
+<td>电池充放电电流</td>
+</tr>
+<tr class="even">
+<td>核心算法</td>
+<td>电压查表</td>
+<td>电流时间积分</td>
+</tr>
+<tr class="odd">
+<td>硬件成本</td>
+<td>低</td>
+<td>较高</td>
+</tr>
+<tr class="even">
+<td>电流方向检测</td>
+<td>不具备</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>负载变化影响</td>
+<td>较明显</td>
+<td>可直接累计负载消耗</td>
+</tr>
+<tr class="even">
+<td>初始SOC要求</td>
+<td>可通过电压粗估</td>
+<td>需要初始值</td>
+</tr>
+<tr class="odd">
+<td>长期误差</td>
+<td>电压模型误差</td>
+<td>积分累积误差</td>
+</tr>
+<tr class="even">
+<td>适用场景</td>
+<td>简易电量提醒</td>
+<td>精细电量管理</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于真正需要低功耗、高准确度SOC显示的便携设备，还可以考虑TI BQ系列等专用电池电量计。</p>
+<p>INA228适合本期高精度电流检测和库仑积分教学，但其成本和工作功耗不一定适合所有小型电池产品。</p>
+<h3>工程避坑总结</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>可能后果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>采样电阻阻值过大</td>
+<td>压降、功耗及发热增加</td>
+</tr>
+<tr class="even">
+<td>采样电阻阻值过小</td>
+<td>微小电流测量误差增大</td>
+</tr>
+<tr class="odd">
+<td>IN+与IN−接反</td>
+<td>充放电方向判断错误</td>
+</tr>
+<tr class="even">
+<td>充电电流绕过采样电阻</td>
+<td>无法累计充入电量</td>
+</tr>
+<tr class="odd">
+<td>不使用Kelvin采样</td>
+<td>PCB铜箔压降引入误差</td>
+</tr>
+<tr class="even">
+<td>不校准初始SOC</td>
+<td>整体电量估算偏移</td>
+</tr>
+<tr class="odd">
+<td>不处理电流零点误差</td>
+<td>长期积分漂移</td>
+</tr>
+<tr class="even">
+<td>MCU重启后清空电量</td>
+<td>SOC显示突然变化</td>
+</tr>
+<tr class="odd">
+<td>忽略电池容量衰减</td>
+<td>老化电池显示不准确</td>
+</tr>
+<tr class="even">
+<td>休眠期间停止全部监测</td>
+<td>漏掉实际消耗电量</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>本期核心知识点：库仑计通过电流积分计算电荷量，而准确的电池SOC还需要容量模型、初始状态及长期误差校正。</strong></p>

@@ -1,0 +1,419 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/95-0.svg" alt="图 1　SCP电源短路保护电路"></button><figcaption>图 1　SCP电源短路保护电路</figcaption></figure>
+<h2>什么是SCP短路保护？</h2>
+<p>SCP（Short-Circuit Protection）是用于检测短路故障，并通过快速关断、限制电流或其他保护机制，降低电源及功率器件损坏风险的电路。</p>
+<p>当电源输出端与GND意外形成低阻抗连接时，负载电流可能迅速增加。</p>
+<p>如果没有有效的保护机制，可能造成MOSFET损坏、电源模块过热、PCB铜箔烧毁、连接器损坏以及电池过度放电。</p>
+<p>短路保护的核心不是简单地限制正常工作电流，而是尽可能降低故障期间的峰值电流和能量。</p>
+<h2>SCP与OCP有什么区别？</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>OCP过流保护</th>
+<th>SCP短路保护</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>故障类型</td>
+<td>负载过重、堵转等</td>
+<td>输出低阻抗短路</td>
+</tr>
+<tr class="even">
+<td>电流变化</td>
+<td>可能缓慢增加</td>
+<td>通常快速增加</td>
+</tr>
+<tr class="odd">
+<td>检测方式</td>
+<td>电流门限检测</td>
+<td>快速电流检测等</td>
+</tr>
+<tr class="even">
+<td>响应要求</td>
+<td>根据负载特性确定</td>
+<td>通常要求更快</td>
+</tr>
+<tr class="odd">
+<td>保护方式</td>
+<td>限流、关断</td>
+<td>快速关断、限流</td>
+</tr>
+<tr class="even">
+<td>设计重点</td>
+<td>门限精度</td>
+<td>峰值电流及故障能量</td>
+</tr>
+</tbody>
+</table></div>
+<p>两者并不是完全独立的保护机制。短路属于严重过流故障，部分芯片会同时集成普通过流检测和独立快速短路检测通道。</p>
+<h2>核心元器件：TPS25947电子保险丝</h2>
+<p>本期选择德州仪器TPS25947系列作为教学参考。</p>
+<p>该系列集成低导通电阻功率开关、电流检测、反向电流阻断及多种保护功能，并具有针对硬短路故障的快速跳闸机制（Fast Trip）。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格或特性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作输入电压</td>
+<td>2.7～23V</td>
+</tr>
+<tr class="even">
+<td>标称电流等级</td>
+<td>5.5A</td>
+</tr>
+<tr class="odd">
+<td>典型导通电阻</td>
+<td>28.3mΩ</td>
+</tr>
+<tr class="even">
+<td>电流限制设置范围</td>
+<td>0.5～6A</td>
+</tr>
+<tr class="odd">
+<td>短路保护</td>
+<td>支持快速跳闸</td>
+</tr>
+<tr class="even">
+<td>反向电流阻断</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>过温保护</td>
+<td>支持</td>
+</tr>
+<tr class="even">
+<td>输出软启动</td>
+<td>可调</td>
+</tr>
+<tr class="odd">
+<td>故障恢复</td>
+<td>根据具体子型号选择</td>
+</tr>
+<tr class="even">
+<td>工作温度范围</td>
+<td>−40～125℃</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意：电流限制设置范围不等于所有条件下允许持续通过的电流。具体保护门限、响应时间、热设计及故障恢复方式应以所选子型号的数据手册为准。</p>
+<h2>经典SCP电路原理图</h2>
+<ul>
+<li>正常</li>
+<li>短路 原版控件的选中状态不随文档导出。</li>
+</ul>
+<p>功能等效原理图与理想状态演示，省略实际使能、限流设置、软启动等外围引脚，不代表完整生产原理图。</p>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>网络</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>12V输入、芯片IN端、CIN上端</td>
+</tr>
+<tr class="even">
+<td>VOUT</td>
+<td>芯片OUT端、COUT上端、负载上端</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>芯片地、输入输出电容下端、负载回流地</td>
+</tr>
+<tr class="even">
+<td>内部功率开关</td>
+<td>串联于IN与OUT之间</td>
+</tr>
+<tr class="odd">
+<td>电流检测模块</td>
+<td>检测内部功率路径电流</td>
+</tr>
+<tr class="even">
+<td>ILM</td>
+<td>按数据手册设置电流限制</td>
+</tr>
+<tr class="odd">
+<td>dVdt</td>
+<td>按数据手册设置输出上升斜率</td>
+</tr>
+<tr class="even">
+<td>EN/UVLO</td>
+<td>配置使能及欠压控制</td>
+</tr>
+</tbody>
+</table></div>
+<p>完整设计需要根据具体TPS25947子型号补齐外围电路，不能将功能框图直接用于PCB生产。</p>
+<h2>三个工作状态</h2>
+<p><strong>状态一：正常供电</strong></p>
+<p>内部MOSFET导通，电流由VIN经过功率开关和负载返回GND。</p>
+<p><strong>状态二：输出短路</strong></p>
+<p>负载等效阻抗突然下降，电流快速上升，内部快速检测通道识别故障。</p>
+<p><strong>状态三：保护关断</strong></p>
+<p>内部功率开关关闭，停止正常输入供电。后续根据器件配置执行锁存或自动重试。</p>
+<p>TPS25947系列具有独立的固定快速跳闸门限，用于稳态运行期间的硬短路快速保护。该门限不能直接等同于用户设置的普通电流限制值。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压 VIN</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>正常负载电流</td>
+<td>2A</td>
+</tr>
+<tr class="odd">
+<td>功率开关典型导通电阻</td>
+<td>28.3mΩ</td>
+</tr>
+<tr class="even">
+<td>假设故障回路总电阻</td>
+<td>100mΩ</td>
+</tr>
+<tr class="odd">
+<td>假设故障回路寄生电感</td>
+<td>1μH</td>
+</tr>
+<tr class="even">
+<td>假设输出电容</td>
+<td>100μF</td>
+</tr>
+</tbody>
+</table></div>
+<p>除功率开关典型导通电阻外，其他参数均为教学案例设定。</p>
+<h2>不考虑保护时的短路电流</h2>
+<p>根据欧姆定律：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>S</mi><mi>C</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>R</mi><mrow><mi>L</mi><mi>O</mi><mi>O</mi><mi>P</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{SC}=\frac{V_{IN}}{R_{LOOP}}
+</annotation></semantics></math></span></p>
+<p>假设整个故障回路总电阻为100mΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>S</mi><mi>C</mi></mrow></msub><mo>=</mo><mfrac><mn>12</mn><mn>0.1</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{SC}=\frac{12}{0.1}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>S</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>120</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{SC}=120A}
+</annotation></semantics></math></span></p>
+<p>这个120A是理想恒压电源、固定回路电阻、没有保护动作时的理论稳态值，并非TPS25947实际短路峰值。</p>
+<p>真实短路电流还受到电源限流、线路寄生电感、MOSFET动态特性及保护响应时间的影响。</p>
+<h2>寄生电感对短路电流的影响</h2>
+<p>对于简化的串联RL故障回路：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>+</mo><mi>R</mi><mi>i</mi><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+L\frac{di}{dt}+Ri=V_{IN}
+</annotation></semantics></math></span></p>
+<p>假设短路发生前电流为2A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>R</mi></mfrac><mo>+</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>I</mi><mn>0</mn></msub><mo>−</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>R</mi></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><msup><mi>e</mi><mrow><mi>−</mi><mi>R</mi><mi>t</mi><mi>/</mi><mi>L</mi></mrow></msup></mrow><annotation encoding="application/x-tex">
+i(t)=\frac{V_{IN}}R+
+\left(I_0-\frac{V_{IN}}R\right)e^{-Rt/L}
+</annotation></semantics></math></span></p>
+<p>时间常数为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mfrac><mi>L</mi><mi>R</mi></mfrac><mo>=</mo><mfrac><mrow><mn>1</mn><mi>μ</mi><mi>H</mi></mrow><mrow><mn>0.1</mn><mi>Ω</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\tau=\frac LR=\frac{1\mu H}{0.1\Omega}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>τ</mi><mo>=</mo><mn>10</mn><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\tau=10\mu s}
+</annotation></semantics></math></span></p>
+<p>初始电流上升速率为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo form="postfix" stretchy="true">|</mo></mrow><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></msub><mo>=</mo><mfrac><mrow><mn>12</mn><mo>−</mo><mn>2</mn><mo>×</mo><mn>0.1</mn></mrow><mrow><mn>1</mn><mi>μ</mi><mi>H</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\left.\frac{di}{dt}\right|_{t=0}
+=\frac{12-2\times0.1}{1\mu H}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mn>11.8</mn><mi>A</mi><mi>/</mi><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\frac{di}{dt}=11.8A/\mu s}
+</annotation></semantics></math></span></p>
+<p>这说明即使只有很短的保护延迟，故障电流也可能显著增加。</p>
+<figure class="data-chart" data-chart="{" charttype":"line","xkey":"t","xaxislabel":"短路发生后时间（μs）","series":[{"datakey":"i",><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>短路发生后时间（μs）</th><th>未保护RL理论电流</th></tr></thead><tbody><tr><td>0</td><td>2A</td></tr><tr><td>0.5</td><td>7.755A</td></tr><tr><td>1</td><td>13.229A</td></tr><tr><td>2</td><td>23.39A</td></tr><tr><td>3</td><td>32.584A</td></tr><tr><td>4</td><td>40.902A</td></tr><tr><td>5</td><td>48.429A</td></tr><tr><td>6</td><td>55.24A</td></tr><tr><td>8</td><td>66.979A</td></tr><tr><td>10</td><td>76.59A</td></tr></tbody></table></div></details></figure>
+<p>该曲线由理想RL方程计算得到，未引入TPS25947实际保护模型，不是SPICE仿真或示波器实测数据。</p>
+<h2>短路保护时序波形</h2>
+<p>定性理论波形，未按真实时间比例绘制。电流峰值、保护门限和关断时间必须以具体器件规格及测试结果为准。</p>
+<p>短路保护过程包括故障发生、电流上升、检测触发、功率开关关断及故障能量释放。</p>
+<p>保护电路并非瞬间完成关断，因此设计时需要考虑整个故障响应过程。</p>
+<h2>为什么关断之后仍可能有短路电流？</h2>
+<p>这是短路保护设计中非常容易忽略的问题。</p>
+<p>输入开关已断开，但输出电容仍可向短路点释放储存的能量。</p>
+<p>假设输出电容为100μF，短路前充电至12V。</p>
+<p>电容储能为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12CV^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><msup><mn>12</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12\times100\times10^{-6}\times12^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mn>7.2</mn><mi>m</mi><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_C=7.2mJ}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输出电容</th>
+<th>12V时理论储能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10μF</td>
+<td>0.72mJ</td>
+</tr>
+<tr class="even">
+<td>47μF</td>
+<td>3.384mJ</td>
+</tr>
+<tr class="odd">
+<td>100μF</td>
+<td>7.2mJ</td>
+</tr>
+<tr class="even">
+<td>470μF</td>
+<td>33.84mJ</td>
+</tr>
+<tr class="odd">
+<td>1000μF</td>
+<td>72mJ</td>
+</tr>
+</tbody>
+</table></div>
+<p>因此，输出电容并不是越大越好。除了考虑电源稳定性，还应考虑启动浪涌及短路放电能量。</p>
+<h2>正常工作损耗计算</h2>
+<p>采用28.3mΩ典型导通电阻进行理论估算。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{LOSS}=I^2R_{ON}
+</annotation></semantics></math></span></p>
+<p>正常负载为2A时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mn>2</mn><mn>2</mn></msup><mo>×</mo><mn>0.0283</mn></mrow><annotation encoding="application/x-tex">
+P_{LOSS}=2^2\times0.0283
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>113.2</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{LOSS}=113.2mW}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>负载电流</th>
+<th>理论压降</th>
+<th>理论导通损耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1A</td>
+<td>28.3mV</td>
+<td>28.3mW</td>
+</tr>
+<tr class="even">
+<td>2A</td>
+<td>56.6mV</td>
+<td>113.2mW</td>
+</tr>
+<tr class="odd">
+<td>3A</td>
+<td>84.9mV</td>
+<td>254.7mW</td>
+</tr>
+<tr class="even">
+<td>4A</td>
+<td>113.2mV</td>
+<td>452.8mW</td>
+</tr>
+<tr class="odd">
+<td>5A</td>
+<td>141.5mV</td>
+<td>707.5mW</td>
+</tr>
+</tbody>
+</table></div>
+<p>实际功耗还需要考虑导通电阻温漂、器件容差和PCB散热条件。</p>
+<p>故障期间不能仅使用正常导通电阻计算MOSFET损耗。功率器件在关断过程中可能同时承受较高电压和电流，其耗散能量应根据瞬态电压、电流计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>F</mi><mi>E</mi><mi>T</mi></mrow></msub><mo>=</mo><mo>∫</mo><msub><mi>v</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>i</mi><mi>D</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">
+E_{FET}=\int v_{DS}(t)i_D(t)\,dt
+</annotation></semantics></math></span></p>
+<h2>自动重试与锁存保护</h2>
+<p><strong>Auto Retry 自动重试</strong></p>
+<p>适合允许故障解除后自动恢复的设备，但必须控制重复故障能量。</p>
+<p>适合需要避免持续故障反复通电的设备，恢复需要满足复位条件。</p>
+<p>以上波形仅用于比较两种故障处理策略，不代表TPS25947某个具体子型号的实际重试周期。</p>
+<h2>PCB设计与工程避坑</h2>
+<p>PCB功能布局示意，不代表TPS25947实际封装引脚排列。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电容</td>
+<td>靠近芯片输入端及GND</td>
+</tr>
+<tr class="even">
+<td>功率走线</td>
+<td>短而宽，降低寄生电阻和电感</td>
+</tr>
+<tr class="odd">
+<td>散热铜皮</td>
+<td>根据封装及功耗要求设计</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>校核启动浪涌及故障储能</td>
+</tr>
+<tr class="odd">
+<td>输入瞬态</td>
+<td>检查快速关断造成的电压尖峰</td>
+</tr>
+<tr class="even">
+<td>TVS选型</td>
+<td>考虑实际钳位电压和脉冲能量</td>
+</tr>
+<tr class="odd">
+<td>限流设置</td>
+<td>区分普通限流和快速短路门限</td>
+</tr>
+<tr class="even">
+<td>故障恢复</td>
+<td>根据设备安全需求选择子型号</td>
+</tr>
+<tr class="odd">
+<td>测试点</td>
+<td>预留VIN、VOUT、故障及电流监测节点</td>
+</tr>
+<tr class="even">
+<td>保护协调</td>
+<td>考虑上游电源、保险丝及下游器件耐受能力</td>
+</tr>
+</tbody>
+</table></div>
+<h3>常见设计错误</h3>
+<ul>
+<li>将普通过流门限直接当作短路峰值电流。</li>
+<li>忽略输入线路寄生电感引起的关断过压。</li>
+<li>认为功率开关关闭后，输出电容也立即停止放电。</li>
+<li>只检查MOSFET额定电流，不考虑瞬态安全工作区。</li>
+<li>在持续短路条件下频繁自动重试，导致热量累积。</li>
+<li>使用典型保护响应时间代替最坏条件进行设计。</li>
+</ul>
+<h3>应用场景</h3>
+<p>适用于12V嵌入式设备、低压工业控制板、USB电源管理、硬盘供电、通信模块供电、多路电源分配板及其他低压直流供电系统。</p>
+<p>TPS25947的工作输入上限为23V，因此不能直接作为标称24V工业电源的通用保护方案。</p>
+<p><strong>工程总结：短路保护不仅要检测得快、关断得快，还要控制故障峰值电流、寄生电感储能和输出电容放电能量。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/95-1.svg" alt="图 2　SCP电源短路保护电路"></button><figcaption>图 2　SCP电源短路保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/95-2.svg" alt="图 3　SCP电源短路保护电路"></button><figcaption>图 3　SCP电源短路保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/95-3.svg" alt="图 4　SCP电源短路保护电路"></button><figcaption>图 4　SCP电源短路保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/95-4.svg" alt="图 5　SCP电源短路保护电路"></button><figcaption>图 5　SCP电源短路保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/95-5.svg" alt="图 6　SCP电源短路保护电路"></button><figcaption>图 6　SCP电源短路保护电路</figcaption></figure>
+</div>

@@ -1,0 +1,250 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-0.svg" alt="图 1　二极管续流保护电路"></button><figcaption>图 1　二极管续流保护电路</figcaption></figure>
+<h2>为什么继电器需要续流二极管？</h2>
+<p>继电器、电磁阀和电磁铁内部都存在电感。当电流流过线圈时，线圈会建立磁场并储存能量。</p>
+<p>电感的基本特性是：<strong>流过电感的电流不能瞬间突变。</strong></p>
+<p>当驱动MOSFET突然关断时，如果没有为线圈电流提供释放路径，线圈会产生较高的感应电压，可能导致MOSFET雪崩、击穿以及电磁干扰。</p>
+<p>续流二极管的作用，就是在开关关断后，为线圈电流提供安全的释放回路。TI的感性负载应用资料也指出，普通续流二极管能够限制关断电压，但会延长退磁时间。</p>
+<h2>经典参考原理图</h2>
+<p>本期采用3.3V单片机控制12V直流继电器的低边MOSFET驱动电路。</p>
+<ul>
+<li>GPIO高电平</li>
+<li>GPIO低电平</li>
+</ul>
+<h2>电路连接与元器件参数</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>示例参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MCU</td>
+<td>3.3V GPIO</td>
+<td>控制开关</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>100Ω</td>
+<td>栅极串联电阻</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>10kΩ</td>
+<td>栅极下拉电阻</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>AO3400A</td>
+<td>N沟道MOSFET</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>1N5819</td>
+<td>肖特基续流二极管</td>
+</tr>
+<tr class="even">
+<td>K1</td>
+<td>12V直流继电器</td>
+<td>感性负载</td>
+</tr>
+<tr class="odd">
+<td>电源</td>
+<td>DC 12V</td>
+<td>线圈供电</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>连接关系必须严格遵守：</p>
+<ul>
+<li>GPIO经过100Ω电阻连接MOSFET栅极，栅极通过10kΩ电阻接地。</li>
+<li>MOSFET源极接GND，漏极连接继电器线圈下端。</li>
+<li>继电器线圈上端连接+12V。</li>
+<li>二极管阴极K连接+12V，阳极A连接MOSFET漏极。</li>
+<li>MCU与12V驱动电源共地。</li>
+</ul>
+<h2>三种工作状态</h2>
+<p><strong>状态①：正常通电</strong></p>
+<p>MOSFET导通，线圈建立磁场，继电器吸合。二极管承受反向电压，正常情况下不参与线圈供电。</p>
+<p><strong>状态②：无保护关断</strong></p>
+<p>假设移除D1，MOSFET关断后线圈缺少正常续流路径，漏极电压可能迅速升高，产生过压风险。实际峰值取决于寄生参数和器件钳位特性。</p>
+<p><strong>状态③：有保护关断</strong></p>
+<p>漏极电压升高至电源电压加二极管正向压降附近，D1导通。线圈电流经过D1返回线圈上端，磁场能量逐渐释放。</p>
+<h2>关键参数计算</h2>
+<p>以下均为理论计算示例，并非某款实际继电器的实测数据。</p>
+<p>假设线圈参数：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>额定电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>线圈电阻 R</td>
+<td>400Ω</td>
+</tr>
+<tr class="odd">
+<td>等效电感 L</td>
+<td>200mH</td>
+</tr>
+<tr class="even">
+<td>二极管正向压降 Vf</td>
+<td>假设0.4V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>忽略MOSFET导通压降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mfrac><mn>12</mn><mn>400</mn></mfrac><mo>=</mo><mn>30</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I=\frac{12}{400}=30mA
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><msup><mn>12</mn><mn>2</mn></msup><mn>400</mn></mfrac><mo>=</mo><mn>0.36</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=\frac{12^2}{400}=0.36W
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>L</mi><msup><mi>I</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E=\frac12LI^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>0.2</mn><mo>×</mo><msup><mn>0.03</mn><mn>2</mn></msup><mo>=</mo><mn>90</mn><mi>μ</mi><mi>J</mi></mrow><annotation encoding="application/x-tex">
+E=\frac12\times0.2\times0.03^2
+=90\mu J
+</annotation></semantics></math></span></p>
+<p><strong>④ MOSFET关断后的理想钳位电压</strong></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">
+V_{DS}\approx V_{CC}+V_F
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>12</mn><mo>+</mo><mn>0.4</mn><mo>=</mo><mn>12.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DS}\approx12+0.4=12.4V
+</annotation></semantics></math></span></p>
+<p>实际电路仍可能因为PCB寄生电感等因素出现额外尖峰，因此必须保留耐压裕量。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mfrac><mi>L</mi><mi>R</mi></mfrac><mo>=</mo><mn>0.5</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=\frac LR=0.5ms
+</annotation></semantics></math></span></p>
+<p>考虑二极管恒定正向压降的简化模型：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>I</mi><mn>0</mn></msub><mo>+</mo><mfrac><msub><mi>V</mi><mi>F</mi></msub><mi>R</mi></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><msup><mi>e</mi><mrow><mi>−</mi><mi>R</mi><mi>t</mi><mi>/</mi><mi>L</mi></mrow></msup><mo>−</mo><mfrac><msub><mi>V</mi><mi>F</mi></msub><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">
+i(t)=\left(I_0+\frac{V_F}{R}\right)e^{-Rt/L}
+-\frac{V_F}{R}
+</annotation></semantics></math></span></p>
+<p>理论电流衰减至零的时间约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mi>L</mi><mi>R</mi></mfrac><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><mrow><mi>R</mi><msub><mi>I</mi><mn>0</mn></msub></mrow><msub><mi>V</mi><mi>F</mi></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>≈</mo><mn>1.72</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t=\frac LR\ln\left(1+\frac{RI_0}{V_F}\right)
+\approx1.72ms
+</annotation></semantics></math></span></p>
+<p>该时间是简化模型下的电气退磁时间，不等同于继电器机械触点释放时间。</p>
+<h2>动态参数计算与理论波形</h2>
+<p>假设线圈为固定R-L模型，二极管正向压降恒定。</p>
+<ul>
+<li>5V</li>
+<li>12V</li>
+<li>24V</li>
+</ul>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 100 to 1200</p>
+<p><strong>Step:</strong> 50</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 50 to 1000</p>
+<p><strong>Step:</strong> 50</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0.2 to 1</p>
+<p><strong>Step:</strong> 0.1</p>
+</blockquote>
+<p>理论模型计算，未经SPICE仿真及硬件实测。更换电压时需匹配相应额定电压的线圈。</p>
+<h2>续流二极管如何选型？</h2>
+<p>以Vishay的1N5819为例，其主要额定参数如下。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>额定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>最大重复反向电压</td>
+<td>40V</td>
+</tr>
+<tr class="even">
+<td>平均正向整流电流</td>
+<td>1A</td>
+</tr>
+<tr class="odd">
+<td>非重复浪涌电流</td>
+<td>25A</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>DO-41</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>选型时需要关注反向耐压、初始续流电流、重复脉冲能力、工作温度、正向压降以及热设计。不能仅根据平均电流额定值判断是否满足所有工况。</p>
+<p>对于本期假设的12V、30mA线圈，1N5819可作为候选器件，最终仍需结合实际电源瞬态和工作条件验证。</p>
+<h2>PCB设计与工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确设计方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>二极管方向接反</td>
+<td>阴极接电源正极，阳极接开关节点</td>
+</tr>
+<tr class="even">
+<td>忽略续流回路面积</td>
+<td>缩短线圈与二极管之间的续流路径</td>
+</tr>
+<tr class="odd">
+<td>只依靠MOS体二极管</td>
+<td>普通低边NMOS体二极管无法钳位正向漏极过压</td>
+</tr>
+<tr class="even">
+<td>忽略MOS耐压裕量</td>
+<td>考虑电源波动及寄生尖峰</td>
+</tr>
+<tr class="odd">
+<td>用VGS(th)判断完全导通</td>
+<td>检查实际栅极电压下的RDS(on)</td>
+</tr>
+<tr class="even">
+<td>忽略继电器释放速度</td>
+<td>必要时评估TVS或二极管串联稳压管方案</td>
+</tr>
+<tr class="odd">
+<td>将续流保护等同于触点保护</td>
+<td>触点侧感性负载需要单独设计保护</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于PLC继电器输出扩展板、电磁阀控制板、自动浇水控制板等项目，这类保护电路非常实用。</p>
+<p>需要特别注意：普通续流二极管的钳位电压较低，通常会让线圈退磁更慢。如果设备要求快速释放，应重新评估钳位方案及MOSFET耐压。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-1.svg" alt="图 2　二极管续流保护电路"></button><figcaption>图 2　二极管续流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-2.svg" alt="图 3　二极管续流保护电路"></button><figcaption>图 3　二极管续流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-4.svg" alt="图 4　二极管续流保护电路"></button><figcaption>图 4　二极管续流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-5.svg" alt="图 5　二极管续流保护电路"></button><figcaption>图 5　二极管续流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-6.svg" alt="图 6　二极管续流保护电路"></button><figcaption>图 6　二极管续流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-7.svg" alt="图 7　二极管续流保护电路"></button><figcaption>图 7　二极管续流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/10-8.svg" alt="图 8　二极管续流保护电路"></button><figcaption>图 8　二极管续流保护电路</figcaption></figure>
+</div>

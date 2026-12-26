@@ -1,0 +1,403 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/32-0.svg" alt="图 1　同步Buck降压电路"></button><figcaption>图 1　同步Buck降压电路</figcaption></figure>
+<h2>什么是同步Buck？</h2>
+<p>普通非同步Buck降压电路使用一个功率MOSFET和一个续流二极管。</p>
+<p>当上管关断时，电感通过续流二极管维持电流。但二极管存在正向压降，在大电流应用中会产生较明显的功率损耗和发热。</p>
+<p>同步Buck使用一个受控MOSFET替代续流二极管，通过控制上下两个MOSFET交替导通，实现低损耗续流。</p>
+<p>二极管续流，损耗主要与正向压降有关。</p>
+<p>MOSFET沟道续流，损耗主要与导通电阻有关。</p>
+<p>简化功率级对比，MOSFET采用受控开关等效符号，省略输入电容及驱动网络。</p>
+<p>同步整流常见于工业控制板、PLC电源、单片机供电、FPGA供电、计算机主板和大电流低压电源。</p>
+<h3>同步Buck三种工作状态</h3>
+<ul>
+<li>上管导通</li>
+<li>下管导通</li>
+<li>死区时间</li>
+</ul>
+<h3>正确电气连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>上管QH</td>
+<td>漏极接VIN，源极接SW</td>
+</tr>
+<tr class="even">
+<td>下管QL</td>
+<td>漏极接SW，源极接GND</td>
+</tr>
+<tr class="odd">
+<td>QH体二极管</td>
+<td>阳极接SW，阴极接VIN</td>
+</tr>
+<tr class="even">
+<td>QL体二极管</td>
+<td>阳极接GND，阴极接SW</td>
+</tr>
+<tr class="odd">
+<td>L1</td>
+<td>SW与VOUT之间</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>控制器</td>
+<td>分别驱动QH和QL</td>
+</tr>
+<tr class="even">
+<td>FB反馈网络</td>
+<td>检测VOUT，实现闭环稳压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>上述电路采用两个N沟道增强型MOSFET。高端MOSFET通常需要能够使栅极电压高于其源极电压的驱动电路，例如自举驱动。</p>
+<h2>工作状态一：上管导通</h2>
+<p>QH导通、QL关断，输入电源通过电感向负载供电。</p>
+<p>电流路径：</p>
+<p><strong>VIN → QH → SW → L1 → 负载 → GND</strong></p>
+<p>理想电感电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>本例为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mn>12</mn><mo>−</mo><mn>5</mn><mo>=</mo><mn>7</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=12-5=7V
+</annotation></semantics></math></span></p>
+<p>电感电流逐渐增加，电感磁场储能增加。</p>
+<h2>工作状态二：下管导通</h2>
+<p>QH关断，经过适当死区时间后，QL导通。</p>
+<p>由于电感电流不能突变，因此形成续流回路：</p>
+<p><strong>GND → QL沟道 → SW → L1 → 负载 → GND</strong></p>
+<p>理想电感电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mi>−</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mi>−</mi><mn>5</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=-V_{OUT}=-5V
+</annotation></semantics></math></span></p>
+<p>电感电流逐渐下降。</p>
+<p>这里有一个容易误解的知识点：N沟道MOSFET充分导通后，其沟道可以双向传导电流。</p>
+<p>因此，下管虽然漏极接SW、源极接GND，但在正常正向负载电流的续流阶段，电流是从源极流向漏极。</p>
+<h2>工作状态三：死区时间</h2>
+<p>上下管切换时，必须避免两个MOSFET同时导通。</p>
+<p>控制器通常会在一个MOSFET关断之后，等待很短的时间，再开启另一个MOSFET。</p>
+<p>这个时间称为死区时间（Dead Time）。</p>
+<p>正电感电流条件下的理论时序示意。死区时间刻意放大，栅极波形均以各自源极为参考，不是实测波形。</p>
+<p>死区期间，如果电感电流为正，下管体二极管将暂时导通，SW节点可能短暂下降至负电压。</p>
+<p>死区时间过短，可能导致上下管直通；死区时间过长，则会增加体二极管导通损耗。</p>
+<p><strong>同步Buck并不是完全消除了二极管导通，而是尽可能缩短二极管承担续流的时间。</strong></p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>输出功率</td>
+<td>15W</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>400kHz</td>
+</tr>
+<tr class="even">
+<td>电感</td>
+<td>10μH</td>
+</tr>
+<tr class="odd">
+<td>有效输出电容</td>
+<td>47μF</td>
+</tr>
+<tr class="even">
+<td>上管导通电阻</td>
+<td>85mΩ</td>
+</tr>
+<tr class="odd">
+<td>下管导通电阻</td>
+<td>40mΩ</td>
+</tr>
+<tr class="even">
+<td>对比二极管正向压降</td>
+<td>0.4V</td>
+</tr>
+<tr class="odd">
+<td>单次假设死区时间</td>
+<td>30ns</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>MOSFET电阻及开关频率参考TI TPS54302的公开器件规格。二极管压降、死区时间、电感和电容为教学假设，不代表该芯片内部实测参数。</p>
+<h2>占空比计算</h2>
+<p>同步Buck与普通Buck的理想稳态CCM电压转换公式相同：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mi>D</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{OUT}=DV_{IN}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>5</mn><mn>12</mn></mfrac><mo>=</mo><mn>41.67</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{5}{12}=41.67\%
+</annotation></semantics></math></span></p>
+<p>开关周期：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mn>400000</mn></mfrac><mo>=</mo><mn>2.5</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac1{400000}=2.5\mu s
+</annotation></semantics></math></span></p>
+<p>理想导通时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>1.042</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{ON}\approx1.042\mu s
+</annotation></semantics></math></span></p>
+<p>理想续流时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>≈</mo><mn>1.458</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{OFF}\approx1.458\mu s
+</annotation></semantics></math></span></p>
+<h2>电感纹波电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{(V_{IN}-V_{OUT})D}{Lf_{SW}}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>7</mn><mo>×</mo><mn>0.4167</mn></mrow><mrow><mn>10</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>400000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{7\times0.4167}
+{10\times10^{-6}\times400000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.729</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.729A}
+</annotation></semantics></math></span></p>
+<p>电感峰值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>3</mn><mo>+</mo><mfrac><mn>0.729</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,peak}=3+\frac{0.729}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>3.365</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L,peak}\approx3.365A}
+</annotation></semantics></math></span></p>
+<p>电感谷值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>≈</mo><mn>2.635</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L,min}\approx2.635A
+</annotation></semantics></math></span></p>
+<p>谷值大于零，因此该理想工作点符合连续导通模式。</p>
+<h2>普通二极管续流损耗</h2>
+<p>假设二极管正向压降为0.4V，并忽略压降随电流和温度的变化。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>≈</mo><msub><mi>V</mi><mi>F</mi></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+P_D\approx V_F I_{OUT}(1-D)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mn>0.4</mn><mo>×</mo><mn>3</mn><mo>×</mo><mn>0.5833</mn></mrow><annotation encoding="application/x-tex">
+P_D=0.4\times3\times0.5833
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>≈</mo><mn>0.700</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_D\approx0.700W}
+</annotation></semantics></math></span></p>
+<h2>同步MOSFET续流损耗</h2>
+<p>考虑三角形电感纹波，电感电流平方的周期平均值为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow><mn>2</mn></msubsup><mo>=</mo><msubsup><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mo>+</mo><mfrac><mrow><mi>Δ</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><mn>12</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,RMS}^2=I_{OUT}^2+
+\frac{\Delta I_L^2}{12}
+</annotation></semantics></math></span></p>
+<p>下管沟道导通损耗近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>Q</mi><mi>L</mi></mrow></msub><mo>≈</mo><msubsup><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+P_{QL}\approx
+I_{L,RMS}^2R_{DS(on)}(1-D)
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>Q</mi><mi>L</mi></mrow></msub><mo>≈</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>9</mn><mo>+</mo><mfrac><msup><mn>0.729</mn><mn>2</mn></msup><mn>12</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><mn>0.04</mn><mo>×</mo><mn>0.5833</mn></mrow><annotation encoding="application/x-tex">
+P_{QL}\approx
+\left(9+\frac{0.729^2}{12}\right)
+\times0.04\times0.5833
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>Q</mi><mi>L</mi></mrow></msub><mo>≈</mo><mn>0.211</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{QL}\approx0.211W}
+</annotation></semantics></math></span></p>
+<p>两种续流方式的理论损耗对比：</p>
+<h3>3A负载下的续流导通损耗</h3>
+<p>同步MOSFET <strong>211 mW</strong></p>
+<p>仅比较续流器件的理论导通损耗，未计入驱动、死区、开关、电感及其他损耗。</p>
+<p>注意，这里的70%是<strong>续流器件导通损耗降幅，而不是整机效率提升70%。</strong></p>
+<h2>死区时间带来的损耗</h2>
+<p>假设每个开关周期有两次30ns死区，体二极管正向压降假设为0.7V。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>d</mi><mi>e</mi><mi>a</mi><mi>d</mi></mrow></msub><mo>≈</mo><mn>2</mn><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub><msub><mi>t</mi><mrow><mi>d</mi><mi>e</mi><mi>a</mi><mi>d</mi></mrow></msub><msub><mi>V</mi><mrow><mi>F</mi><mo>,</mo><mi>b</mi><mi>o</mi><mi>d</mi><mi>y</mi></mrow></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{dead}\approx
+2f_{SW}t_{dead}V_{F,body}I_{OUT}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>d</mi><mi>e</mi><mi>a</mi><mi>d</mi></mrow></msub><mo>≈</mo><mn>2</mn><mo>×</mo><mn>400000</mn><mo>×</mo><mn>30</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>×</mo><mn>0.7</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">
+P_{dead}\approx
+2\times400000\times30\times10^{-9}
+\times0.7\times3
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>d</mi><mi>e</mi><mi>a</mi><mi>d</mi></mrow></msub><mo>≈</mo><mn>50.4</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{dead}\approx50.4mW}
+</annotation></semantics></math></span></p>
+<p>考虑死区占用的时间后，下管实际沟道导通时间略短，其沟道损耗约为202mW。</p>
+<p>因此，该简化模型中同步续流部分的总损耗约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>y</mi><mi>n</mi><mi>c</mi></mrow></msub><mo>≈</mo><mn>202</mn><mo>+</mo><mn>50.4</mn><mo>=</mo><mn>252.4</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{sync}\approx202+50.4=252.4mW
+</annotation></semantics></math></span></p>
+<p>与700mW的二极管续流损耗相比，降低约64%。</p>
+<p>实际电路还存在体二极管反向恢复、MOSFET输出电容充放电及寄生参数损耗，不能只依靠这个公式确定最优死区时间。</p>
+<h2>为什么同步整流不是任何情况下都更高效？</h2>
+<p>在忽略纹波、死区及驱动损耗的简化条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>&lt;</mo><mi>I</mi><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">
+I^2R_{DS(on)}&lt;IV_F
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>&lt;</mo><mfrac><msub><mi>V</mi><mi>F</mi></msub><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I&lt;\frac{V_F}{R_{DS(on)}}
+</annotation></semantics></math></span></p>
+<p>本例的理论导通损耗交点为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mfrac><mn>0.4</mn><mn>0.04</mn></mfrac><mo>=</mo><mn>10</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I=\frac{0.4}{0.04}=10A
+</annotation></semantics></math></span></p>
+<p class="eq">固定占空比41.67%、VF=0.4V、RDS(on)=40mΩ的数学模型。超过3A部分仅用于说明公式关系，不代表TPS54302支持该输出电流。</p>
+<p>实际工程中还需要考虑轻载时的栅极驱动损耗、MOSFET温升导致的导通电阻变化，以及是否允许电感电流反向。</p>
+<p>因此，同步整流控制器通常会针对轻载设计脉冲跳跃、二极管模拟或其他节能模式。</p>
+<h2>实际芯片应用：TPS54302</h2>
+<p>德州仪器同步降压转换器，内部集成上下两个功率MOSFET，适合用于12V转5V等板级电源应用。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>芯片参数</th>
+<th>原厂规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作输入电压</td>
+<td>4.5–28V</td>
+</tr>
+<tr class="even">
+<td>额定连续输出电流</td>
+<td>3A</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>400kHz</td>
+</tr>
+<tr class="even">
+<td>集成MOSFET导通电阻</td>
+<td>85mΩ / 40mΩ</td>
+</tr>
+<tr class="odd">
+<td>软启动时间</td>
+<td>5ms</td>
+</tr>
+<tr class="even">
+<td>控制方式</td>
+<td>峰值电流模式</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>SOT-23-6</td>
+</tr>
+<tr class="even">
+<td>保护功能</td>
+<td>过流、过压、过温</td>
+</tr>
+<tr class="odd">
+<td>轻载控制</td>
+<td>Eco-mode脉冲跳跃</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上规格来自TI官方产品资料。实际输出能力还受输入输出条件、PCB散热和环境温度限制。</p>
+<h3>教学BOM与选型方向</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>同步Buck芯片</td>
+<td>TPS54302</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>功率电感</td>
+<td>10μH，饱和电流初步考虑5A等级</td>
+</tr>
+<tr class="odd">
+<td>Cin</td>
+<td>输入滤波电容</td>
+<td>22μF/25V或更高耐压，校核有效容量</td>
+</tr>
+<tr class="even">
+<td>Cout</td>
+<td>输出滤波电容</td>
+<td>有效容量47μF，耐压10–16V</td>
+</tr>
+<tr class="odd">
+<td>Cboot</td>
+<td>自举电容</td>
+<td>按芯片数据手册确定</td>
+</tr>
+<tr class="even">
+<td>RFB</td>
+<td>反馈电阻</td>
+<td>按芯片参考电压计算</td>
+</tr>
+<tr class="odd">
+<td>RL</td>
+<td>教学等效负载</td>
+<td>约1.67Ω，耗散15W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>此表是教学选型方向，不是已经通过环路稳定性、热设计和EMC验证的量产BOM。</p>
+<p>对于采用24V供电的PLC工业控制板，还需要特别检查电源瞬态。TPS54302的28V工作输入上限不能直接视为24V工业电源的充分浪涌裕量。</p>
+<h2>上下管直通</h2>
+<p>上管导通，下管关断。</p>
+<p>上下管同时导通，输入直接对地短路。</p>
+<p>如果上下管同时导通，电流将绕过输出电感，形成输入到地的低阻抗通路，可能损坏MOSFET及电源。</p>
+<p>不能仅依靠普通互补PWM逻辑而忽略实际栅极驱动延迟和MOSFET关断时间。</p>
+<h2>PCB高频换流回路</h2>
+<p>PCB布局概念图，非实际可生产PCB文件。红色区域表示应重点缩小的高频换流回路。</p>
+<p>同步Buck的PCB设计重点是减小输入高频去耦电容、上管和下管之间的换流回路面积。</p>
+<p>工程审核时重点检查：</p>
+<ul>
+<li>输入高频陶瓷电容尽量靠近VIN和功率GND。</li>
+<li>SW节点铜皮保持紧凑，不随意大面积铺铜。</li>
+<li>自举电容靠近对应引脚，减小驱动回路面积。</li>
+<li>反馈电阻靠近FB引脚，采样走线远离SW和电感。</li>
+<li>电感饱和电流结合峰值电流及芯片最大限流阈值审核。</li>
+<li>输出陶瓷电容考虑直流偏压造成的有效容量下降。</li>
+<li>MOSFET导通电阻按实际结温和驱动电压重新计算。</li>
+<li>示波器测量高端VGS时，应正确测量栅源之间的差分电压。</li>
+</ul>
+<p><strong>本期核心结论：同步Buck利用MOSFET沟道替代二极管承担主要续流任务，从而降低导通损耗，但必须同时解决死区时间、直通风险、轻载控制和PCB寄生参数问题。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/32-1.svg" alt="图 2　同步Buck降压电路"></button><figcaption>图 2　同步Buck降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/32-2.svg" alt="图 3　同步Buck降压电路"></button><figcaption>图 3　同步Buck降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/32-3.svg" alt="图 4　同步Buck降压电路"></button><figcaption>图 4　同步Buck降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/32-4.svg" alt="图 5　同步Buck降压电路"></button><figcaption>图 5　同步Buck降压电路</figcaption></figure>
+</div>

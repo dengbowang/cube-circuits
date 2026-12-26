@@ -1,0 +1,303 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/20-0.svg" alt="图 1　背靠背MOSFET防反灌电路"></button><figcaption>图 1　背靠背MOSFET防反灌电路</figcaption></figure>
+<h2>为什么MOSFET关断后仍然可能有电流？</h2>
+<p>普通功率MOSFET内部存在寄生体二极管。</p>
+<p>对于N沟道MOSFET，体二极管的阳极位于源极，阴极位于漏极。</p>
+<p>对于P沟道MOSFET，体二极管的阳极位于漏极，阴极位于源极。</p>
+<p>MOSFET关断时，受栅极控制的沟道关闭，但内部体二极管依然存在。</p>
+<p>因此，当体二极管受到足够的正向偏置时，即使MOSFET沟道已经关断，仍然可能有电流通过。</p>
+<h2>什么是电源反灌？</h2>
+<p>电源反灌是指电流从原本的电源输出侧反向流入输入侧。</p>
+<p>例如，一个模块同时连接USB电源和外部5V电源。</p>
+<p>当外部电源关闭，但USB仍然供电时，电流可能通过MOSFET体二极管反向流入已经关闭的外部电源。</p>
+<p>这可能导致：</p>
+<ul>
+<li>已关闭的电源轨异常带电。</li>
+<li>单片机无法彻底断电。</li>
+<li>电源管理芯片受到反向电流冲击。</li>
+<li>电池或其他供电设备受到非预期充电。</li>
+<li>多电源系统出现异常工作状态。</li>
+</ul>
+<h2>单颗PMOS高端开关的局限性</h2>
+<p>常规PMOS高端开关的源极连接输入电源VIN，漏极连接输出VOUT。</p>
+<p>体二极管的阳极位于VOUT，阴极位于VIN。</p>
+<p>当VIN正常供电且MOSFET关断时，体二极管通常处于反向偏置状态。</p>
+<p>但当VIN掉电、VOUT由其他电源维持较高电压时，体二极管可能正向导通。</p>
+<p>反向电流路径：</p>
+<p>VOUT → PMOS体二极管 → VIN。</p>
+<p>因此，单颗MOSFET无法仅通过关闭沟道实现两个方向的电流阻断。</p>
+<h2>背靠背MOSFET的工作原理</h2>
+<p>将两颗MOSFET反向串联，使两个体二极管的方向相反，即可构成背靠背MOSFET电路。</p>
+<p>常见结构包括：</p>
+<p>共源极连接：两颗MOSFET的源极相连。</p>
+<p>共漏极连接：两颗MOSFET的漏极相连。</p>
+<p>本例采用两颗P沟道MOSFET共源极连接，并将两个栅极连接在一起。</p>
+<p>对于共源极PMOS结构：</p>
+<p>Q1体二极管阳极连接VIN，阴极连接公共源极。</p>
+<p>Q2体二极管阳极连接VOUT，阴极连接公共源极。</p>
+<p>两个体二极管的阴极相连。</p>
+<p>当两颗MOSFET均关断时，无论电流试图从输入流向输出，还是从输出流向输入，都无法通过两个体二极管形成完整的持续导电路径。</p>
+<p>实际器件仍然存在关断漏电流及寄生电容引起的瞬态电流，因此不能描述为绝对零电流。</p>
+<h2>核心器件AO3401A</h2>
+<p>AO3401A为P沟道增强型MOSFET，采用SOT-23封装。</p>
+<p>原厂主要参数：</p>
+<p>漏源额定电压：−30V。</p>
+<p>栅源绝对最大额定电压：±12V。</p>
+<p class="eq">VGS = −4.5V时，最大导通电阻为60mΩ。</p>
+<p class="eq">VGS = −2.5V时，最大导通电阻为85mΩ。</p>
+<p class="eq">VGS = −10V时，最大导通电阻为50mΩ。</p>
+<p>栅源阈值电压范围：−0.5V至−1.3V。</p>
+<p>阈值电压不能作为充分导通电压使用。</p>
+<h2>完整参考电路</h2>
+<p>设计目标：</p>
+<p>使用3.3V MCU GPIO控制5V电源通断，实现关断状态下的双向电流阻断。</p>
+<p>示例器件：</p>
+<p>Q1、Q2：AO3401A。</p>
+<p>Q3：2N3904，NPN三极管。</p>
+<p>R1：4.7kΩ，NPN基极限流电阻。</p>
+<p>R2：100kΩ，NPN基极下拉电阻。</p>
+<p>R3：100Ω，公共栅极串联电阻。</p>
+<p>R4：10kΩ，公共栅源上拉电阻。</p>
+<p>RL：10Ω、5W，电阻性示例负载。</p>
+<p>电路连接：</p>
+<p>Q1漏极连接VIN。</p>
+<p>Q2漏极连接VOUT。</p>
+<p>Q1与Q2源极相连，形成公共源极节点VS。</p>
+<p>Q1与Q2栅极相连，形成公共栅极节点VG。</p>
+<p>R4连接VS与VG。</p>
+<p>VG通过R3连接Q3集电极。</p>
+<p>Q3发射极连接GND。</p>
+<p>GPIO通过R1连接Q3基极。</p>
+<p>R2连接Q3基极与GND。</p>
+<p>RL连接VOUT与GND。</p>
+<p>MCU与电源系统共地。</p>
+<p>特别注意：R4必须连接公共源极，而不是简单连接VIN。</p>
+<p>当VIN掉电而VOUT仍然带电时，公共源极可能由输出侧体二极管抬高。如果栅极只上拉至VIN，可能造成负栅源电压，使MOSFET意外导通。</p>
+<h2>GPIO低电平或高阻态</h2>
+<p>Q3截止。</p>
+<p>R4将公共栅极拉至公共源极电位。</p>
+<p class="eq">VG ≈ VS。</p>
+<p>两颗MOSFET的VGS均接近0V。</p>
+<p>Q1与Q2沟道均关断。</p>
+<p>此时两个方向的持续功率电流均受到阻断。</p>
+<p>公共源极可能被较高电压一侧通过体二极管充电，因此不能简单认为公共源极一定等于0V。</p>
+<h2>GPIO高电平</h2>
+<p>Q3导通，将公共栅极电压拉低。</p>
+<p>当VIN为5V，且负载正常工作时，公共源极电压接近5V。</p>
+<p>两颗PMOS获得负栅源驱动电压并进入低导通电阻状态。</p>
+<p>正常负载电流路径：</p>
+<p>VIN → Q1漏极 → Q1沟道 → 公共源极 → Q2沟道 → Q2漏极 → VOUT → RL → GND。</p>
+<p>MOSFET充分导通后，其沟道可以允许两个方向的电流流动。</p>
+<p>因此，背靠背MOSFET只能在两颗管子均关断时实现双向阻断。</p>
+<p>如果要求开关导通期间也能自动阻止反向电流，则必须增加反向电压检测与关断控制，或使用具备反向电流保护功能的专用电源管理芯片。</p>
+<h2>栅极驱动电压计算</h2>
+<p>假设：</p>
+<p class="eq">VIN = 5V。</p>
+<p>负载电流约500mA。</p>
+<p>Q1导通电阻取60mΩ。</p>
+<p>Q3饱和压降取0.2V。</p>
+<p>公共源极电压近似为：</p>
+<p class="eq">VS = 5 − 0.5 × 0.06 = 4.97V。</p>
+<p>稳态驱动支路电流：</p>
+<p class="eq">IR = (4.97 − 0.2) / (10000 + 100)。</p>
+<p class="eq">IR ≈ 0.472mA。</p>
+<p>公共栅极电压：</p>
+<p class="eq">VG = 0.2 + 0.472mA × 100Ω。</p>
+<p class="eq">VG ≈ 0.247V。</p>
+<p>栅源电压：</p>
+<p class="eq">VGS = VG − VS。</p>
+<p class="eq">VGS ≈ −4.723V。</p>
+<p>因此，在上述标称条件下，可以采用原厂−4.5V驱动条件对应的60mΩ导通电阻进行初步估算。</p>
+<p>上述计算忽略了驱动支路对主回路工作点的微小影响。</p>
+<h2>两颗MOSFET的导通损耗</h2>
+<p>假设每颗MOSFET导通电阻为60mΩ。</p>
+<p>总导通电阻：</p>
+<p class="eq">Rtotal = RDS1 + RDS2。</p>
+<p class="eq">Rtotal = 120mΩ。</p>
+<p>当负载电流为500mA时：</p>
+<p>总导通压降：</p>
+<p class="eq">Vdrop = I × Rtotal。</p>
+<p class="eq">Vdrop = 0.5 × 0.12 = 0.06V。</p>
+<p>即60mV。</p>
+<p>总导通损耗：</p>
+<p class="eq">P = I² × Rtotal。</p>
+<p class="eq">P = 0.5² × 0.12 = 0.03W。</p>
+<p>即30mW。</p>
+<p>单颗MOSFET的导通损耗约15mW。</p>
+<p>如果采用本例10Ω电阻性负载，忽略驱动支路电流：</p>
+<p class="eq">IL = 5 / (10 + 0.12)。</p>
+<p class="eq">IL ≈ 494mA。</p>
+<p class="eq">VOUT ≈ 4.94V。</p>
+<p>负载电阻功耗约2.44W，因此采用5W功率电阻作为示例负载。</p>
+<h2>为什么大电流系统要特别关注导通电阻？</h2>
+<p>当负载电流增加至2A，仍假设每颗MOSFET导通电阻为60mΩ：</p>
+<p>总导通损耗：</p>
+<p class="eq">P = 2² × 0.12 = 0.48W。</p>
+<p>每颗MOSFET损耗约240mW。</p>
+<p>实际导通电阻还会随结温变化。</p>
+<p>因此，不能只依据数据手册标注的最大漏极电流判断器件能否长期工作。</p>
+<p>必须检查PCB铜箔散热、环境温度、热阻、结温及安全工作区。</p>
+<h2>共源极与共漏极结构的区别</h2>
+<p>共源极结构的两个源极连接在一起，因此可以使用同一个公共源极作为栅极驱动参考。</p>
+<p>共漏极结构的两个漏极连接在一起，而两个源极分别位于输入和输出端。</p>
+<p>共漏极结构的两个MOSFET栅源电压需要分别检查。</p>
+<p>两种结构均可实现关断时的双向阻断，但不能简单互换驱动电路。</p>
+<p>对于N沟道高端背靠背开关，通常还需要高于公共源极电位的栅极驱动，例如电荷泵或其他适当的高端驱动方案。</p>
+<h2>实际应用场景</h2>
+<p>USB与外部电源隔离。</p>
+<p>双电源切换。</p>
+<p>电池充放电保护。</p>
+<p>便携设备电源管理。</p>
+<p>传感器模块供电隔离。</p>
+<p>工业控制板电源路径管理。</p>
+<p>需要注意，不同应用对反向电流阻断、过流保护、反接保护和热插拔的要求不同。</p>
+<p>本例仅为5V低频电源通断参考电路，不是完整的电池保护系统或工业级电源保护方案。</p>
+<h2>PCB设计注意事项</h2>
+<p>两颗MOSFET尽量靠近放置。</p>
+<p>缩短公共源极和栅极驱动回路。</p>
+<p>栅源上拉电阻必须靠近公共源极及公共栅极。</p>
+<p>功率走线按照实际负载电流、铜厚和允许温升设计。</p>
+<p>核对MOSFET封装引脚及体二极管方向。</p>
+<p>必要时为两颗MOSFET分别设置栅极阻尼电阻，以抑制寄生振荡。</p>
+<p>对于大电容负载，应检查上电浪涌及MOSFET安全工作区。</p>
+<p>检查通信接口、ESD保护器件及其他可能绕过电源开关的反灌路径。</p>
+<p>关断测试应分别覆盖VIN带电、VOUT带电、两侧带电及控制器掉电等状态。</p>
+<h2>工程总结</h2>
+<p>单颗MOSFET关断后，体二极管仍然可能导通。</p>
+<p>背靠背MOSFET通过相反方向的体二极管实现关断状态下的双向电流阻断。</p>
+<p>共源极PMOS结构的栅极上拉必须参考公共源极。</p>
+<p>两颗MOSFET导通后，沟道仍然可以双向导电。</p>
+<p>本文器件规格来自原厂资料。电压、电流及功耗均为理论计算，未执行SPICE仿真或硬件实测。</p>
+<h2>原厂参考资料</h2>
+<p>Alpha &amp; Omega Semiconductor：</p>
+<p>AO3401A官方产品资料及数据手册入口： https://www.aosmd.com/products/mosfets/p-channel-mosfets-8v-60v/ao3401a</p>
+<p>Texas Instruments：</p>
+<p>TIDA-00514，电源切换及反向电流阻断参考设计： https://www.ti.com/tool/TIDA-00514</p>
+<p>TPS22929D，具备反向电流检测及保护功能的负载开关： https://www.ti.com/product/TPS22929D</p>
+<p>下面通过三种工作状态，直观理解背靠背PMOS的电流路径。</p>
+<ul>
+<li>正向关断</li>
+<li>反向关断</li>
+<li>正常导通</li>
+</ul>
+<p>简化原理示意，NPN驱动级采用功能方框表示。完整连接以技术文章为准，非SPICE仿真。</p>
+<h2>三种电源开关方案对比</h2>
+<p><strong>方案一：单颗PMOS</strong></p>
+<p>关断时仍可能发生VOUT向VIN反灌。</p>
+<p><strong>方案二：共源极背靠背PMOS</strong></p>
+<p>公共源极作为驱动参考，关断时双向阻断。</p>
+<p><strong>方案三：共漏极背靠背PMOS</strong></p>
+<p>同样可以实现双向关断，但需要分别检查两颗管子的VGS。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>特性</th>
+<th>单颗PMOS</th>
+<th>共源极双PMOS</th>
+<th>共漏极双PMOS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>关断时双向阻断</td>
+<td>否</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr class="even">
+<td>导通电阻</td>
+<td>RDS(on)</td>
+<td>两管之和</td>
+<td>两管之和</td>
+</tr>
+<tr class="odd">
+<td>栅极驱动</td>
+<td>较简单</td>
+<td>公共源极参考</td>
+<td>分别检查VGS</td>
+</tr>
+<tr class="even">
+<td>导通时自动防反灌</td>
+<td>否</td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr class="odd">
+<td>器件成本</td>
+<td>较低</td>
+<td>较高</td>
+<td>较高</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>核心器件与BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>型号或参数</th>
+<th>数量</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1、Q2</td>
+<td>AO3401A</td>
+<td>2</td>
+<td>背靠背功率开关</td>
+</tr>
+<tr class="even">
+<td>Q3</td>
+<td>2N3904</td>
+<td>1</td>
+<td>电平转换</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>4.7kΩ</td>
+<td>1</td>
+<td>基极限流</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>100kΩ</td>
+<td>1</td>
+<td>基极下拉</td>
+</tr>
+<tr class="odd">
+<td>R3</td>
+<td>100Ω</td>
+<td>1</td>
+<td>栅极阻尼</td>
+</tr>
+<tr class="even">
+<td>R4</td>
+<td>10kΩ</td>
+<td>1</td>
+<td>栅源上拉</td>
+</tr>
+<tr class="odd">
+<td>RL</td>
+<td>10Ω / 5W</td>
+<td>1</td>
+<td>示例负载</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>AO3401A的漏源额定电压为−30V，栅源绝对最大额定电压为±12V，在−4.5V栅源驱动条件下，最大导通电阻为60mΩ。以上规格已通过AOS原厂产品资料核对。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
+R_{total}=R_{DS1}+R_{DS2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>d</mi><mi>r</mi><mi>o</mi><mi>p</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{drop}=I R_{total}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{total}=I^2R_{total}
+</annotation></semantics></math></span></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/20-1.svg" alt="图 2　背靠背MOSFET防反灌电路"></button><figcaption>图 2　背靠背MOSFET防反灌电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/20-2.svg" alt="图 3　背靠背MOSFET防反灌电路"></button><figcaption>图 3　背靠背MOSFET防反灌电路</figcaption></figure>
+</div>

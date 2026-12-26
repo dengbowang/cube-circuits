@@ -1,0 +1,320 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/94-0.svg" alt="图 1　OCP电源过流保护电路"></button><figcaption>图 1　OCP电源过流保护电路</figcaption></figure>
+<h2>什么是OCP过流保护？</h2>
+<p>OCP（Overcurrent Protection）是电子设备中用于检测和处理异常电流的保护机制。</p>
+<p>当负载发生过载、短路、电机堵转或其他异常情况时，电流可能超过电源和功率器件的安全工作范围。</p>
+<p>过流可能导致MOSFET过热、PCB走线烧毁、电源芯片损坏以及连接器温升过高。</p>
+<p>常见的过流保护方式包括恒流限制、折返限流、打嗝保护和锁存关断。</p>
+<p>本期重点讲解：</p>
+<p><strong>采样电阻＋电流检测比较器＋功率开关，实现过流检测与关断。</strong></p>
+<h2>核心元器件</h2>
+<p>本期采用德州仪器INA300电流检测比较器作为教学案例。该器件通过检测采样电阻两端的差分电压，并与可编程门限比较，实现过流报警。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>INA300</td>
+<td>检测采样电压并输出报警</td>
+</tr>
+<tr class="even">
+<td>RSENSE</td>
+<td>将负载电流转换为电压</td>
+</tr>
+<tr class="odd">
+<td>RLIMIT</td>
+<td>设置过流检测门限</td>
+</tr>
+<tr class="even">
+<td>RPULL</td>
+<td>ALERT开漏输出上拉</td>
+</tr>
+<tr class="odd">
+<td>功率开关</td>
+<td>控制负载供电</td>
+</tr>
+<tr class="even">
+<td>控制逻辑</td>
+<td>执行关断、锁存及复位</td>
+</tr>
+</tbody>
+</table></div>
+<p>INA300本身不是功率开关，不能直接切断负载电流，必须配合外部功率开关及控制逻辑。</p>
+<h2>经典OCP电路原理图</h2>
+<p>高侧电流采样与过流关断功能原理图。功率开关采用等效符号；省略INA300模式配置、去耦及具体驱动电路，不是完整生产原理图。</p>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>网络</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>12V输入、RSENSE上游端</td>
+</tr>
+<tr class="even">
+<td>IN+</td>
+<td>RSENSE上游端</td>
+</tr>
+<tr class="odd">
+<td>IN−</td>
+<td>RSENSE下游端</td>
+</tr>
+<tr class="even">
+<td>VS</td>
+<td>独立3.3V控制电源</td>
+</tr>
+<tr class="odd">
+<td>LIMIT</td>
+<td>通过RLIMIT连接GND</td>
+</tr>
+<tr class="even">
+<td>ALERT</td>
+<td>通过10kΩ上拉至3.3V，并接控制逻辑</td>
+</tr>
+<tr class="odd">
+<td>功率开关</td>
+<td>串联在RSENSE与负载之间</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>检测电路与负载公共参考地</td>
+</tr>
+</tbody>
+</table></div>
+<p>实际设计应按数据手册配置INA300的HYS、DELAY、LATCH等相关功能引脚。控制电源应在负载关断后仍能维持保护逻辑运行。</p>
+<h2>动态工作原理</h2>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0 to 5</p>
+<p><strong>Step:</strong> 0.1</p>
+<p><strong>Scale labels:</strong> 0 — 0A · 3 — 3A门限 · 5 — 5A</p>
+</blockquote>
+<h3>状态一：正常工作</h3>
+<p>当负载电流为2A时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>×</mo><mn>0.01</mn><mo>=</mo><mn>20</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=2\times0.01=20mV
+</annotation></semantics></math></span></p>
+<p>采样电压低于30mV设定门限，ALERT开漏输出释放，由上拉电阻维持高电平。</p>
+<p>主电流路径为：</p>
+<p>VIN → RSENSE → 功率开关 → LOAD → GND。</p>
+<h3>状态二：发生过流</h3>
+<p>假设负载电流增加至4A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mn>4</mn><mo>×</mo><mn>0.01</mn><mo>=</mo><mn>40</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=4\times0.01=40mV
+</annotation></semantics></math></span></p>
+<p>采样电压超过30mV设定门限。INA300输出低电平报警，外部控制逻辑关闭功率开关。</p>
+<h3>状态三：锁存与恢复</h3>
+<p>功率开关关闭后，采样电流下降。如果系统没有锁存或适当的重试机制，报警解除后可能再次启动，导致故障反复发生。</p>
+<p>因此，实际系统应根据应用要求选择手动复位、锁存关断或受控自动重试。</p>
+<h2>设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>正常负载电流</td>
+<td>2A</td>
+</tr>
+<tr class="odd">
+<td>目标过流门限</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>采样电阻</td>
+<td>10mΩ</td>
+</tr>
+<tr class="odd">
+<td>控制电源</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>目标采样门限</td>
+<td>30mV</td>
+</tr>
+</tbody>
+</table></div>
+<h2>采样电压计算</h2>
+<p>根据欧姆定律：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mi>O</mi><mi>A</mi><mi>D</mi></mrow></msub><msub><mi>R</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=I_{LOAD}R_{SENSE}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><msub><mi>R</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{TRIP}=\frac{V_{TRIP}}{R_{SENSE}}
+</annotation></semantics></math></span></p>
+<p>代入设计参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>30</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>10</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{TRIP}=\frac{30mV}{10m\Omega}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><mo>=</mo><mn>3</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{TRIP}=3A}
+</annotation></semantics></math></span></p>
+<figure class="data-chart" data-chart="{" charttype":"line","xkey":"i","xaxislabel":"负载电流（a）","series":[{"datakey":"v","label":"",><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>负载电流（A）</th><th>理论采样电压</th><th>过流门限</th></tr></thead><tbody><tr><td>0</td><td>0mV</td><td>30mV</td></tr><tr><td>1</td><td>10mV</td><td>30mV</td></tr><tr><td>2</td><td>20mV</td><td>30mV</td></tr><tr><td>3</td><td>30mV</td><td>30mV</td></tr><tr><td>4</td><td>40mV</td><td>30mV</td></tr><tr><td>5</td><td>50mV</td><td>30mV</td></tr></tbody></table></div></details></figure>
+<h2>INA300门限电阻计算</h2>
+<p>根据TI原厂资料，INA300使用内部20μA标称电流源设置检测门限。原厂给出的计算方法还包含500μV修正项。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub><mo>+</mo><mn>500</mn><mi>μ</mi><mi>V</mi></mrow><mrow><mn>20</mn><mi>μ</mi><mi>A</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{LIMIT}=\frac{V_{LIMIT}+500\mu V}{20\mu A}
+</annotation></semantics></math></span></p>
+<p>代入30mV目标门限：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>30</mn><mi>m</mi><mi>V</mi><mo>+</mo><mn>0.5</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>20</mn><mi>μ</mi><mi>A</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{LIMIT}=\frac{30mV+0.5mV}{20\mu A}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1.525</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_{LIMIT}=1.525k\Omega}
+</annotation></semantics></math></span></p>
+<p>如果实际选择1.52kΩ精密电阻：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>20</mn><mi>μ</mi><mi>A</mi><mo>×</mo><mn>1520</mn><mo>−</mo><mn>0.5</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{LIMIT}=20\mu A\times1520-0.5mV
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>29.9</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{LIMIT}=29.9mV
+</annotation></semantics></math></span></p>
+<p>对应理论过流门限：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><mo>≈</mo><mn>2.99</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{TRIP}\approx2.99A}
+</annotation></semantics></math></span></p>
+<p>以上为原厂标称参数条件下的理论计算，不是保证门限。</p>
+<h2>采样电阻功耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{SENSE}=I^2R_{SENSE}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电流</th>
+<th>采样压降</th>
+<th>理论功耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1A</td>
+<td>10mV</td>
+<td>10mW</td>
+</tr>
+<tr class="even">
+<td>2A</td>
+<td>20mV</td>
+<td>40mW</td>
+</tr>
+<tr class="odd">
+<td>3A</td>
+<td>30mV</td>
+<td>90mW</td>
+</tr>
+<tr class="even">
+<td>4A</td>
+<td>40mV</td>
+<td>160mW</td>
+</tr>
+<tr class="odd">
+<td>5A</td>
+<td>50mV</td>
+<td>250mW</td>
+</tr>
+</tbody>
+</table></div>
+<p>教学案例可考虑额定功率1W的2512金属采样电阻，但仍须检查实际器件的温度降额、脉冲承受能力及短路期间的能量。</p>
+<h2>过流保护时序波形</h2>
+<p>定性理论时序示意，横轴不代表实际时间比例。ALERT解除后，外部锁存逻辑仍保持功率开关关闭。</p>
+<p>过流检测存在传播延迟，外部功率开关也需要一定的关断时间。</p>
+<p>因此，3A过流门限不代表故障电流绝对不会超过3A。短路期间的峰值电流还取决于电源内阻、线路阻抗、寄生电感和保护响应速度。</p>
+<h2>四种常见过流保护方式</h2>
+<p>限制输出电流，功率器件可能持续耗散能量。</p>
+<p>故障加重时降低允许电流，减轻器件发热。</p>
+<p>故障后暂停供电，间隔一定时间尝试重启。</p>
+<p>触发后保持关闭，直到满足复位条件。</p>
+<p>以上为不同故障响应方式的概念示意，不是具体芯片的实测波形。</p>
+<h3>重点：开尔文四线采样</h3>
+<p>开尔文采样布局示意。检测线从采样电阻规定的取样位置独立引出，避免功率走线压降混入测量结果。</p>
+<p>假设错误布局额外引入2mΩ走线电阻：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>E</mi><mi>R</mi><mi>R</mi><mi>O</mi><mi>R</mi></mrow></msub><mo>=</mo><mn>10</mn><mi>m</mi><mi>Ω</mi><mo>+</mo><mn>2</mn><mi>m</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{ERROR}=10m\Omega+2m\Omega
+</annotation></semantics></math></span></p>
+<p>在30mV检测门限下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>30</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>12</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>2.5</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{TRIP}=\frac{30mV}{12m\Omega}=2.5A
+</annotation></semantics></math></span></p>
+<p>原本设计为3A的保护电路，可能因为取样位置错误，在理论2.5A时提前触发。</p>
+<p>相对于目标门限的偏差为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mn>2.5</mn><mo>−</mo><mn>3</mn></mrow><mn>3</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi><mo>=</mo><mi>−</mi><mn>16.7</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+\frac{2.5-3}{3}\times100\%=-16.7\%
+</annotation></semantics></math></span></p>
+<p>这说明毫欧级电流检测电路对PCB布局非常敏感。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>采样电阻</td>
+<td>优先选择低温漂、高精度金属采样电阻</td>
+</tr>
+<tr class="even">
+<td>采样走线</td>
+<td>使用Kelvin连接</td>
+</tr>
+<tr class="odd">
+<td>差分走线</td>
+<td>短、对称、远离开关节点</td>
+</tr>
+<tr class="even">
+<td>功率走线</td>
+<td>按电流及温升要求设计铜宽</td>
+</tr>
+<tr class="odd">
+<td>输入滤波</td>
+<td>按原厂建议设计，避免增加过多延迟</td>
+</tr>
+<tr class="even">
+<td>门限电阻</td>
+<td>靠近LIMIT引脚</td>
+</tr>
+<tr class="odd">
+<td>去耦电容</td>
+<td>靠近VS与GND</td>
+</tr>
+<tr class="even">
+<td>MOSFET选型</td>
+<td>核对耐压、导通电阻、SOA</td>
+</tr>
+<tr class="odd">
+<td>感性负载</td>
+<td>配置适当的续流或钳位回路</td>
+</tr>
+<tr class="even">
+<td>故障恢复</td>
+<td>防止异常条件下反复重启</td>
+</tr>
+</tbody>
+</table></div>
+<h3>应用场景</h3>
+<p>适用于工业控制板、电池供电设备、USB电源管理、直流电机堵转检测、DC-DC电源输出保护以及多路负载供电系统。</p>
+<p><strong>工程总结：过流保护的关键不仅是检测电流，还要保证检测准确、关断及时，并且功率器件能够承受故障期间的能量。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/94-1.svg" alt="图 2　OCP电源过流保护电路"></button><figcaption>图 2　OCP电源过流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/94-2.svg" alt="图 3　OCP电源过流保护电路"></button><figcaption>图 3　OCP电源过流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/94-3.svg" alt="图 4　OCP电源过流保护电路"></button><figcaption>图 4　OCP电源过流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/94-4.svg" alt="图 5　OCP电源过流保护电路"></button><figcaption>图 5　OCP电源过流保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/94-5.svg" alt="图 6　OCP电源过流保护电路"></button><figcaption>图 6　OCP电源过流保护电路</figcaption></figure>
+</div>

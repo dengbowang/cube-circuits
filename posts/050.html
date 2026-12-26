@@ -1,0 +1,356 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/50-0.svg" alt="图 1　电源时序控制电路"></button><figcaption>图 1　电源时序控制电路</figcaption></figure>
+<h2>什么是电源时序？</h2>
+<p>在复杂的电子系统中，一颗芯片可能需要多组不同电压的电源。</p>
+<p>例如，某个数字系统可能包含以下电源轨：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电源轨</th>
+<th>示例电压</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VCORE</td>
+<td>1.2V</td>
+<td>数字核心逻辑</td>
+</tr>
+<tr class="even">
+<td>VDD</td>
+<td>1.8V</td>
+<td>内部逻辑或接口</td>
+</tr>
+<tr class="odd">
+<td>VIO</td>
+<td>3.3V</td>
+<td>外部I/O接口</td>
+</tr>
+<tr class="even">
+<td>AVDD</td>
+<td>3.3V</td>
+<td>模拟电路</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这些电源不一定允许同时启动，也不一定允许任意顺序关闭。</p>
+<p>电源时序控制，就是按照芯片数据手册规定的顺序、时间间隔及电压条件，控制各路电源启动和关闭。</p>
+<h3>多路电源时序示意</h3>
+<p>教学示例：1.2V → 1.8V → 3.3V依次启动。具体顺序必须遵循目标芯片的数据手册。</p>
+<p>如果电源时序不符合要求，可能导致芯片初始化失败、内部电路异常、I/O反向供电、异常电流，某些情况下甚至可能造成器件损坏。</p>
+<h2>电源时序控制的四种常见方案</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>控制方案</th>
+<th>工作方式</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RC延时</td>
+<td>电容充电达到EN门限</td>
+<td>成本低，精度有限</td>
+</tr>
+<tr class="even">
+<td>PG级联</td>
+<td>前级电源正常后启动后级</td>
+<td>能检测前级电源状态</td>
+</tr>
+<tr class="odd">
+<td>电压监控芯片</td>
+<td>检测电压并提供延时</td>
+<td>阈值及延时更可控</td>
+</tr>
+<tr class="even">
+<td>专用时序控制器</td>
+<td>集中管理多路电源</td>
+<td>适合复杂FPGA及SoC系统</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本期重点讲解RC延时、PG级联以及电压监控芯片三种实现方式。</p>
+<h3>RC控制Buck使能引脚</h3>
+<p>功能参考电路。假设Buck支持3.3V输入及相应EN电压，外围功率元件省略。</p>
+<h3>电路连接</h3>
+<p>R1连接3.3V控制电源与EN引脚，C1连接EN与GND。</p>
+<p>上电瞬间，假设C1初始电压为零，EN保持低电平。随着C1通过R1充电，EN电压逐渐升高。当达到芯片的启动门限时，Buck开始启动。</p>
+<p>电容充电电流路径为：</p>
+<p>3.3V电源 → R1 → C1 → GND。</p>
+<h3>延时计算公式</h3>
+<p>假设输入电压瞬间建立、EN输入阻抗足够高且忽略漏电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{EN}(t)=V_{IN}(1-e^{-t/RC})
+</annotation></semantics></math></span></p>
+<p>当EN达到启动门限时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>=</mo><mi>−</mi><mi>R</mi><mi>C</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t=-RC\ln\left(1-\frac{V_{TH}}{V_{IN}}\right)}
+</annotation></semantics></math></span></p>
+<p>教学参数如下：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>控制电压</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>100kΩ</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF</td>
+</tr>
+<tr class="even">
+<td>假设EN启动门限</td>
+<td>1.2V</td>
+</tr>
+<tr class="odd">
+<td>RC时间常数</td>
+<td>10ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>代入计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>−</mi><mn>10</mn><mi>m</mi><mi>s</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>1.2</mn><mi>/</mi><mn>3.3</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=-10ms\ln(1-1.2/3.3)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>4.52</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx4.52ms}
+</annotation></semantics></math></span></p>
+<p><strong>注意：RC时间常数10ms，并不代表电源一定延时10ms启动。</strong> 实际启动时间取决于EN门限。</p>
+<h2>方案二：PG与EN级联控制</h2>
+<p>PG是Power Good的缩写，用于指示电源是否达到芯片规定的正常工作条件。</p>
+<p>EN是Enable的缩写，用于控制电源芯片启动或关闭。</p>
+<p>如果前级Buck的PG为开漏输出，可以通过适当的上拉电阻，将PG连接到后级Buck的EN。</p>
+<h3>双路Buck电源时序控制</h3>
+<p>功能框图。Buck 1由系统启动控制使能；两路Buck的完整外围电路省略。PG上拉电源必须独立于尚未启动的Buck 2输出。</p>
+<h3>连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>信号</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Buck 1 VIN</td>
+<td>系统输入电源</td>
+</tr>
+<tr class="even">
+<td>Buck 1 EN</td>
+<td>系统启动信号</td>
+</tr>
+<tr class="odd">
+<td>Buck 1 VOUT</td>
+<td>1.2V核心电源</td>
+</tr>
+<tr class="even">
+<td>Buck 1 PG</td>
+<td>Buck 2 EN</td>
+</tr>
+<tr class="odd">
+<td>RPU</td>
+<td>PG与常供3.3V之间</td>
+</tr>
+<tr class="even">
+<td>Buck 2 VIN</td>
+<td>系统输入电源</td>
+</tr>
+<tr class="odd">
+<td>Buck 2 VOUT</td>
+<td>3.3V接口电源</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>两路电源共地</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这里假设Buck 1的PG为低电平表示电源异常、高阻态表示电源正常的开漏输出，且两颗芯片的逻辑电压兼容。</p>
+<h2>三种工作状态</h2>
+<ul>
+<li>前级启动</li>
+<li>正常供电</li>
+<li>前级故障</li>
+</ul>
+<p>假设PG在相关工作状态下有效。芯片完全失去供电时，PG状态必须单独核查。</p>
+<h2>PG上拉电阻计算</h2>
+<p>假设上拉电源为3.3V，RPU为10kΩ，PG低电平电压近似为零。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>≈</mo><mfrac><mn>3.3</mn><mn>10000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PG}\approx\frac{3.3}{10000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>≈</mo><mn>0.33</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{PG}\approx0.33mA}
+</annotation></semantics></math></span></p>
+<p>当PG内部下拉管导通时，电流路径为：</p>
+<p>3.3V常供电源 → RPU → PG内部下拉管 → GND。</p>
+<p>上拉电阻功耗约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><msup><mn>3.3</mn><mn>2</mn></msup><mn>10000</mn></mfrac><mo>=</mo><mn>1.089</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=\frac{3.3^2}{10000}=1.089mW
+</annotation></semantics></math></span></p>
+<p>选型时必须确认PG允许的灌电流、低电平输出电压、EN高低门限、输入漏电流和引脚耐压。</p>
+<h2>方案三：使用TPS3808电压监控芯片</h2>
+<p>TI TPS3808是一款带可编程延时功能的电压监控器，可以在检测到前级电源达到指定电压后，延时释放RESET输出。</p>
+<p>将其低有效开漏RESET输出经过上拉后连接到后级电源EN，就可以实现电压检测与延时启动相结合的时序控制。</p>
+<p>根据TI原厂资料，TPS3808支持固定及可调电压检测门限、开漏复位输出以及可配置的复位释放延时。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输出类型</td>
+<td>低有效、开漏RESET</td>
+</tr>
+<tr class="even">
+<td>静态电流</td>
+<td>2.4μA典型值</td>
+</tr>
+<tr class="odd">
+<td>可编程延时范围</td>
+<td>1.25ms～10s</td>
+</tr>
+<tr class="even">
+<td>CT悬空</td>
+<td>20ms标称延时</td>
+</tr>
+<tr class="odd">
+<td>CT通过规定电阻连接VDD</td>
+<td>300ms标称延时</td>
+</tr>
+<tr class="even">
+<td>手动复位</td>
+<td>MR，低有效</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>SOT-23-6、WSON-6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>2V电源监控与后级使能</h2>
+<p>功能参考图：独立3.3V为监控芯片供电，SENSE监测1.2V，MR保持高电平，CT悬空，RESET通过10kΩ上拉控制后级EN。</p>
+<p>TPS3808G12的标称检测门限为1.12V，适用于标称1.2V电源的监控场景。具体是否满足目标芯片的电源有效范围，仍需结合门限误差及目标器件要求判断。</p>
+<h3>工作过程</h3>
+<p>当前级1.2V尚未达到检测条件时，RESET保持低电平，后级EN被拉低。</p>
+<p>当前级电压达到释放条件，并持续满足规定时间后，RESET内部下拉管截止，后级EN被上拉，后级电源开始启动。</p>
+<p>如果前级电压再次低于欠压检测门限，RESET重新被拉低。</p>
+<p><strong>电压监控方案与单纯RC延时的本质区别，是先确认电压条件，再进行延时。</strong></p>
+<h3>TPS3808控制双路电源启动</h3>
+<p>定性理论时序图。实际释放门限还受到迟滞及器件误差影响，时间轴不按比例绘制。</p>
+<h3>启动时间计算实例</h3>
+<p>假设系统具有以下教学条件：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>项目</th>
+<th>时间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>前级达到监控释放条件</td>
+<td>2ms</td>
+</tr>
+<tr class="even">
+<td>TPS3808标称释放延时</td>
+<td>20ms</td>
+</tr>
+<tr class="odd">
+<td>后级使能至输出建立</td>
+<td>5ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>则后级输出建立时间近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>+</mo><mn>20</mn><mo>+</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">
+t_{total}=2+20+5
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>27</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{total}=27ms}
+</annotation></semantics></math></span></p>
+<p>其中20ms来自TPS3808的CT悬空标称延时配置，2ms与5ms为教学假设，不是芯片原厂实测数据。</p>
+<p>正式设计需要使用各阶段最大延时进行最坏情况计算。</p>
+<h3>接口信号可能造成反向供电</h3>
+<p>简化的传统I/O上钳位二极管模型。并非所有芯片都采用这种结构，具备掉电保护的I/O可能具有不同特性。</p>
+<p>如果芯片A已经上电，而芯片B尚未上电，A输出的高电平可能通过B的I/O保护结构向B的电源轨注入电流。</p>
+<p>这种现象称为反向供电或寄生供电。</p>
+<p>工程中可以通过合理安排上电顺序、保持接口高阻态、使用具备Ioff掉电保护的缓冲器或隔离器件，以及按照数据手册限制注入电流等方式降低风险。</p>
+<h2>PCB设计及工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确设计建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PG开漏输出没有上拉</td>
+<td>增加适当的上拉电阻</td>
+</tr>
+<tr class="even">
+<td>PG上拉至尚未启动的后级电源</td>
+<td>使用独立且有效的上拉电源</td>
+</tr>
+<tr class="odd">
+<td>PG耐压低于上拉电压</td>
+<td>核查绝对最大额定值</td>
+</tr>
+<tr class="even">
+<td>只使用RC，不检测前级电压</td>
+<td>严格时序使用PG或监控器</td>
+</tr>
+<tr class="odd">
+<td>电源监控走线靠近SW节点</td>
+<td>远离高dv/dt开关节点</td>
+</tr>
+<tr class="even">
+<td>忽略EN门限及漏电流</td>
+<td>进行最坏条件计算</td>
+</tr>
+<tr class="odd">
+<td>监控芯片供电过早消失</td>
+<td>使用合适的常供电源</td>
+</tr>
+<tr class="even">
+<td>只设计上电顺序</td>
+<td>同时验证掉电及异常恢复顺序</td>
+</tr>
+<tr class="odd">
+<td>将PG正常等同于输出完全稳定</td>
+<td>核查PG门限、延时和纹波要求</td>
+</tr>
+<tr class="even">
+<td>多路电源同时启动导致冲击</td>
+<td>核算输入浪涌和供电能力</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>PCB布局时，监控芯片的去耦电容应靠近VDD和GND引脚，SENSE走线应尽量从被监控负载的供电节点采样，避免大电流铜箔压降影响检测结果。</p>
+<p>PG、EN及CT等控制节点应远离电感和SW铜箔。对于高阻抗延时节点，还应关注PCB表面污染、漏电流及寄生电容。</p>
+<p><strong>特别注意：PG级联启动不等于完整的上下电时序管理。</strong> 如果系统要求严格逆序关机，还需要独立的关机控制、输出主动放电或专用时序控制器。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/50-1.svg" alt="图 2　电源时序控制电路"></button><figcaption>图 2　电源时序控制电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/50-2.svg" alt="图 3　电源时序控制电路"></button><figcaption>图 3　电源时序控制电路</figcaption></figure>
+</div>

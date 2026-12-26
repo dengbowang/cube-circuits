@@ -1,0 +1,340 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/96-0.svg" alt="图 1　OTP过温保护电路"></button><figcaption>图 1　OTP过温保护电路</figcaption></figure>
+<h2>什么是OTP过温保护？</h2>
+<p>OTP（Over-Temperature Protection）是一种通过检测器件或系统温度，在温度超过安全门限时执行关断、降功率或报警的保护机制。</p>
+<p>电子设备在长期运行过程中，MOSFET、电感、变压器、电源芯片及功率电阻都会产生热量。当散热条件恶化、环境温度升高或负载异常时，器件温度可能超过允许范围。</p>
+<p>常见的温度检测方式包括NTC热敏电阻、模拟温度传感器、数字温度传感器以及芯片内部集成的热关断模块。</p>
+<p>本期重点讲解：</p>
+<p><strong>NTC热敏电阻＋电压比较器＋正反馈迟滞＋电源使能控制。</strong></p>
+<p>该方案不依赖MCU执行软件程序，可以独立完成硬件温度检测与关断。</p>
+<h2>核心元器件</h2>
+<p>温度升高，阻值下降。</p>
+<p>检测电压并输出控制信号。</p>
+<p>本期选用TI的TLV3012B作为比较器教学案例。该器件具有内部基准电压和推挽输出，适用于低功耗模拟检测及保护电路。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>TLV3012B参数</th>
+<th>原厂规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作电压</td>
+<td>1.65～5.5V</td>
+</tr>
+<tr class="even">
+<td>内部标称基准电压</td>
+<td>1.242V</td>
+</tr>
+<tr class="odd">
+<td>输出类型</td>
+<td>推挽输出</td>
+</tr>
+<tr class="even">
+<td>典型静态电流</td>
+<td>2.4μA</td>
+</tr>
+<tr class="odd">
+<td>典型传播延迟</td>
+<td>2μs</td>
+</tr>
+<tr class="even">
+<td>25℃最大输入失调电压</td>
+<td>0.6mV</td>
+</tr>
+<tr class="odd">
+<td>工作温度范围</td>
+<td>−40～125℃</td>
+</tr>
+</tbody>
+</table></div>
+<p>上述参数具有相应测试条件，实际设计应核对完整数据手册。</p>
+<h2>经典OTP过温保护原理图</h2>
+<p>功能原理图：NTC下拉分压，比较器同相输入检测温度，反相输入接内部基准，RF构成正反馈迟滞。实际电路需补充电源去耦及具体EN接口设计。</p>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或网络</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>3.3V与VSENSE之间</td>
+</tr>
+<tr class="even">
+<td>NTC</td>
+<td>VSENSE与GND之间</td>
+</tr>
+<tr class="odd">
+<td>IN+</td>
+<td>连接VSENSE</td>
+</tr>
+<tr class="even">
+<td>IN−</td>
+<td>连接内部REF输出</td>
+</tr>
+<tr class="odd">
+<td>RF</td>
+<td>比较器OUT与VSENSE之间</td>
+</tr>
+<tr class="even">
+<td>OUT</td>
+<td>连接后级高有效EN控制端</td>
+</tr>
+<tr class="odd">
+<td>VCC</td>
+<td>独立3.3V控制电源</td>
+</tr>
+<tr class="even">
+<td>C1</td>
+<td>100nF，连接VCC与GND</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>控制电路公共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意：比较器只负责检测与逻辑控制，不能直接承担大功率负载电流。后级电源必须具有兼容的EN接口，或者增加相应的功率开关驱动电路。</p>
+<h2>NTC热敏电阻工作原理</h2>
+<p>NTC是负温度系数热敏电阻，其阻值随温度升高而降低。</p>
+<p>采用常见的Beta近似模型：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><msub><mi>R</mi><mn>25</mn></msub><msup><mi>e</mi><mrow><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><mo>−</mo><mfrac><mn>1</mn><mn>298.15</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">
+R_T=R_{25}e^{B(\frac1T-\frac1{298.15})}
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<div aria-label="可横向滚动的表格" class="eq" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>T</mi></msub><annotation encoding="application/x-tex">R_T</annotation></semantics></math></td>
+<td>当前温度下的阻值</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>25</mn></msub><annotation encoding="application/x-tex">R_{25}</annotation></semantics></math></td>
+<td>25℃标称阻值</td>
+</tr>
+<tr class="odd">
+<td>B</td>
+<td>热敏电阻材料常数，单位K</td>
+</tr>
+<tr class="even">
+<td>T</td>
+<td>绝对温度，单位K</td>
+</tr>
+</tbody>
+</table></div>
+<p class="eq">本期教学参数为10kΩ、B=3950K。该参数组合为教学选值，并未指定具体NTC订货型号。</p>
+<figure class="data-chart" data-chart="{" charttype":"line","xkey":"t","xaxislabel":"温度（℃）","series":[{"datakey":"r","label":"ntc理><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>温度（℃）</th><th>NTC理论阻值</th></tr></thead><tbody><tr><td>0</td><td>33.62kΩ</td></tr><tr><td>10</td><td>20.17kΩ</td></tr><tr><td>25</td><td>10kΩ</td></tr><tr><td>40</td><td>5.3kΩ</td></tr><tr><td>50</td><td>3.59kΩ</td></tr><tr><td>60</td><td>2.49kΩ</td></tr><tr><td>70</td><td>1.76kΩ</td></tr><tr><td>75</td><td>1.49kΩ</td></tr><tr><td>85</td><td>1.087kΩ</td></tr><tr><td>100</td><td>0.697kΩ</td></tr><tr><td>125</td><td>0.359kΩ</td></tr></tbody></table></div></details></figure>
+<p>Beta近似模型计算曲线，并非实际器件测试结果。正式选型应使用厂家提供的R-T阻温表或更精确的模型。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 25 to 110</p>
+<p><strong>Step:</strong> 1</p>
+<p><strong>Scale labels:</strong> 25 — 25℃ · 75 — 75℃ · 85 — 85℃ · 110 — 110℃</p>
+</blockquote>
+<p>带状态记忆的理想迟滞模型。先升温至90℃，再缓慢降温，观察电路不会在85℃附近立即重新开启。</p>
+<h3>状态一：正常工作</h3>
+<p>当温度为25℃时，NTC阻值约为10kΩ。</p>
+<p>采样电压高于1.242V，比较器输出高电平，后级EN使能，电源正常工作。</p>
+<p>主检测电流路径为：</p>
+<p>3.3V → R1 → NTC → GND。</p>
+<p>同时，比较器高电平输出通过RF向采样节点提供正反馈电流。</p>
+<h3>状态二：过温关断</h3>
+<p>温度升高后，NTC阻值逐渐下降，采样电压随之降低。</p>
+<p>当采样电压低于基准电压时，比较器输出低电平，后级EN失效，功率电源关闭。</p>
+<h3>状态三：降温恢复</h3>
+<p>由于RF引入正反馈，比较器输出低电平后，采样节点电压进一步下降。</p>
+<p>因此，必须等温度降低到更低的恢复门限，比较器才会重新输出高电平。</p>
+<p>这种不同的关断和恢复门限称为<strong>迟滞（Hysteresis）</strong>。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>控制电源</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>比较器基准</td>
+<td>1.242V</td>
+</tr>
+<tr class="odd">
+<td>NTC标称阻值</td>
+<td>10kΩ</td>
+</tr>
+<tr class="even">
+<td>Beta值</td>
+<td>3950K</td>
+</tr>
+<tr class="odd">
+<td>目标关断温度</td>
+<td>85℃</td>
+</tr>
+<tr class="even">
+<td>目标恢复温度</td>
+<td>75℃</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>2.21kΩ</td>
+</tr>
+<tr class="even">
+<td>RF</td>
+<td>20kΩ</td>
+</tr>
+</tbody>
+</table></div>
+<h2>85℃时的NTC阻值</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>85</mn><mo>+</mo><mn>273.15</mn><mo>=</mo><mn>358.15</mn><mi>K</mi></mrow><annotation encoding="application/x-tex">
+T=85+273.15=358.15K
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>85</mn></msub><mo>=</mo><mn>10000</mn><msup><mi>e</mi><mrow><mn>3950</mn><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>1</mn><mn>358.15</mn></mfrac><mo>−</mo><mfrac><mn>1</mn><mn>298.15</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">
+R_{85}=10000e^{3950(\frac1{358.15}-\frac1{298.15})}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mn>85</mn></msub><mo>≈</mo><mn>1087</mn><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_{85}\approx1087\Omega}
+</annotation></semantics></math></span></p>
+<h2>不考虑迟滞时的分压电阻</h2>
+<p>假设没有RF反馈电阻：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow></msub><mfrac><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=V_{CC}\frac{R_{NTC}}{R_1+R_{NTC}}
+</annotation></semantics></math></span></p>
+<p>在85℃触发保护：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>85</mn></msub><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>3.3</mn><mn>1.242</mn></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_1=R_{85}\left(\frac{3.3}{1.242}-1\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>≈</mo><mn>1.80</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_1\approx1.80k\Omega}
+</annotation></semantics></math></span></p>
+<p>但是，如果没有迟滞，温度在门限附近波动时，电源可能频繁开启和关闭。</p>
+<h2>加入正反馈迟滞</h2>
+<p>加入RF后，采样节点电压应按照节点电流方程计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>S</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow></msub><mi>/</mi><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>V</mi><mi>O</mi></msub><mi>/</mi><msub><mi>R</mi><mi>F</mi></msub></mrow><mrow><mn>1</mn><mi>/</mi><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mi>/</mi><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mo>+</mo><mn>1</mn><mi>/</mi><msub><mi>R</mi><mi>F</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_S=
+\frac{V_{CC}/R_1+V_O/R_F}
+{1/R_1+1/R_{NTC}+1/R_F}
+</annotation></semantics></math></span></p>
+<p>比较器翻转时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>S</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_S=V_{REF}
+</annotation></semantics></math></span></p>
+<p>由此得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi><mo>,</mo><mi>T</mi><mi>R</mi><mi>I</mi><mi>P</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub><mrow><mfrac><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mrow><msub><mi>R</mi><mn>1</mn></msub></mfrac><mo>+</mo><mfrac><mrow><msub><mi>V</mi><mi>O</mi></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mrow><msub><mi>R</mi><mi>F</mi></msub></mfrac></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{NTC,TRIP}=
+\frac{V_{REF}}
+{\frac{V_{CC}-V_{REF}}{R_1}+
+\frac{V_O-V_{REF}}{R_F}}
+</annotation></semantics></math></span></p>
+<p class="eq">采用R1=2.21kΩ、RF=20kΩ，并假设比较器输出理想高电平3.3V、低电平0V。</p>
+<h3>约85.4℃</h3>
+<p>对应NTC约1.20kΩ？</p>
+<p>应以节点方程计算结果为准：约1.20kΩ对应约81.8℃，见下方复核。</p>
+<h3>约75℃</h3>
+<p>实际理论门限见下方复核计算。</p>
+<h2>为什么必须增加迟滞？</h2>
+<p>温度在门限附近波动，导致输出频繁翻转。</p>
+<p>温度必须下降至恢复门限，电源才会重新开启。以上为定性理论波形。</p>
+<p>迟滞能够减少门限附近的反复开关，但不能保证持续故障条件下永远不会出现周期性热循环。对于安全要求较高的设备，还应考虑锁存关断、人工复位或限制重启次数。</p>
+<h2>PCB设计与工程避坑</h2>
+<p>PCB温度检测布局示意。热敏电阻应尽量接近目标热源，但必须满足电气隔离及器件安装要求。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NTC位置</td>
+<td>靠近实际需要保护的热源</td>
+</tr>
+<tr class="even">
+<td>NTC选型</td>
+<td>核对R25、Beta、阻值容差及工作温度</td>
+</tr>
+<tr class="odd">
+<td>热耦合</td>
+<td>考虑铜皮、封装、导热材料及气流</td>
+</tr>
+<tr class="even">
+<td>采样走线</td>
+<td>远离SW节点和高dv/dt走线</td>
+</tr>
+<tr class="odd">
+<td>去耦电容</td>
+<td>靠近比较器电源引脚</td>
+</tr>
+<tr class="even">
+<td>迟滞电阻</td>
+<td>靠近比较器输入端</td>
+</tr>
+<tr class="odd">
+<td>控制电源</td>
+<td>后级关断后仍应保持检测功能</td>
+</tr>
+<tr class="even">
+<td>EN接口</td>
+<td>核对逻辑电平及上电默认状态</td>
+</tr>
+<tr class="odd">
+<td>故障检测</td>
+<td>考虑NTC开路、短路异常</td>
+</tr>
+<tr class="even">
+<td>安全冗余</td>
+<td>必要时增加独立热熔断器</td>
+</tr>
+</tbody>
+</table></div>
+<h3>特别注意：NTC检测温度不等于MOSFET结温</h3>
+<p>功率器件的结温通常高于附近PCB表面温度。</p>
+<p>简化的稳态热模型为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><msub><mi>P</mi><mi>D</mi></msub><msub><mi>θ</mi><mrow><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+T_J=T_A+P_D\theta_{JA}
+</annotation></semantics></math></span></p>
+<p>假设环境温度40℃、器件功耗2W、有效热阻35℃/W：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>40</mn><mo>+</mo><mn>2</mn><mo>×</mo><mn>35</mn><mo>=</mo><mn>110</mn><mi>℃</mi></mrow><annotation encoding="application/x-tex">
+T_J=40+2\times35=110℃
+</annotation></semantics></math></span></p>
+<p>这是特定假设条件下的理论结温估算，不代表实际MOSFET温度。</p>
+<p>因此，不能仅因为NTC检测温度为85℃，就认定MOSFET结温也是85℃。</p>
+<h3>NTC自热问题</h3>
+<p class="eq">采用初始R1=2.21kΩ、RF=20kΩ，在25℃且输出为高电平时，NTC理论功耗约为0.76mW。</p>
+<p>实际自热温升取决于热敏电阻的耗散系数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>T</mi><mo>=</mo><mfrac><msub><mi>P</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mi>δ</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta T=\frac{P_{NTC}}{\delta}
+</annotation></semantics></math></span></p>
+<p>必须核对具体器件的耗散系数，避免检测电流造成温度测量偏差。</p>
+<h3>传感器故障风险</h3>
+<p>本期采用NTC下拉分压结构：</p>
+<ul>
+<li>NTC短路：采样节点接近0V，通常触发关断。</li>
+<li>NTC开路：采样节点被拉高，可能错误地维持正常供电。</li>
+<li>比较器掉电：输出状态需要结合EN接口的默认电平设计。</li>
+</ul>
+<p>因此，本电路不是完整的失效安全保护方案。高可靠性产品需要增加传感器断线检测、独立热保护及故障安全逻辑。</p>
+<h2>应用场景</h2>
+<p>适用于DC-DC电源模块、LED驱动器、功率MOSFET驱动板、电机控制器、充电设备、工业控制板及散热风扇控制系统。</p>
+<p>对于锂电池充电保护，应优先采用满足电池充电温度规范的专用管理芯片，而不是仅依赖本期教学电路。</p>
+<p><strong>工程总结：过温保护不仅要测得准、关得及时，还要考虑迟滞、热传递延迟和传感器故障。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/96-1.svg" alt="图 2　OTP过温保护电路"></button><figcaption>图 2　OTP过温保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/96-2.svg" alt="图 3　OTP过温保护电路"></button><figcaption>图 3　OTP过温保护电路</figcaption></figure>
+</div>

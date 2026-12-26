@@ -1,0 +1,531 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/25-0.svg" alt="图 1　MOSFET电荷泵驱动电路"></button><figcaption>图 1　MOSFET电荷泵驱动电路</figcaption></figure>
+<h2>什么是电荷泵？</h2>
+<p>电荷泵（Charge Pump）是一种利用电容、开关器件以及周期性时钟信号进行电荷转移，实现电压转换的电路。</p>
+<p>与传统电感式Boost升压电路不同，电荷泵的基本能量转移过程不需要电感。</p>
+<p>常见组成包括：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>飞跨电容 C1</td>
+<td>周期性储存和转移电荷</td>
+</tr>
+<tr class="even">
+<td>储能电容 C2</td>
+<td>稳定输出电压</td>
+</tr>
+<tr class="odd">
+<td>二极管 D1</td>
+<td>控制飞跨电容充电方向</td>
+</tr>
+<tr class="even">
+<td>二极管 D2</td>
+<td>控制电荷向输出端转移</td>
+</tr>
+<tr class="odd">
+<td>时钟驱动器</td>
+<td>提供周期性高低电平</td>
+</tr>
+<tr class="even">
+<td>振荡器</td>
+<td>持续产生开关时钟</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际集成电荷泵也可以使用MOSFET开关代替二极管，以降低损耗。</p>
+<p>电荷泵可以用于倍压、反相、低功率电源转换以及高端MOSFET栅极驱动。</p>
+<h2>为什么高端MOSFET需要电荷泵？</h2>
+<p>对于N沟道增强型MOSFET：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>G</mi></msub><mo>−</mo><msub><mi>V</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">
+V_{GS}=V_G-V_S
+</annotation></semantics></math></span></p>
+<p>假设高端MOSFET连接12V电源，设计所需栅源驱动电压为10V。</p>
+<p>当MOSFET充分导通时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>S</mi></msub><mo>≈</mo><mn>12</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_S\approx12V
+</annotation></semantics></math></span></p>
+<p>那么栅极对地电压需要达到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>G</mi></msub><mo>≈</mo><mn>12</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>22</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_G\approx12+10=22V
+</annotation></semantics></math></span></p>
+<p>高端NMOS电荷泵驱动功能示意。省略驱动器参考地、使能及保护连接，不是完整生产原理图。</p>
+<p>普通自举电路需要开关节点周期性回到低电位，才能补充自举电容的电荷。</p>
+<p>而具有独立振荡器的电荷泵，可以在高端MOSFET持续导通时继续进行电荷转移，从而维持栅极驱动电压。</p>
+<p>前提是电荷泵的输出电压和供电能力满足持续负载需求。</p>
+<h2>经典二极管电容倍压电路</h2>
+<p>D1、D2均为阳极在左、阴极在右。C1连接VX与CLK，C2连接VOUT与GND。</p>
+<h3>电路连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>引脚一</th>
+<th>引脚二</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D1</td>
+<td>阳极接12V</td>
+<td>阴极接VX</td>
+</tr>
+<tr class="even">
+<td>D2</td>
+<td>阳极接VX</td>
+<td>阴极接VOUT</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>VX</td>
+<td>CLK</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>VOUT</td>
+<td>GND</td>
+</tr>
+<tr class="odd">
+<td>时钟驱动器</td>
+<td>输出接CLK</td>
+<td>参考地接GND</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本例采用0～12V的推挽时钟驱动器，频率100kHz。</p>
+<p>注意：普通3.3V单片机GPIO不能直接提供0～12V时钟，需要额外的电平转换及驱动电路。</p>
+<h2>电荷泵如何实现升压？</h2>
+<ul>
+<li>① CLK低电平</li>
+<li>② CLK高电平</li>
+</ul>
+<h3>阶段一：飞跨电容充电</h3>
+<p>CLK输出低电平，即0V。</p>
+<p>假设D1正向压降为0.6V，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>C</mi><mn>1</mn></mrow></msub><mo>≈</mo><mn>12</mn><mo>−</mo><mn>0.6</mn><mo>=</mo><mn>11.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{C1}\approx12-0.6=11.4V
+</annotation></semantics></math></span></p>
+<p>充电路径：</p>
+<p>12V电源 → D1 → C1 → 时钟驱动器低端开关 → GND。</p>
+<h3>阶段二：电容电压叠加</h3>
+<p>CLK由0V切换至12V。</p>
+<p>由于电容两端电压不能瞬间改变，因此C1上端VX随CLK同步抬升。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>X</mi></msub><mo>≈</mo><mn>12</mn><mo>+</mo><mn>11.4</mn><mo>=</mo><mn>23.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_X\approx12+11.4=23.4V
+</annotation></semantics></math></span></p>
+<p>此时D1反偏。</p>
+<p>当VX高于VOUT与D2正向压降之和时，D2导通。</p>
+<p>电荷转移路径：</p>
+<p>时钟驱动器高端供电 → CLK → C1 → D2 → C2 → GND。</p>
+<p>输出电压的轻载近似值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>23.4</mn><mo>−</mo><mn>0.6</mn><mo>=</mo><mn>22.8</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx23.4-0.6=22.8V
+</annotation></semantics></math></span></p>
+<h3>阶段三：重复充放电</h3>
+<p>CLK再次变为低电平，C1重新补充电荷。</p>
+<p>C2在两个充电脉冲之间维持输出，并向负载供电。</p>
+<p>只要时钟持续工作，电荷泵就能不断向输出端转移电荷。</p>
+<p><strong>电荷泵并不是凭空产生能量，输出能量来自输入电源和时钟驱动器。</strong></p>
+<h2>电荷泵理论工作波形</h2>
+<p>轻载稳态理论示意。输出纹波经过视觉放大，未考虑二极管非线性、开关过渡和寄生参数，非实测波形。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>信号</th>
+<th>波形特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CLK</td>
+<td>0～12V方波</td>
+</tr>
+<tr class="even">
+<td>VX</td>
+<td>约11.4～23.4V周期变化</td>
+</tr>
+<tr class="odd">
+<td>VOUT</td>
+<td>接近22.8V的直流电压叠加纹波</td>
+</tr>
+<tr class="even">
+<td>C1两端电压</td>
+<td>充电后接近11.4V，随电荷转移而变化</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>需要特别注意：VX是对地电压，C1实际承受的是VX与CLK之间的电压，而不是23.4V。</p>
+<h2>输出电压如何计算？</h2>
+<p>对于上述二极管电容倍压拓扑，忽略负载及其他损耗时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>C</mi><mi>L</mi><mi>K</mi><mo>,</mo><mi>p</mi><mi>p</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>F</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>F</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx V_{IN}+V_{CLK,pp}-V_{F1}-V_{F2}
+</annotation></semantics></math></span></p>
+<p>当时钟幅值等于输入电压时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>2</mn><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx2V_{IN}-2V_F
+</annotation></semantics></math></span></p>
+<p>例如：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学假设</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>时钟幅值</td>
+<td>12V</td>
+</tr>
+<tr class="odd">
+<td>D1正向压降</td>
+<td>0.6V</td>
+</tr>
+<tr class="even">
+<td>D2正向压降</td>
+<td>0.6V</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>100kHz</td>
+</tr>
+<tr class="even">
+<td>飞跨电容</td>
+<td>100nF</td>
+</tr>
+<tr class="odd">
+<td>输出电容</td>
+<td>1μF</td>
+</tr>
+<tr class="even">
+<td>等效输出负载</td>
+<td>0.5mA</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>轻载输出：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>24</mn><mo>−</mo><mn>1.2</mn><mo>=</mo><mn>22.8</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx24-1.2=22.8V
+</annotation></semantics></math></span></p>
+<p>这里的0.6V为简化计算假设。实际二极管正向压降与电流、温度及器件型号有关。</p>
+<h2>飞跨电容如何选型？</h2>
+<p>电容每次转移的电荷量可以表示为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>C</mi><mi>Δ</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+Q=C\Delta V
+</annotation></semantics></math></span></p>
+<p>平均输出电流近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mi>f</mi><msub><mi>C</mi><mn>1</mn></msub><mi>Δ</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+I_{OUT}\approx fC_1\Delta V
+</annotation></semantics></math></span></p>
+<p>因此，飞跨电容引起的等效输出压降可初步估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mn>1</mn></mrow></msub><mo>≈</mo><mfrac><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mi>f</mi><msub><mi>C</mi><mn>1</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{C1}\approx\frac{I_{OUT}}{fC_1}
+</annotation></semantics></math></span></p>
+<p>代入示例参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mn>1</mn></mrow></msub><mo>=</mo><mfrac><mrow><mn>0.5</mn><mi>m</mi><mi>A</mi></mrow><mrow><mn>100</mn><mi>k</mi><mi>H</mi><mi>z</mi><mo>×</mo><mn>100</mn><mi>n</mi><mi>F</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{C1}
+=\frac{0.5mA}{100kHz\times100nF}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mn>1</mn></mrow></msub><mo>≈</mo><mn>0.05</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{C1}\approx0.05V}
+</annotation></semantics></math></span></p>
+<p>考虑这一项压降后：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>22.8</mn><mo>−</mo><mn>0.05</mn><mo>=</mo><mn>22.75</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx22.8-0.05=22.75V
+</annotation></semantics></math></span></p>
+<p>这是充分充电条件下的简化模型，实际输出还受到二极管动态电阻、驱动器输出阻抗、ESR及漏电流影响。</p>
+<h2>输出储能电容如何计算？</h2>
+<p>在每个时钟周期补充一次电荷的近似条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>r</mi><mi>i</mi><mi>p</mi><mi>p</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>≈</mo><mfrac><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mi>f</mi><msub><mi>C</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{ripple}\approx
+\frac{I_{OUT}}{fC_2}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>r</mi><mi>i</mi><mi>p</mi><mi>p</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>0.5</mn><mi>m</mi><mi>A</mi></mrow><mrow><mn>100</mn><mi>k</mi><mi>H</mi><mi>z</mi><mo>×</mo><mn>1</mn><mi>μ</mi><mi>F</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{ripple}
+=\frac{0.5mA}{100kHz\times1\mu F}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>r</mi><mi>i</mi><mi>p</mi><mi>p</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>≈</mo><mn>5</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{ripple}\approx5mV}
+</annotation></semantics></math></span></p>
+<p>这个结果只代表电容放电产生的简化理论纹波，不包含ESR、开关尖峰及PCB寄生参数。</p>
+<h2>为什么电荷泵不适合直接驱动大功率负载？</h2>
+<p>电荷泵的输出电流受到飞跨电容、开关频率、驱动能力及损耗限制。</p>
+<p>以100nF飞跨电容、100kHz时钟为例：</p>
+<p>随着负载电流增加，输出电压下降。</p>
+<p>图中仅包含飞跨电容的简化等效压降，不代表真实电荷泵的带载特性或最大输出电流。</p>
+<p>MOSFET栅极在稳定导通后，理想情况下不需要持续的大电流，但实际电路仍需要补偿漏电流、栅源下拉电阻及驱动器自身消耗，因此电荷泵非常适合部分高端开关驱动场景。</p>
+<h2>电荷泵与自举电路有什么区别？</h2>
+<p>依赖功率开关节点提供充电窗口。</p>
+<p>利用独立时钟周期性转移电荷。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>普通自举电路</th>
+<th>独立电荷泵</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>充电依赖</td>
+<td>SW节点下降</td>
+<td>独立振荡时钟</td>
+</tr>
+<tr class="even">
+<td>外围器件</td>
+<td>较少</td>
+<td>相对较多</td>
+</tr>
+<tr class="odd">
+<td>高端长期导通</td>
+<td>通常受限制</td>
+<td>满足供电条件时支持</td>
+</tr>
+<tr class="even">
+<td>高频栅极驱动</td>
+<td>常见且适合</td>
+<td>取决于驱动器能力</td>
+</tr>
+<tr class="odd">
+<td>启动延迟</td>
+<td>需要预充电</td>
+<td>需要建立泵电压</td>
+</tr>
+<tr class="even">
+<td>典型应用</td>
+<td>Buck、半桥、逆变器</td>
+<td>高端负载开关、电子保险丝</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>两种技术并不互斥。部分集成驱动器会结合自举与辅助电荷泵，以满足不同工况。</p>
+<h2>MOSFET栅极驱动电流如何估算？</h2>
+<p>假设：</p>
+<ul>
+<li>MOSFET总栅极电荷Qg为30nC。</li>
+<li>开关频率为20kHz。</li>
+<li>驱动电压约为10V。</li>
+</ul>
+<p>平均栅极充电电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>G</mi></msub><mo>≈</mo><msub><mi>Q</mi><mi>g</mi></msub><mi>f</mi></mrow><annotation encoding="application/x-tex">
+I_G\approx Q_gf
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>G</mi></msub><mo>=</mo><mn>30</mn><mi>n</mi><mi>C</mi><mo>×</mo><mn>20</mn><mi>k</mi><mi>H</mi><mi>z</mi><mo>=</mo><mn>0.6</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_G=30nC\times20kHz=0.6mA
+</annotation></semantics></math></span></p>
+<p>栅极驱动功耗近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>≈</mo><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mi>f</mi></mrow><annotation encoding="application/x-tex">
+P_G\approx Q_gV_{GS}f
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>=</mo><mn>30</mn><mi>n</mi><mi>C</mi><mo>×</mo><mn>10</mn><mi>V</mi><mo>×</mo><mn>20</mn><mi>k</mi><mi>H</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">
+P_G=30nC\times10V\times20kHz
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>≈</mo><mn>6</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_G\approx6mW
+</annotation></semantics></math></span></p>
+<p>如果栅源之间还有10kΩ下拉电阻，导通期间还会消耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>R</mi><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>10</mn><mi>V</mi></mrow><mrow><mn>10</mn><mi>k</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>1</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{RGS}=\frac{10V}{10k\Omega}=1mA
+</annotation></semantics></math></span></p>
+<p>这意味着实际电荷泵需要同时考虑动态栅极充电和静态负载。</p>
+<p><strong>平均输出电流不等于峰值栅极驱动电流。</strong> 高速开关仍需要合适的驱动输出级和储能电容。</p>
+<h2>实际芯片应用：TI LM74502</h2>
+<p><strong>TI LM74502 / LM74502H</strong></p>
+<p>集成电荷泵的高端NMOS开关控制器，支持外部N沟道MOSFET，并具有欠压、过压等保护功能。</p>
+<p>根据TI原厂资料，该系列器件支持3.2～65V输入范围，内部电荷泵能够为外部高端NMOS提供驱动电压。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>原厂参数</th>
+<th>LM74502</th>
+<th>LM74502H</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压范围</td>
+<td>3.2～65V</td>
+<td>3.2～65V</td>
+</tr>
+<tr class="even">
+<td>集成电荷泵</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>栅极峰值拉电流典型值</td>
+<td>60μA</td>
+<td>11mA</td>
+</tr>
+<tr class="even">
+<td>使能控制</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>可调欠压与过压保护</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>参数来源：TI产品资料及数据手册。</p>
+<p>需要注意，LM74502主要面向高端负载开关和电源保护，不应直接将其视为通用高速PWM半桥驱动器。</p>
+<h2>LM74502电荷泵启动时间计算</h2>
+<p>TI数据手册第8.3.2节给出了电荷泵储能电容的充电时间估算方法。</p>
+<p>该器件的外部电荷泵储能电容连接在VCAP与VS引脚之间。典型充电电流为300μA，驱动器使能对应的电荷泵欠压释放阈值典型值为6.5V。</p>
+<p>原厂计算公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>D</mi><mi>R</mi><mi>V</mi><mi>_</mi><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>75</mn><mi>μ</mi><mi>s</mi><mo>+</mo><mfrac><mrow><msub><mi>C</mi><mrow><mi>V</mi><mi>C</mi><mi>A</mi><mi>P</mi></mrow></msub><msub><mi>V</mi><mrow><mi>U</mi><mi>V</mi><mi>L</mi><mi>O</mi></mrow></msub></mrow><mrow><mn>300</mn><mi>μ</mi><mi>A</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t_{DRV\_EN}=75\mu s+
+\frac{C_{VCAP}V_{UVLO}}{300\mu A}
+</annotation></semantics></math></span></p>
+<p>假设有效电容为100nF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>D</mi><mi>R</mi><mi>V</mi><mi>_</mi><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>75</mn><mi>μ</mi><mi>s</mi><mo>+</mo><mfrac><mrow><mn>100</mn><mi>n</mi><mi>F</mi><mo>×</mo><mn>6.5</mn><mi>V</mi></mrow><mrow><mn>300</mn><mi>μ</mi><mi>A</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t_{DRV\_EN}=75\mu s+
+\frac{100nF\times6.5V}{300\mu A}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>D</mi><mi>R</mi><mi>V</mi><mi>_</mi><mi>E</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>2.24</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{DRV\_EN}\approx2.24ms}
+</annotation></semantics></math></span></p>
+<p>仅为驱动器初始使能延迟估算，不等于外部MOSFET完全导通时间。</p>
+<p>100nF为计算演示假设，实际器件的电容选型应按照数据手册推荐值及最坏工况要求确定。</p>
+<h2>参考BOM</h2>
+<p>以下为分立式12V教学倍压电路的初步器件参数，不是LM74502的外围BOM。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D1</td>
+<td>快速二极管</td>
+<td>40V以上等级初筛</td>
+</tr>
+<tr class="even">
+<td>D2</td>
+<td>快速二极管</td>
+<td>40V以上等级初筛</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>飞跨电容</td>
+<td>100nF / 50V / X7R</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>输出储能电容</td>
+<td>1μF / 50V / X7R</td>
+</tr>
+<tr class="odd">
+<td>U1</td>
+<td>推挽时钟驱动器</td>
+<td>0～12V输出</td>
+</tr>
+<tr class="even">
+<td>C3</td>
+<td>驱动器去耦</td>
+<td>100nF / 25V</td>
+</tr>
+<tr class="odd">
+<td>C4</td>
+<td>输入储能</td>
+<td>10μF / 25V</td>
+</tr>
+<tr class="even">
+<td>U2</td>
+<td>高端栅极控制级</td>
+<td>带栅源电压限制及关断能力</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际高端MOSFET驱动必须具备可靠的栅极放电路径、使能控制及栅源过压保护，不能简单将倍压输出永久直连MOSFET栅极。</p>
+<h2>PCB布局注意事项</h2>
+<p>器件相对布局概念图，非完整PCB走线或可制造工程。</p>
+<p>PCB设计重点：</p>
+<ul>
+<li>飞跨电容尽量靠近时钟驱动器及开关器件，缩小高频充放电回路。</li>
+<li>输出储能电容靠近电荷泵输出端，降低寄生阻抗。</li>
+<li>输入去耦电容靠近驱动器供电引脚。</li>
+<li>CLK及VX属于快速变化节点，应远离ADC采样、晶振和高阻抗模拟信号。</li>
+<li>根据实际电容端电压、温度及直流偏压选择有效容量。</li>
+<li>高端MOSFET的VGS测量应使用合适的差分探头，不能随意将接地示波器地夹连接到浮动源极。</li>
+<li>检查启动、关断、空载及最大输入电压下的栅源过压风险。</li>
+</ul>
+<h2>工程避坑总结</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>认为电荷泵可以无限提供电流</td>
+<td>检查输出阻抗和充电能力</td>
+</tr>
+<tr class="even">
+<td>直接用3.3V GPIO产生12V时钟</td>
+<td>使用合适的电平转换及驱动器</td>
+</tr>
+<tr class="odd">
+<td>将飞跨电容误接到GND</td>
+<td>C1应连接VX与CLK</td>
+</tr>
+<tr class="even">
+<td>二极管方向画反</td>
+<td>D1、D2按照电荷转移方向连接</td>
+</tr>
+<tr class="odd">
+<td>将输出电压当作VGS</td>
+<td>始终以MOSFET源极为参考</td>
+</tr>
+<tr class="even">
+<td>忽略电容直流偏压降容</td>
+<td>使用最坏工况有效容量</td>
+</tr>
+<tr class="odd">
+<td>倍压输出直接连接栅极</td>
+<td>增加受控驱动及保护</td>
+</tr>
+<tr class="even">
+<td>认为所有电荷泵都支持高速PWM</td>
+<td>核对峰值驱动电流和动态响应</td>
+</tr>
+<tr class="odd">
+<td>忽略启动延迟</td>
+<td>等待驱动电压建立后再开通</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>典型应用场景</h2>
+<p>电荷泵常用于汽车高端电源开关、工业PLC高端输出、电源反接保护、电子保险丝、低功率倍压电源以及部分电机驱动器。</p>
+<p><strong>本期核心结论：电荷泵利用独立时钟不断转移电荷，从而建立并维持高于输入电源的电压。它可以解决普通自举电路在长期高端导通时无法持续补充电荷的问题。</strong></p>
+<p>本文分立电路参数属于教学设计假设；芯片参数来自原厂资料；所有计算及波形均为理论分析，未执行SPICE仿真或硬件实测。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/25-1.svg" alt="图 2　MOSFET电荷泵驱动电路"></button><figcaption>图 2　MOSFET电荷泵驱动电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/25-2.svg" alt="图 3　MOSFET电荷泵驱动电路"></button><figcaption>图 3　MOSFET电荷泵驱动电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/25-3.svg" alt="图 4　MOSFET电荷泵驱动电路"></button><figcaption>图 4　MOSFET电荷泵驱动电路</figcaption></figure>
+</div>

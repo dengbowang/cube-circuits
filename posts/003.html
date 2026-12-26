@@ -1,0 +1,138 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/3.svg" alt="MOSFET栅极下拉电阻 · 补绘示意图"></button><figcaption>MOSFET栅极下拉电阻 · 补绘示意图</figcaption></figure>
+<h2>为什么 MOSFET 栅极不能随意悬空？</h2>
+<p>在实际硬件开发中，经常使用单片机 GPIO 驱动 N 沟道增强型 MOSFET，实现负载通断控制。</p>
+<p>然而，单片机在上电、复位或程序初始化期间，部分 GPIO 可能处于高阻状态。</p>
+<p>如果 MOSFET 栅极没有可靠的电压偏置，栅极电压可能受到残余电荷、漏电流、电磁干扰以及漏极电压变化产生的电容耦合影响。</p>
+<p>这可能导致 MOSFET 意外导通，使负载发生非预期动作。</p>
+<p>因此，工程师经常在 MOSFET 栅极与源极之间增加一个下拉电阻，为栅极提供确定的默认电压和放电路径。</p>
+<h2>MOSFET 的基本特性</h2>
+<p>MOSFET 有三个主要端子：</p>
+<ul>
+<li>G：Gate，栅极。</li>
+<li>D：Drain，漏极。</li>
+<li>S：Source，源极。</li>
+</ul>
+<p>N 沟道增强型 MOSFET 的导通状态主要取决于栅源电压 VGS。</p>
+<p class="eq">VGS = VG − VS。</p>
+<p>MOSFET 的栅极具有较高的直流输入阻抗，同时存在栅源电容 Cgs 和栅漏电容 Cgd。</p>
+<p>改变 MOSFET 的导通状态，需要对栅极相关电容进行充放电。</p>
+<p>因此，MOSFET 的栅极虽然稳态电流很小，但开关过程中仍然需要驱动电流。</p>
+<h2>经典 NMOS 低端开关电路</h2>
+<p>本例采用以下器件及参数：</p>
+<ul>
+<li>控制电源：3.3V MCU。</li>
+<li>负载电源：5V。</li>
+<li>Q1：AO3400A，N 沟道增强型 MOSFET。</li>
+<li>Rg：100Ω，栅极串联电阻。</li>
+<li>Rpd：10kΩ，栅极下拉电阻。</li>
+<li>RL：50Ω 阻性演示负载。</li>
+</ul>
+<p>电路连接关系：</p>
+<ol type="1">
+<li>GPIO 通过 Rg 连接 MOSFET 栅极 G。</li>
+<li>栅极 G 通过 Rpd 连接源极 S。</li>
+<li>源极 S 连接 GND。</li>
+<li>漏极 D 连接负载 RL 的下端。</li>
+<li>负载 RL 的上端连接 5V。</li>
+<li>MCU 与负载电源共地。</li>
+</ol>
+<p>注意：Rpd 应连接在 Rg 之后的栅极节点与源极之间。</p>
+<h3>状态一：MCU 上电或复位，GPIO 处于高阻态</h3>
+<p>GPIO 不主动驱动栅极。</p>
+<p>下拉电阻为栅极提供到源极的放电路径，使 VGS 在正常稳态条件下接近 0V。</p>
+<p>MOSFET 保持关断，负载不工作。</p>
+<p>如果栅极先前存在电荷，下拉电阻需要一定时间将其释放，不能认为关断是瞬时完成的。</p>
+<h3>状态二：GPIO 输出低电平</h3>
+<p>GPIO 主动输出约 0V。</p>
+<p>MOSFET 栅源电压接近 0V，MOSFET 关断。</p>
+<p>如果栅极原来处于高电平，电荷可以通过驱动器和下拉电阻释放。</p>
+<h3>状态三：GPIO 输出高电平</h3>
+<p>GPIO 输出约 3.3V，通过 Rg 对栅极充电。</p>
+<p>稳态下，由于 Rg 与 Rpd 存在分压，栅源电压近似为：</p>
+<p class="eq">VGS = 3.3 × 10000 / (10000 + 100)</p>
+<p class="eq">VGS ≈ 3.267V。</p>
+<p>在驱动条件充分、器件正常工作时，MOSFET 导通。</p>
+<p>负载电流路径：</p>
+<p>5V → 负载 RL → MOSFET 漏极 D → 源极 S → GND。</p>
+<p>控制回路同时存在一个由 GPIO 经 Rg、Rpd 流向 GND 的稳态电流。</p>
+<p>应区分负载电流、栅极瞬态充放电电流和下拉电阻稳态电流。</p>
+<h2>下拉电阻的参数计算</h2>
+<p>以理想 3.3V GPIO 输出为例：</p>
+<p class="eq">Rg = 100Ω。</p>
+<p class="eq">Rpd = 10kΩ。</p>
+<p>稳态电流：</p>
+<p class="eq">I = 3.3 / (100 + 10000)</p>
+<p class="eq">I ≈ 0.327mA。</p>
+<p>下拉电阻功耗：</p>
+<p class="eq">P = I² × Rpd。</p>
+<p class="eq">P ≈ 1.07mW。</p>
+<p>普通小功率贴片电阻在额定条件下即可满足本例的功耗要求。</p>
+<p>假设等效栅极电容为 1nF，驱动端变为理想高阻态，仅通过 10kΩ 电阻放电，则简化 RC 时间常数为：</p>
+<p class="eq">τ = Rpd × C = 10μs。</p>
+<p>经过约 5 个时间常数，即 50μs，电压在理想 RC 模型下衰减至初值的约 0.67%。</p>
+<p>以上是教学用理论计算，不是 AO3400A 的实测关断时间。</p>
+<p>真实 MOSFET 的电容随工作电压发生变化，开关过程还受到米勒效应、栅极电荷、驱动能力和负载条件影响。</p>
+<h2>下拉电阻为什么不能无限增大？</h2>
+<p>常见低速控制电路可以从 10kΩ 或其他合适的阻值开始评估。</p>
+<p>下拉电阻较小时：</p>
+<ul>
+<li>栅极放电能力较强。</li>
+<li>对部分耦合干扰的抑制能力较好。</li>
+<li>高电平时的持续电流较大。</li>
+<li>与串联栅极电阻形成的分压可能更明显。</li>
+</ul>
+<p>下拉电阻较大时：</p>
+<ul>
+<li>高电平时功耗较低。</li>
+<li>高阻状态下栅极放电速度较慢。</li>
+<li>对漏电流和耦合干扰更加敏感。</li>
+</ul>
+<p>实际选型需要结合最大漏电流、允许的栅极电压、驱动能力、上电时序和负载安全要求。</p>
+<p>10kΩ 不是所有 MOSFET 电路的固定标准。</p>
+<h2>MOSFET 选型实例：AO3400A</h2>
+<p>厂家公开资料给出的主要参数：</p>
+<ul>
+<li>漏源耐压 VDS：30V。</li>
+<li>最大栅源电压：±12V。</li>
+<li>栅源阈值电压：0.65～1.45V。</li>
+<li>VGS = 2.5V 时，最大导通电阻为 48mΩ。</li>
+<li>VGS = 4.5V 时，最大导通电阻为 32mΩ。</li>
+<li>VGS = 10V 时，最大导通电阻为 26.5mΩ。</li>
+</ul>
+<p>必须注意：</p>
+<p>VGS(th) 是规定测试条件下沟道开始形成的重要参数，不代表 MOSFET 已经充分导通。</p>
+<p>对于 3.3V MCU 驱动场景，应检查实际栅源电压下的 RDS(on) 规格、温度、电流和散热条件。</p>
+<p>本例负载为 50Ω，忽略较小的 MOSFET 导通电阻时，理论负载电流约为 100mA。</p>
+<p>负载功耗约为 0.5W，实际实验应选择具有足够功率余量的负载电阻，例如 1W 电阻，并考虑温升。</p>
+<h2>栅极串联电阻与下拉电阻的区别</h2>
+<p>Rg 是串联在驱动端和栅极之间的电阻，主要影响瞬态驱动电流、开关速度及振铃。</p>
+<p>Rpd 是连接在栅极和源极之间的电阻，主要用于建立默认关断状态和提供放电路径。</p>
+<p>两者功能不同，不能简单相互替代。</p>
+<h2>PCB 设计注意事项</h2>
+<p>第一，下拉电阻尽量靠近 MOSFET 栅极和源极，减少高阻节点的走线长度。</p>
+<p>第二，栅极串联电阻通常靠近 MOSFET 栅极布置，并根据驱动回路实际情况优化。</p>
+<p>第三，避免栅极走线与高 dv/dt 开关节点长距离平行。</p>
+<p>第四，注意源极公共阻抗和地线压降，避免实际 VGS 偏离预期。</p>
+<p>第五，检查 MCU 上电、复位、掉电期间的 GPIO 默认配置。</p>
+<p>第六，控制继电器、电机、电磁阀等感性负载时，还需要独立设计续流和过压保护。</p>
+<p>第七，在高速、大功率或强干扰应用中，必要时使用专用栅极驱动器、主动下拉或米勒钳位等措施。</p>
+<p>普通下拉电阻不能保证消除所有瞬态误导通问题。</p>
+<h2>典型应用场景</h2>
+<ul>
+<li>LED 照明开关。</li>
+<li>直流电机控制。</li>
+<li>继电器驱动。</li>
+<li>电磁阀控制。</li>
+<li>低端电源开关。</li>
+<li>多种 GPIO 控制的负载通断电路。</li>
+</ul>
+<h2>核心结论</h2>
+<p>MOSFET 栅极下拉电阻的核心作用，是在驱动器没有主动控制栅极时建立默认关断条件，并为栅极电荷提供释放路径。</p>
+<p>它是简单但重要的硬件可靠性设计。</p>
+<h2>参考资料</h2>
+<p>Alpha &amp; Omega Semiconductor：AO3400A 数据手册。</p>
+<p>https://www.aosmd.com/sites/default/files/res/datasheets/AO3400A.pdf</p>
+<p>上述 RC 模型、电阻参数和负载计算为教学示例，不代表厂家推荐的固定应用参数或实际测试结果。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mn>0</mn></msub><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mrow><mi>p</mi><mi>d</mi></mrow></msub><mi>C</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">
+V_{GS}(t)=V_0e^{-t/(R_{pd}C)}
+</annotation></semantics></math></span></p>

@@ -1,0 +1,472 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/44-0.svg" alt="图 1　Buck欠压锁定电路"></button><figcaption>图 1　Buck欠压锁定电路</figcaption></figure>
+<h2>什么是欠压锁定UVLO？</h2>
+<p>UVLO，全称 Under Voltage Lockout，即欠压锁定。</p>
+<p>它是电源管理芯片中常见的一种保护功能。当输入电压低于规定阈值时，芯片停止正常开关工作；当输入电压恢复到允许启动的范围后，芯片才重新启动。</p>
+<p>为什么需要这项功能？</p>
+<p>对于输出功率基本恒定的Buck电源，其平均输入电流可以近似表示为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><mrow><mi>η</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN}\approx\frac{V_{OUT}I_{OUT}}{\eta V_{IN}}
+</annotation></semantics></math></span></p>
+<p class="eq">其中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math> 为转换效率。</p>
+<p>当输出功率保持不变时，输入电压越低，所需要的输入电流通常越大。</p>
+<p>假设输出为5V、2A，转换效率固定为90%。</p>
+<p>理论计算，假设电源仍能维持5V/2A稳压输出且效率恒定。低输入电压时，实际Buck可能已经失去稳压能力。</p>
+<p>输入电压过低可能造成供电能力不足、MOSFET驱动条件恶化、输入电源进一步跌落、输出失去稳压，以及下游MCU反复复位。</p>
+<p>因此，合理的欠压锁定阈值不仅是芯片保护功能，也是整个系统电源管理的重要组成部分。</p>
+<h2>UVLO为什么需要两个阈值？</h2>
+<p>如果启动和关断使用完全相同的电压阈值，当输入电压在阈值附近波动时，电源可能频繁启动和关断。</p>
+<p>例如，设定18V为唯一阈值：</p>
+<ul>
+<li>输入达到18.1V，电源启动。</li>
+<li>启动负载导致输入跌至17.9V，电源关断。</li>
+<li>负载消失后，输入恢复至18.1V。</li>
+<li>电源再次启动，形成循环。</li>
+</ul>
+<p>解决方法是设置电压迟滞（Hysteresis），使启动阈值高于关断阈值。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>18</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{START}=18V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mn>16</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{STOP}=16V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mn>2</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{HYS}=V_{START}-V_{STOP}=2V}
+</annotation></semantics></math></span></p>
+<h3>无迟滞与有迟滞的区别</h3>
+<p>功能波形示意，非实测。迟滞能够抑制阈值附近的启停抖动，但不能保证消除所有供电不稳定问题。</p>
+<h2>真实芯片案例：TPS54360</h2>
+<p>本期继续采用TI的TPS54360作为实际芯片案例，与上一期软启动电路形成连续的电源设计知识体系。</p>
+<p>TPS54360是一款集成高侧MOSFET的非同步Buck芯片，支持通过EN引脚设置外部欠压锁定阈值。</p>
+<div aria-label="可横向滚动的表格" class="eq" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格或典型值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作输入电压范围</td>
+<td>4.5–60V</td>
+</tr>
+<tr class="even">
+<td>最大连续输出电流</td>
+<td>3.5A</td>
+</tr>
+<tr class="odd">
+<td>内部VIN启动阈值（典型）</td>
+<td>4.3V</td>
+</tr>
+<tr class="even">
+<td>内部VIN关断阈值（典型）</td>
+<td>4.0V</td>
+</tr>
+<tr class="odd">
+<td>EN比较阈值（典型）</td>
+<td>1.2V</td>
+</tr>
+<tr class="even">
+<td>EN内部上拉电流 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mn>1</mn></msub><annotation encoding="application/x-tex">I_1</annotation></semantics></math></td>
+<td>1.2μA</td>
+</tr>
+<tr class="odd">
+<td>附加迟滞电流 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">I_{HYS}</annotation></semantics></math></td>
+<td>3.4μA</td>
+</tr>
+<tr class="even">
+<td>EN绝对最大电压</td>
+<td>8.4V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>参数依据TPS54360数据手册Rev.G第7.3.7节。绝对最大额定值不等于推荐工作条件。</p>
+<h3>TPS54360可调UVLO功能原理图</h3>
+<p>功能等效图。Ihys仅在使能状态下加入EN节点，图中省略其内部控制开关及完整Buck功率级。</p>
+<h3>正确电气连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或节点</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>VIN与EN之间</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>EN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>EN</td>
+<td>R1和R2的公共节点</td>
+</tr>
+<tr class="even">
+<td>VIN</td>
+<td>接24V输入电源</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>接芯片参考地</td>
+</tr>
+<tr class="even">
+<td>内部I₁</td>
+<td>向EN节点提供上拉电流</td>
+</tr>
+<tr class="odd">
+<td>内部Ihys</td>
+<td>使能后向EN节点增加迟滞电流</td>
+</tr>
+<tr class="even">
+<td>内部比较器</td>
+<td>比较EN电压与内部阈值</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>注意，EN是使能控制节点，不是功率输出端，也不是FB反馈引脚。</p>
+<p>上述电阻仅用于设定欠压锁定阈值，不能代替输出电压反馈电阻。</p>
+<h2>UVLO三个工作状态</h2>
+<ul>
+<li>低压关断</li>
+<li>升压启动</li>
+<li>降压保持</li>
+</ul>
+<p class="eq">采用R1=590kΩ、R2=40.2kΩ及典型芯片参数进行理论分析。</p>
+<h3>阶段一：输入电压不足</h3>
+<p>当输入电压较低时，R1与R2形成的EN节点电压低于比较器阈值。</p>
+<p>此时芯片停止正常开关，输出电容可能继续向负载放电。输出电压不会因为芯片关断而必然瞬间降为零。</p>
+<h3>阶段二：输入电压达到启动阈值</h3>
+<p>EN节点达到比较器阈值，芯片满足使能条件后开始软启动。</p>
+<p>与此同时，内部迟滞电流源向EN节点注入额外电流，使EN电压进一步提高。</p>
+<h3>阶段三：输入电压下降</h3>
+<p>芯片已经启动时，额外迟滞电流仍然存在。</p>
+<p>因此，输入电压必须下降到更低的值，才能使EN重新低于比较阈值。</p>
+<p>这就是18V启动、16V关断的实现原理。</p>
+<h3>TPS54360非同步Buck功率级</h3>
+<p>简化功率级示意，D1阳极接GND、阴极接PH。BOOT、FB、COMP及其他外围电路未展示，不是完整投板原理图。</p>
+<p>正常工作时，高侧MOSFET导通，电流从VIN经过内部MOSFET、电感流向输出负载及电容。高侧MOSFET关断后，电感电流经续流二极管形成回路。</p>
+<p>UVLO触发时，高侧开关停止正常驱动，已有电感电流仍可经续流路径衰减，随后输出电容继续向负载供电直至电压下降。</p>
+<h2>UVLO电阻如何计算？</h2>
+<p>这是本期最重要的工程计算内容。</p>
+<h2>为什么不能只使用普通分压公式？</h2>
+<p>普通电阻分压公式为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{EN}=V_{IN}\frac{R_2}{R_1+R_2}
+</annotation></semantics></math></span></p>
+<p>但TPS54360的EN内部具有微安级电流源。当外部电阻达到数百千欧时，这些内部电流对阈值的影响不可忽略。</p>
+<p>根据EN节点的基尔霍夫电流定律：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub></mrow><msub><mi>R</mi><mn>1</mn></msub></mfrac><mo>+</mo><msub><mi>I</mi><mi>S</mi></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{V_{IN}-V_{EN}}{R_1}+I_S
+=\frac{V_{EN}}{R_2}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>/</mi><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mi>S</mi></msub></mrow><mrow><mn>1</mn><mi>/</mi><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mi>/</mi><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+V_{EN}=
+\frac{V_{IN}/R_1+I_S}
+{1/R_1+1/R_2}
+}
+</annotation></semantics></math></span></p>
+<p>其中，启动前：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>S</mi></msub><mo>=</mo><msub><mi>I</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">
+I_S=I_1
+</annotation></semantics></math></span></p>
+<p>启动后：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>S</mi></msub><mo>=</mo><msub><mi>I</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_S=I_1+I_{HYS}
+</annotation></semantics></math></span></p>
+<p>因此，启动与关断阈值分别为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><msub><mi>I</mi><mn>1</mn></msub><msub><mi>R</mi><mn>1</mn></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+V_{START}=V_{TH}
+\left(1+\frac{R_1}{R_2}\right)-I_1R_1
+}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>I</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>R</mi><mn>1</mn></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+V_{STOP}=V_{TH}
+\left(1+\frac{R_1}{R_2}\right)
+-(I_1+I_{HYS})R_1
+}
+</annotation></semantics></math></span></p>
+<p>两式相减：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><msub><mi>R</mi><mn>1</mn></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{
+V_{HYS}=I_{HYS}R_1
+}
+</annotation></semantics></math></span></p>
+<p>由此得到TI数据手册公式4和公式5对应的电阻计算方法。</p>
+<h2>24V工业控制板设计实例</h2>
+<p>假设设计一块24V输入、5V输出的工业控制板，要求：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计目标</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>额定输入</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>启动阈值</td>
+<td>18V</td>
+</tr>
+<tr class="even">
+<td>关断阈值</td>
+<td>16V</td>
+</tr>
+<tr class="odd">
+<td>电压迟滞</td>
+<td>2V</td>
+</tr>
+<tr class="even">
+<td>EN阈值</td>
+<td>1.2V</td>
+</tr>
+<tr class="odd">
+<td>内部上拉电流</td>
+<td>1.2μA</td>
+</tr>
+<tr class="even">
+<td>附加迟滞电流</td>
+<td>3.4μA</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>第一步：计算上臂电阻R1</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub></mrow><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+R_1=\frac{V_{START}-V_{STOP}}{I_{HYS}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mn>18</mn><mo>−</mo><mn>16</mn></mrow><mrow><mn>3.4</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_1=\frac{18-16}{3.4\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>588.24</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_1=588.24k\Omega}
+</annotation></semantics></math></span></p>
+<h3>第二步：计算下臂电阻R2</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mrow><mfrac><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub></mrow><msub><mi>R</mi><mn>1</mn></msub></mfrac><mo>+</mo><msub><mi>I</mi><mn>1</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_2=
+\frac{V_{TH}}
+{\frac{V_{START}-V_{TH}}{R_1}+I_1}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mfrac><mn>1.2</mn><mrow><mfrac><mrow><mn>18</mn><mo>−</mo><mn>1.2</mn></mrow><mn>588235</mn></mfrac><mo>+</mo><mn>1.2</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_2=
+\frac{1.2}
+{\frac{18-1.2}{588235}+1.2\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mn>40.32</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_2=40.32k\Omega}
+</annotation></semantics></math></span></p>
+<h3>第三步：选择标准电阻</h3>
+<p>采用E96系列1%精度电阻。</p>
+<p>建议0603或0805，核查工作电压</p>
+<h3>第四步：反算实际理论阈值</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1.2</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><mn>590</mn><mn>40.2</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><mn>1.2</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>590000</mn></mrow><annotation encoding="application/x-tex">
+V_{START}=1.2
+\left(1+\frac{590}{40.2}\right)
+-1.2\times10^{-6}\times590000
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>18.10</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{START}\approx18.10V}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>3.4</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>590000</mn></mrow><annotation encoding="application/x-tex">
+V_{HYS}=3.4\times10^{-6}\times590000
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>2.006</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{HYS}=2.006V}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>≈</mo><mn>16.10</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{STOP}\approx16.10V}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>项目</th>
+<th>设计目标</th>
+<th>标准电阻反算值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>启动电压</td>
+<td>18V</td>
+<td>18.104V</td>
+</tr>
+<tr class="even">
+<td>关断电压</td>
+<td>16V</td>
+<td>16.098V</td>
+</tr>
+<tr class="odd">
+<td>迟滞电压</td>
+<td>2V</td>
+<td>2.006V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上为使用芯片典型参数计算的理论结果，不是保证阈值或硬件实测结果。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0 to 30</p>
+<p><strong>Step:</strong> 0.1</p>
+</blockquote>
+<p>理想逻辑模型，不包含软启动延迟、输出电容放电、芯片传播延迟及实际瞬态响应。</p>
+<p><strong>建议演示顺序：</strong> 先升压至24V，再降至17V，电源仍然开启；继续降至15V，电源关闭；然后重新升至17V，电源仍保持关闭。</p>
+<p>同样是17V输入，却可能存在两种不同的工作状态。这正是电压迟滞的核心特点。</p>
+<h3>输入电压、PWM使能和输出电压</h3>
+<p>理想化功能波形。输出上升和放电斜率仅用于说明工作过程，不代表真实启动时间或放电时间。</p>
+<p>实际测试时，建议使用示波器同时观察VIN、EN、PH开关节点及VOUT。</p>
+<p>通过可编程直流电源缓慢调整输入电压，分别记录上升过程中的启动阈值和下降过程中的关断阈值。</p>
+<p>需要注意，PWM使能状态不等于PH节点持续输出高电平。正常工作时PH仍然是高频开关波形。</p>
+<h2>EN引脚耐压检查</h2>
+<p>使用590kΩ和40.2kΩ电阻时，芯片开启状态下的EN电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>/</mi><mn>590</mn><mi>k</mi><mo>+</mo><mn>4.6</mn><mi>μ</mi><mi>A</mi></mrow><mrow><mn>1</mn><mi>/</mi><mn>590</mn><mi>k</mi><mo>+</mo><mn>1</mn><mi>/</mi><mn>40.2</mn><mi>k</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{EN}=
+\frac{V_{IN}/590k+4.6\mu A}
+{1/590k+1/40.2k}
+</annotation></semantics></math></span></p>
+<p>在24V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>1.703</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{EN}\approx1.703V}
+</annotation></semantics></math></span></p>
+<p>在60V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>3.999</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{EN}\approx3.999V}
+</annotation></semantics></math></span></p>
+<p>在该教学设计中，使用典型参数计算的EN电压低于8.4V绝对最大额定值。</p>
+<p>但如果其他设计采用较低的启动阈值，同时允许较高的输入电压，EN可能面临过压风险。TI原厂资料建议在必要时采用适当的稳压二极管进行钳位。</p>
+<h2>高阻值电阻的漏电流问题</h2>
+<p>本期R1为590kΩ，属于较高阻值。</p>
+<p>假设PCB污染或其他因素导致EN节点产生额外1μA的对地漏电流，其对输入阈值的影响量级为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mi>E</mi><mi>A</mi><mi>K</mi></mrow></msub><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">
+\Delta V_{IN}=I_{LEAK}R_1
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>μ</mi><mi>A</mi><mo>×</mo><mn>590</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{IN}=1\mu A\times590k\Omega
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>0.59</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{IN}=0.59V}
+</annotation></semantics></math></span></p>
+<p>这意味着微安级漏电流也可能造成明显的启动阈值偏移。</p>
+<p>因此，高阻抗EN节点需要注意PCB清洁度、潮湿环境、器件漏电及高频耦合。</p>
+<h2>PCB布局参考</h2>
+<p>非实际封装引脚分配图，仅说明EN电阻靠近控制节点、远离PH/SW高频开关区域的布局原则。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1、R2精度</td>
+<td>建议1%，高精度阈值应用可评估0.1%</td>
+</tr>
+<tr class="even">
+<td>电阻工作电压</td>
+<td>核查最大输入及瞬态电压下的耐压</td>
+</tr>
+<tr class="odd">
+<td>EN走线</td>
+<td>短而直接，避免长距离高阻抗走线</td>
+</tr>
+<tr class="even">
+<td>EN接地</td>
+<td>按原厂要求接入低噪声参考地</td>
+</tr>
+<tr class="odd">
+<td>SW/PH铜皮</td>
+<td>避免与EN走线平行或大面积耦合</td>
+</tr>
+<tr class="even">
+<td>PCB清洁度</td>
+<td>防止助焊剂残留、潮湿及表面漏电</td>
+</tr>
+<tr class="odd">
+<td>EN滤波电容</td>
+<td>必须评估启动延迟和内部电流源影响</td>
+</tr>
+<tr class="even">
+<td>输入浪涌</td>
+<td>单独评估TVS、eFuse等保护方案</td>
+</tr>
+<tr class="odd">
+<td>阈值容差</td>
+<td>考虑EN阈值、电流源、电阻及温度误差</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>UVLO与其他电源保护功能的区别</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>功能</th>
+<th>英文缩写</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>欠压锁定</td>
+<td>UVLO</td>
+<td>输入电压不足时禁止正常工作</td>
+</tr>
+<tr class="even">
+<td>过压保护</td>
+<td>OVP</td>
+<td>电压过高时执行相应保护</td>
+</tr>
+<tr class="odd">
+<td>过流保护</td>
+<td>OCP</td>
+<td>限制过大的电流</td>
+</tr>
+<tr class="even">
+<td>过温保护</td>
+<td>OTP</td>
+<td>温度过高时执行保护</td>
+</tr>
+<tr class="odd">
+<td>软启动</td>
+<td>SS</td>
+<td>控制启动期间输出电压爬升</td>
+</tr>
+<tr class="even">
+<td>电源良好信号</td>
+<td>PGOOD</td>
+<td>指示电源是否满足规定状态</td>
+</tr>
+<tr class="odd">
+<td>使能控制</td>
+<td>EN</td>
+<td>控制芯片开启或关闭</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>UVLO负责判断是否允许启动，软启动负责控制启动过程。</p>
+<p>两者可以配合工作，但不能互相替代。</p>
+<p>UVLO也不等同于输入断路器：Buck停止开关后，输入端仍然可能连接电源，芯片仍可能存在关断电流。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/44-1.svg" alt="图 2　Buck欠压锁定电路"></button><figcaption>图 2　Buck欠压锁定电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/44-2.svg" alt="图 3　Buck欠压锁定电路"></button><figcaption>图 3　Buck欠压锁定电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/44-3.svg" alt="图 4　Buck欠压锁定电路"></button><figcaption>图 4　Buck欠压锁定电路</figcaption></figure>
+</div>

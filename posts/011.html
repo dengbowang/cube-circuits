@@ -1,0 +1,66 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/11.svg" alt="二极管电源输入反接保护电路 · 补绘示意图"></button><figcaption>二极管电源输入反接保护电路 · 补绘示意图</figcaption></figure>
+<h2>为什么电路板需要防反接保护？</h2>
+<p>在工业控制板、单片机控制板以及各种直流供电设备中，电源正负极可能因为接线错误而发生反接。</p>
+<p>如果没有保护措施，反向电压可能损坏电源芯片、电解电容、单片机以及其他电子元器件。</p>
+<p>利用二极管的单向导电特性，可以在电源输入端串联一个二极管，实现简单的反接保护。</p>
+<p>这种方案具有电路简单、成本低、无需控制信号等优点，但同时存在正向压降、功率损耗和发热问题。</p>
+<h2>经典参考原理图</h2>
+<p>本期采用12V直流输入、串联肖特基二极管的高边防反接方案。</p>
+<p>假设正向压降为0.4V，12V输入经过二极管后得到约11.6V输出。</p>
+<p>理论工作原理演示，非仿真或实测结果。电压均以电路GND为参考。</p>
+<h2>元器件及连接方式</h2>
+<p>正确的电气连接：</p>
+<ul>
+<li>输入电源正极连接D1阳极A。</li>
+<li>D1阴极K连接后级电源VOUT。</li>
+<li>C1正极连接VOUT，负极连接GND。</li>
+<li>负载连接在VOUT与GND之间。</li>
+<li>输入负端与电路GND直接连接。</li>
+</ul>
+<p>二极管必须串联在正电源供电路径上，而不是直接并联在电源两端。本期演示的是串联阻断式保护，不是并联短路式保护。</p>
+<h2>两种工作状态</h2>
+<p>D1导通，电流由阳极流向阴极，经负载返回电源负极。</p>
+<p>D1反向截止，阻断主要电流通路，保护后级电路。</p>
+<h2>为什么通常选择肖特基二极管？</h2>
+<p>普通硅整流二极管和肖特基二极管均可以用于串联反接保护。</p>
+<p>肖特基二极管通常具有较低的正向压降，可以减少供电损失及发热，但其反向漏电流通常较大，并且需要注意温度影响。</p>
+<p>正向压降并不是恒定值，而是与电流、结温及具体器件有关。</p>
+<h2>关键参数计算</h2>
+<p>假设输入电压12V，负载工作电流500mA，肖特基二极管正向压降取0.4V。</p>
+<p>以下参数均为设计假设和理论计算，不代表器件实测值。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex"> V_{OUT}=V_{IN}-V_F </annotation></semantics></math> </span><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>12</mn><mo>−</mo><mn>0.4</mn><mo>=</mo><mn>11.6</mn><mi>V</mi></mrow><annotation encoding="application/x-tex"> V_{OUT}=12-0.4=11.6V </annotation></semantics></math> </span><strong>② 二极管导通损耗</strong></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><msub><mi>I</mi><mi>F</mi></msub><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex"> P_D=I_FV_F </annotation></semantics></math> </span><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mn>0.5</mn><mo>×</mo><mn>0.4</mn><mo>=</mo><mn>0.2</mn><mi>W</mi></mrow><annotation encoding="application/x-tex"> P_D=0.5\times0.4=0.2W </annotation></semantics></math> </span><strong>③ 负载功率</strong></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>11.6</mn><mo>×</mo><mn>0.5</mn><mo>=</mo><mn>5.8</mn><mi>W</mi></mrow><annotation encoding="application/x-tex"> P_{OUT}=11.6\times0.5=5.8W </annotation></semantics></math> </span><strong>④ 防反接级的理论传输效率</strong></p>
+<p>忽略反向漏电及其他损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>×</mo><mn>100</mn><mi>%</mi></mrow><annotation encoding="application/x-tex"> \eta=\frac{V_{OUT}}{V_{IN}}\times100\% </annotation></semantics></math> </span><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mfrac><mn>11.6</mn><mn>12</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi><mo>=</mo><mn>96.67</mn><mi>%</mi></mrow><annotation encoding="application/x-tex"> \eta=\frac{11.6}{12}\times100\%=96.67\% </annotation></semantics></math> </span><strong>⑤ 温升计算示例</strong></p>
+<p>假设特定PCB安装条件下的有效结到环境热阻为75℃/W：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>P</mi><mi>D</mi></msub><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex"> \Delta T_J=P_D R_{\theta JA} </annotation></semantics></math> </span><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>0.2</mn><mo>×</mo><mn>75</mn><mo>=</mo><mn>15</mn><mi>℃</mi></mrow><annotation encoding="application/x-tex"> \Delta T_J=0.2\times75=15℃ </annotation></semantics></math> 若环境温度为40℃，估算结温约为55℃。这里的热阻仅为计算示例，不是SS34的保证规格，也不是实测温升。</span></p>
+<h2>0 ℃</h2>
+<p>恢复默认参数本计算器采用恒定Vf及热阻模型，不代表器件安全工作范围。修改电压后还需重新校核耐压、负载及电容规格。</p>
+<h2>电流越大，发热越严重</h2>
+<p class="eq">■ 肖特基方案，Vf=0.4V</p>
+<p class="eq">■ 普通硅管方案，Vf=0.8V</p>
+<p>恒定正向压降下的理论功耗对比，不是实际二极管的伏安特性曲线。</p>
+<p>当负载电流增加到3A时，即使正向压降只有0.4V，二极管仍然会产生1.2W热损耗。</p>
+<p>这也是为什么很多大电流电路不采用简单的串联二极管，而是采用MOSFET或者理想二极管控制器实现低损耗反接保护。</p>
+<h2>器件选型与数据手册</h2>
+<p>本期以 Vishay 的 SS34 肖特基二极管 为参考器件。</p>
+<p><a href="https://images.openai.com/static-rsc-4/H059Wzgb5iRncI9mK7FoUQ_IJWOQd9e1EUeupXtWv5wsg-mreBnqFRvDhcK5DjNYZuNnWU1q7oXw-COz1b40C2ma149ssNS_ipStTFZjzIyK1rBwvRvlyWg8UBNMLoneD-Xgtoo4J4r9EVKI7amf6eb2syQv8Vzbl4N71Ep9F5g?purpose=inline">VISHAY 50 X Schottky Diode SS34 SMD 40V 3A SMC DO-214AB Original</a></p>
+<p>以上参数来自Vishay官方数据手册。其中100A浪涌电流对应规定的8.3ms单次半正弦波测试条件，不能作为连续工作电流使用。</p>
+<p>实际选型需要考虑以下方面：</p>
+<ul>
+<li><strong>反向耐压：</strong> 必须覆盖最坏反接电压、电源瞬态以及输出电容残余电压。</li>
+<li><strong>正向电流：</strong> 考虑最大持续负载电流及上电冲击电流。</li>
+<li><strong>正向压降：</strong> 根据实际工作电流和温度查询数据手册曲线。</li>
+<li><strong>反向漏电：</strong> 高温条件下尤其需要关注。</li>
+<li><strong>封装与散热：</strong> 不同厂商的同名器件可能存在封装及额定参数差异，不能直接套用封装库。</li>
+</ul>
+<h2>PCB布局与工程避坑</h2>
+<p>PCB布局示意，并非实际Gerber文件。铜皮面积、线宽及散热条件需根据实际工程确定。</p>
+<p>检查USB、通信接口及其他电源反灌路径</p>
+<p>根据需求另设TVS、保险丝等保护器件</p>
+<p>例如，12V输入突然反接，而输出电容仍保持11.6V时，二极管两端可能短时间承受约23.6V的反向电压，尚未计入寄生尖峰。</p>
+<h2>实际应用场景</h2>
+<p>这种电路适合负载电流较小、允许一定电压损失的设备，例如12V传感器采集板、STM32控制板、小型继电器控制模块、物联网终端及土壤湿度控制板。</p>
+<p>对于电池供电设备、低压系统和大电流驱动板，更适合进一步评估MOSFET低损耗反接保护方案。</p>
+<p class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi><mo>=</mo><mn>23.2</mn><mo>×</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>=</mo><mn>2.32</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex"> \tau=RC=23.2\times100\mu F=2.32ms </annotation></semantics></math></p>

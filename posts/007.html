@@ -1,0 +1,111 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/7.svg" alt="RC充电电路 · 补绘示意图"></button><figcaption>RC充电电路 · 补绘示意图</figcaption></figure>
+<p class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>C</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>3.3</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mn>0.1</mn></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_C(t)=3.3(1-e^{-t/0.1})
+</annotation></semantics></math></p>
+<p class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><mn>3.3</mn><mn>10000</mn></mfrac><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mn>0.1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">
+I(t)=\frac{3.3}{10000}e^{-t/0.1}
+</annotation></semantics></math></p>
+<p class="eq"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math></p>
+<h2>核心问题</h2>
+<p>为什么电容连接到电源后，电压不是立即达到电源电压，而是逐渐上升？</p>
+<p>原因在于电容储存电荷，电容两端电压变化需要电流对其充电，而串联电阻限制了充电电流。</p>
+<h2>电容的基本特性</h2>
+<p>电容的基本关系：</p>
+<p class="eq">Q = C × V。</p>
+<p>其中Q为电荷量，C为电容量，V为电容两端电压。</p>
+<p>电容电流关系：</p>
+<p class="eq">i = C × dV/dt。</p>
+<p>对于有限电流和有限电容，电容电压不能瞬间发生有限幅度的跳变。</p>
+<p>真实电容还具有等效串联电阻ESR、寄生电感ESL、漏电流、容量公差、耐压和温度特性。</p>
+<h2>经典RC充电电路</h2>
+<p>参数：</p>
+<p class="eq">Vin = 3.3V。</p>
+<p class="eq">R = 10kΩ。</p>
+<p class="eq">C = 10μF。</p>
+<p>电路连接：</p>
+<p>3.3V电源正极连接R的一端。</p>
+<p>R的另一端连接VC节点。</p>
+<p>VC节点连接电容C的正端。</p>
+<p>电容另一端连接GND。</p>
+<p>电源负极连接GND。</p>
+<p>如果使用有极性电容，必须确认正负极方向正确。</p>
+<h2>充电过程</h2>
+<p class="eq">假设初始VC=0V，在t=0时接入理想3.3V电源。</p>
+<p>刚开始：</p>
+<p class="eq">VC(0)=0V。</p>
+<p>电阻两端电压约为3.3V。</p>
+<p>初始充电电流：</p>
+<p class="eq">I(0)=3.3V/10kΩ=0.33mA。</p>
+<p>电流路径：</p>
+<p>3.3V电源正极 → 电阻R → 电容上极板。</p>
+<p>通过电源和电容的电场变化形成完整充电回路。</p>
+<p>随着电容电压升高，电阻两端电压逐渐减小，充电电流随之减小。</p>
+<p>最终稳态：</p>
+<p>VC接近3.3V。</p>
+<p>理想电容充电电流趋近0。</p>
+<p>真实电容可能存在漏电流。</p>
+<h2>时间常数</h2>
+<p class="eq">τ = R × C。</p>
+<p class="eq">τ = 10000Ω × 0.00001F。</p>
+<p class="eq">τ = 0.1s = 100ms。</p>
+<p>理想充电公式：</p>
+<p class="eq">VC(t)=Vin×(1−e^(−t/RC))。</p>
+<p>典型时刻：</p>
+<p class="eq">t=0：0V。</p>
+<p class="eq">t=1τ：约2.086V，63.2%。</p>
+<p class="eq">t=2τ：约2.853V，86.5%。</p>
+<p class="eq">t=3τ：约3.136V，95.0%。</p>
+<p class="eq">t=5τ：约3.278V，99.3%。</p>
+<p>这些数值是理论计算，不是实测结果。</p>
+<h2>RC放电</h2>
+<p>将电源断开，并通过电阻为电容提供到地的放电路径。</p>
+<p>初始电压为V0时：</p>
+<p class="eq">VC(t)=V0×e^(−t/RC)。</p>
+<p>在一个时间常数后，电容电压降为初始值的约36.8%。</p>
+<p>在五个时间常数后，降为初始值的约0.67%。</p>
+<p>必须保证电路中存在实际放电回路；单纯断开电源不一定能让电容按该公式放电。</p>
+<h2>电阻阻值与电容容量的影响</h2>
+<p>电阻越大，充放电过程通常越慢。</p>
+<p>电容越大，充放电过程通常越慢。</p>
+<p>时间常数由两者乘积决定。</p>
+<p>但是实际电路还可能存在信号源输出阻抗、负载阻抗、漏电流和其他并联路径，因此有效时间常数可能不同。</p>
+<h2>电阻功耗与储能计算</h2>
+<p>初始电阻功率：</p>
+<p class="eq">P(0)=Vin²/R。</p>
+<p class="eq">P(0)=3.3²/10000≈1.089mW。</p>
+<p>电容最终储存的能量：</p>
+<p class="eq">E=1/2×C×V²。</p>
+<p class="eq">E≈54.45μJ。</p>
+<p>对于理想电源经电阻给初始未充电电容充电的过程，电阻累计耗散能量同样约为54.45μJ。</p>
+<h2>典型应用</h2>
+<p>RC延时电路。</p>
+<p>上电复位辅助网络。</p>
+<p>按键消抖。</p>
+<p>低通滤波。</p>
+<p>电源软启动辅助网络。</p>
+<p>脉冲整形。</p>
+<p>传感器信号滤波。</p>
+<p>注意：RC网络是否适合直接连接复位引脚，必须结合MCU复位电路规格和上电时序判断。</p>
+<h2>工程避坑</h2>
+<p>第一，不能把5τ当成严格充满电的时刻。</p>
+<p>第二，实际电容存在容量公差和漏电流。</p>
+<p>第三，MLCC陶瓷电容的有效容量可能随直流偏压下降。</p>
+<p>第四，电解电容存在极性、ESR、漏电流和寿命问题。</p>
+<p>第五，RC节点如果连接后级负载，实际波形可能改变。</p>
+<p>第六，普通数字输入不一定适合直接接收缓慢经过阈值区间的RC波形，必要时使用施密特触发器。</p>
+<p>第七，不能仅凭RC时间常数判断一个系统的可靠复位时间。</p>
+<h2>PCB设计注意事项</h2>
+<p>RC电容尽量靠近需要滤波或延时的目标输入节点。</p>
+<p>敏感RC节点走线尽量短。</p>
+<p>避免与高频、高dv/dt节点长距离平行。</p>
+<p>注意地回流路径和公共阻抗。</p>
+<p>选择合适耐压和封装的电容。</p>
+<p>对于高阻RC网络，考虑PCB污染、潮湿和漏电流。</p>
+<p>根据应用需要评估ESD和浪涌保护。</p>
+<h2>核心结论</h2>
+<p>RC电路的核心不是电阻和电容简单串联，而是通过电阻限制电容充放电电流，使电容电压按照一定时间规律变化。</p>
+<p class="eq">时间常数τ=RC决定了理想一阶RC电路响应的快慢。</p>
+<p>本期全部公式和数值属于理想一阶RC模型的理论计算。</p>
+<p>未进行SPICE仿真或实际硬件测试。</p>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="7" id="lab-007"><div class="eyebrow">离线交互 · 理论计算</div><h3>RC 充放电：查看时间常数和曲线</h3><p class="equation">τ = RC；充电 V(t) = Vin × (1 − e⁻ᵗ/τ)；放电 V(t) = Vin × e⁻ᵗ/τ</p><form class="calc"><div class="fieldgrid"><label>阶跃输入／放电初值（V）<input inputmode="decimal" max="60" min="0.1" name="v" required step="0.1" type="number" value="3.3"></label><label>电阻（kΩ）<input inputmode="decimal" max="10000" min="0.01" name="r" required step="0.01" type="number" value="10"></label><label>电容（μF）<input inputmode="decimal" max="100000" min="0.01" name="c" required step="0.01" type="number" value="10"></label><label>查看时刻（ms）<input inputmode="decimal" max="1000000" min="0" name="t" required step="0.01" type="number" value="100"></label><label>模式<select name="mode"><option value="0">充电</option><option value="1">放电</option></select></label></div><button type="reset">恢复示例值</button><output aria-live="polite">τ = 100.000 ms · 所选时刻电压 2.086 V</output><div class="rc-plot"></div></form><p class="fine">理想电源、理想电容，无额外负载。青色曲线为理论值，橙点对应所选时刻。</p></section>

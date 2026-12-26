@@ -1,0 +1,446 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/81-0.svg" alt="图 1　电源软启动电路（Soft Start）"></button><figcaption>图 1　电源软启动电路（Soft Start）</figcaption></figure>
+<h2>为什么电源需要软启动？</h2>
+<p>在DC-DC电源启动之前，输出滤波电容通常处于未充电状态。如果电源试图在极短时间内建立输出电压，就可能产生较大的电容充电电流。</p>
+<p>这种启动过程中出现的瞬态大电流，称为浪涌电流（Inrush Current）。</p>
+<p>浪涌电流过大可能引起上游电源电压跌落、过流保护误触发、系统反复重启以及功率器件电流应力增加。</p>
+<p>软启动（Soft Start）的核心思想是：<strong>通过控制内部参考电压的建立速度，使输出电压逐渐上升，从而降低启动阶段的电容充电电流。</strong></p>
+<p>快速启动与软启动的理想化波形对比。实际电流包含开关纹波、负载电流及控制环路动态响应。</p>
+<h2>TPS54620芯片介绍</h2>
+<p>TPS54620是TI推出的同步Buck降压转换器，集成高侧和低侧功率MOSFET，并提供可调软启动、使能控制、电源良好信号以及预偏置启动等功能。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>关键参数</th>
+<th>数值或说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>芯片型号</td>
+<td>TPS54620</td>
+</tr>
+<tr class="even">
+<td>输入电压范围</td>
+<td>4.5～17V</td>
+</tr>
+<tr class="odd">
+<td>额定输出电流</td>
+<td>6A</td>
+</tr>
+<tr class="even">
+<td>电源拓扑</td>
+<td>同步Buck</td>
+</tr>
+<tr class="odd">
+<td>内部参考电压</td>
+<td>0.8V</td>
+</tr>
+<tr class="even">
+<td>SS充电电流</td>
+<td>2.3μA，典型值</td>
+</tr>
+<tr class="odd">
+<td>SS/TR</td>
+<td>软启动及电压跟踪</td>
+</tr>
+<tr class="even">
+<td>VSENSE</td>
+<td>输出反馈检测</td>
+</tr>
+<tr class="odd">
+<td>PWRGD</td>
+<td>电源良好信号</td>
+</tr>
+<tr class="even">
+<td>EN</td>
+<td>电源使能</td>
+</tr>
+</tbody>
+</table></div>
+<p>本期主要讲解SS/TR引脚与软启动电容的作用。</p>
+<h2>经典软启动电路原理图</h2>
+<ul>
+<li>待机</li>
+<li>软启动</li>
+<li>稳态 原版控件的选中状态不随文档导出。</li>
+</ul>
+<p>软启动功能教学原理图。输入去耦、PVIN、BOOT、COMP、RT/CLK、EN及其他必要外围电路省略，不可直接用于投板。</p>
+<h3>电气连接说明</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN、PVIN</td>
+<td>12V输入及相应去耦网络</td>
+</tr>
+<tr class="even">
+<td>PH</td>
+<td>经储能电感L1连接VOUT</td>
+</tr>
+<tr class="odd">
+<td>COUT</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>CSS</td>
+<td>SS/TR与GND之间，22nF</td>
+</tr>
+<tr class="odd">
+<td>RFB1</td>
+<td>VOUT与VSENSE之间，52.5kΩ理论值</td>
+</tr>
+<tr class="even">
+<td>RFB2</td>
+<td>VSENSE与GND之间，10kΩ</td>
+</tr>
+<tr class="odd">
+<td>EN</td>
+<td>外部启动控制或手册推荐配置</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>公共参考地</td>
+</tr>
+<tr class="odd">
+<td>BOOT、COMP、RT/CLK</td>
+<td>按原厂推荐设计配置</td>
+</tr>
+</tbody>
+</table></div>
+<h2>软启动的四个工作阶段</h2>
+<p><strong>阶段一：等待启动</strong></p>
+<p>EN尚未有效，软启动节点处于复位状态。假设输出电容初始电压为零，输出尚未建立。</p>
+<p><strong>阶段二：软启动电容充电</strong></p>
+<p>内部约2.3μA的恒流源向CSS充电，使SS/TR节点电压逐渐上升。</p>
+<p><strong>阶段三：输出电压建立</strong></p>
+<p>控制环路跟随逐渐上升的软启动参考电压，输出滤波电容逐渐充电。</p>
+<p><strong>阶段四：正常稳压</strong></p>
+<p>软启动参考不再限制正常反馈调节，输出进入稳态。PWRGD在满足其检测条件后释放。</p>
+<h3>电流路径分析</h3>
+<p>软启动过程中存在两条不同的电流路径。</p>
+<p><strong>软启动控制支路：</strong></p>
+<p>芯片内部恒流源 → SS/TR引脚 → CSS → GND。</p>
+<p><strong>Buck功率支路：</strong></p>
+<p>高侧MOSFET导通时：</p>
+<p>VIN → 高侧MOSFET → 电感L1 → 输出电容及负载 → GND。</p>
+<p>低侧MOSFET导通时：</p>
+<p>GND → 低侧MOSFET → 电感L1 → 输出电容及负载 → GND。</p>
+<p>这里描述的是电感电流为正的典型连续导通状态，轻载及不连续导通状态可能有所不同。</p>
+<p><strong>CSS只负责控制启动斜率，不直接向输出负载提供能量。</strong></p>
+<h2>软启动时间计算</h2>
+<p>TPS54620的数据手册给出了软启动电容、内部参考电压与充电电流之间的关系。</p>
+<p>恒流充电公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mi>C</mi><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I=C\frac{dV}{dt}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>C</mi><mrow><mi>S</mi><mi>S</mi></mrow></msub><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mrow><msub><mi>I</mi><mrow><mi>S</mi><mi>S</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+t_{SS}=\frac{C_{SS}V_{REF}}{I_{SS}}
+</annotation></semantics></math></span></p>
+<p>设：</p>
+<ul>
+<li>CSS = 22nF</li>
+<li>VREF = 0.8V</li>
+<li>ISS = 2.3μA（典型值）</li>
+</ul>
+<p>代入计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>22</mn><mi>n</mi><mi>F</mi><mo>×</mo><mn>0.8</mn><mi>V</mi></mrow><mrow><mn>2.3</mn><mi>μ</mi><mi>A</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t_{SS}=\frac{22nF\times0.8V}{2.3\mu A}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>S</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>7.65</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{SS}\approx7.65ms}
+</annotation></semantics></math></span></p>
+<p>这是基于典型参数计算的名义软启动时间，不包含全部启动传播延迟。</p>
+<h2>不同软启动电容对比</h2>
+<p>按照TPS54620典型参考电压0.8V、软启动充电电流2.3μA计算。</p>
+<p>电容越大，名义软启动时间越长。但电容并不是越大越好，仍需要满足系统启动时序、负载工作要求及芯片允许的设计条件。</p>
+<h2>输出反馈电阻计算</h2>
+<p>TPS54620采用0.8V参考电压。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>0.8</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mrow><mi>F</mi><mi>B</mi><mn>1</mn></mrow></msub><msub><mi>R</mi><mrow><mi>F</mi><mi>B</mi><mn>2</mn></mrow></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OUT}=0.8\left(1+\frac{R_{FB1}}{R_{FB2}}\right)
+</annotation></semantics></math></span></p>
+<p>当目标输出为5V，RFB2取10kΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>F</mi><mi>B</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>10</mn><mi>k</mi><mi>Ω</mi><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>5</mn><mn>0.8</mn></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_{FB1}=10k\Omega\left(\frac{5}{0.8}-1\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mrow><mi>F</mi><mi>B</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>52.5</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_{FB1}=52.5k\Omega}
+</annotation></semantics></math></span></p>
+<p>实际可选择接近的标准阻值，例如52.3kΩ。</p>
+<p>对应理论输出：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>0.8</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mn>5.23</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>4.984</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}=0.8(1+5.23)=4.984V
+</annotation></semantics></math></span></p>
+<p>实际输出精度还需要考虑参考电压误差、反馈电阻误差及其他影响因素。</p>
+<h2>输出电容充电电流计算</h2>
+<p>假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学设定</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输出电压</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>有效输出电容</td>
+<td>100μF</td>
+</tr>
+<tr class="odd">
+<td>负载电流</td>
+<td>1A，假设恒定</td>
+</tr>
+<tr class="even">
+<td>输出上升时间</td>
+<td>7.65ms</td>
+</tr>
+<tr class="odd">
+<td>输出上升方式</td>
+<td>理想线性</td>
+</tr>
+</tbody>
+</table></div>
+<p>输出电容充电电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>V</mi></mrow><mrow><mi>Δ</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=C_{OUT}\frac{\Delta V}{\Delta t}
+</annotation></semantics></math></span></p>
+<p>如果输出在100μs内升至5V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mfrac><mrow><mn>5</mn><mi>V</mi></mrow><mrow><mn>100</mn><mi>μ</mi><mi>s</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=100\mu F\times\frac{5V}{100\mu s}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>5</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_C=5A}
+</annotation></semantics></math></span></p>
+<p>采用7.65ms软启动：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mfrac><mrow><mn>5</mn><mi>V</mi></mrow><mrow><mn>7.65</mn><mi>m</mi><mi>s</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=100\mu F\times\frac{5V}{7.65ms}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>≈</mo><mn>65.36</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_C\approx65.36mA}
+</annotation></semantics></math></span></p>
+<p>仅比较理想输出电容充电分量，理论降幅约为98.69%。</p>
+<p>考虑假设的1A恒定负载，软启动期间平均电感电流约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>A</mi><mi>V</mi><mi>G</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mi>O</mi><mi>A</mi><mi>D</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mi>C</mi></msub></mrow><annotation encoding="application/x-tex">
+I_{L,AVG}=I_{LOAD}+I_C
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>A</mi><mi>V</mi><mi>G</mi></mrow></msub><mo>≈</mo><mn>1.065</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L,AVG}\approx1.065A
+</annotation></semantics></math></span></p>
+<p>峰值电感电流还需要叠加电感纹波电流的一半。</p>
+<p>注意：上述5A不是TPS54620实际无软启动时的实测电流，也不是12V输入端浪涌电流。输入端还存在输入电容充电等其他瞬态过程。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0 to 12</p>
+<p><strong>Step:</strong> 0.1</p>
+</blockquote>
+<h2>软启动与其他电源功能的区别</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>功能</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Soft Start</td>
+<td>控制输出电压建立速度</td>
+</tr>
+<tr class="even">
+<td>EN</td>
+<td>控制电源启动与关闭</td>
+</tr>
+<tr class="odd">
+<td>PGOOD</td>
+<td>指示电源是否满足检测条件</td>
+</tr>
+<tr class="even">
+<td>OCP</td>
+<td>过流保护</td>
+</tr>
+<tr class="odd">
+<td>UVLO</td>
+<td>欠压锁定</td>
+</tr>
+<tr class="even">
+<td>OVP</td>
+<td>过压保护</td>
+</tr>
+<tr class="odd">
+<td>Power Sequencing</td>
+<td>多路电源启动及关闭顺序</td>
+</tr>
+</tbody>
+</table></div>
+<p>软启动并不能替代过流保护，也不一定能够限制输入电容直接接入电源时产生的浪涌电流。</p>
+<p>对于热插拔、大容量输入电容或工业24V供电系统，可能还需要eFuse、热插拔控制器或独立浪涌限制电路。</p>
+<h3>参考BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>型号或参数</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>TPS54620</td>
+<td>同步Buck转换器</td>
+</tr>
+<tr class="even">
+<td>CSS</td>
+<td>22nF / X7R / 0603</td>
+<td>软启动时间设置</td>
+</tr>
+<tr class="odd">
+<td>RFB1</td>
+<td>52.3kΩ / 1%</td>
+<td>上反馈电阻</td>
+</tr>
+<tr class="even">
+<td>RFB2</td>
+<td>10kΩ / 1%</td>
+<td>下反馈电阻</td>
+</tr>
+<tr class="odd">
+<td>COUT</td>
+<td>100μF有效容量，教学设定</td>
+<td>输出滤波</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>按原厂设计方法计算</td>
+<td>储能电感</td>
+</tr>
+<tr class="odd">
+<td>CIN</td>
+<td>按输入纹波及手册选型</td>
+<td>输入去耦</td>
+</tr>
+<tr class="even">
+<td>TP1</td>
+<td>SS/TR测试点</td>
+<td>启动过程调试</td>
+</tr>
+<tr class="odd">
+<td>TP2</td>
+<td>VOUT测试点</td>
+<td>输出波形检测</td>
+</tr>
+<tr class="even">
+<td>TP3</td>
+<td>EN测试点</td>
+<td>启动时序检测</td>
+</tr>
+</tbody>
+</table></div>
+<h3>PCB布局示意</h3>
+<p>功能布局示意，不代表实际封装焊盘或可生产PCB。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>PCB设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CSS布局</td>
+<td>靠近SS/TR引脚</td>
+</tr>
+<tr class="even">
+<td>CSS接地</td>
+<td>短路径连接安静的参考地</td>
+</tr>
+<tr class="odd">
+<td>SS/TR走线</td>
+<td>避开PH开关节点及电感</td>
+</tr>
+<tr class="even">
+<td>输入去耦</td>
+<td>靠近VIN、PVIN及功率地</td>
+</tr>
+<tr class="odd">
+<td>反馈走线</td>
+<td>远离高dv/dt区域</td>
+</tr>
+<tr class="even">
+<td>功率回路</td>
+<td>缩小高di/dt环路面积</td>
+</tr>
+<tr class="odd">
+<td>散热焊盘</td>
+<td>按原厂建议设计铜皮及散热过孔</td>
+</tr>
+<tr class="even">
+<td>测试点</td>
+<td>预留EN、SS/TR、VOUT、PWRGD</td>
+</tr>
+</tbody>
+</table></div>
+<h2>硬件设计常见错误</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>可能后果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>将CSS接到VOUT</td>
+<td>软启动控制异常</td>
+</tr>
+<tr class="even">
+<td>将CSS当作输出储能电容</td>
+<td>错误理解能量传递路径</td>
+</tr>
+<tr class="odd">
+<td>认为软启动电容越大越好</td>
+<td>启动过慢，系统时序不满足</td>
+</tr>
+<tr class="even">
+<td>忽略输出电容有效容量</td>
+<td>充电电流计算偏差</td>
+</tr>
+<tr class="odd">
+<td>忽略启动阶段负载电流</td>
+<td>触发限流或启动失败</td>
+</tr>
+<tr class="even">
+<td>将软启动当作过流保护</td>
+<td>故障保护能力不足</td>
+</tr>
+<tr class="odd">
+<td>SS/TR走线靠近PH节点</td>
+<td>开关噪声干扰启动</td>
+</tr>
+<tr class="even">
+<td>忽略快速掉电后的重新启动</td>
+<td>启动时序异常</td>
+</tr>
+<tr class="odd">
+<td>将输出充电电流等同于输入浪涌</td>
+<td>输入保护选型错误</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/81-1.svg" alt="图 2　电源软启动电路（Soft Start）"></button><figcaption>图 2　电源软启动电路（Soft Start）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/81-2.svg" alt="图 3　电源软启动电路（Soft Start）"></button><figcaption>图 3　电源软启动电路（Soft Start）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/81-3.svg" alt="图 4　电源软启动电路（Soft Start）"></button><figcaption>图 4　电源软启动电路（Soft Start）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/81-4.svg" alt="图 5　电源软启动电路（Soft Start）"></button><figcaption>图 5　电源软启动电路（Soft Start）</figcaption></figure>
+</div>

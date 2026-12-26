@@ -1,0 +1,422 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/60-0.svg" alt="图 1　锂电池NTC温度检测电路"></button><figcaption>图 1　锂电池NTC温度检测电路</figcaption></figure>
+<h2>什么是NTC热敏电阻？</h2>
+<p>NTC的英文全称是Negative Temperature Coefficient，即负温度系数热敏电阻。</p>
+<p>普通电阻的阻值通常不会随温度发生剧烈变化，而NTC热敏电阻具有明显的温度敏感特性：</p>
+<ul>
+<li>温度升高，电阻减小。</li>
+<li>温度降低，电阻增大。</li>
+<li>电阻与温度之间呈非线性关系。</li>
+</ul>
+<p>根据村田制造所的原厂技术资料，可以利用NTC的标称阻值和B常数，通过近似指数模型计算不同温度下的电阻值。</p>
+<p class="eq">10kΩ、B=3950K的NTC理论阻值变化示意。</p>
+<h2>为什么锂电池需要温度检测？</h2>
+<p>锂电池在不同温度下具有不同的充放电特性。低温充电可能导致析锂，高温则可能加速电池老化，并增加安全风险。</p>
+<p>因此，很多锂电池充电管理系统都会设置温度检测功能。</p>
+<p>常见三线电池接口包括：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>接口</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>BAT+</td>
+<td>电池正极</td>
+</tr>
+<tr class="even">
+<td>BAT−</td>
+<td>电池负极</td>
+</tr>
+<tr class="odd">
+<td>TEMP / NTC</td>
+<td>电池温度检测</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TEMP端通常连接电池内部的热敏电阻，具体接口定义必须以电池厂商资料为准，第三根线也可能用于电池识别或数字通信。</p>
+<h2>经典NTC温度检测电路</h2>
+<p>本期首先采用STM32 ADC分压检测方案，再介绍专用充电芯片的TS检测方案。</p>
+<h3>方案A：STM32 ADC分压检测</h3>
+<p>参考电路：上方固定电阻，下方NTC，ADC端增加串联电阻与滤波电容。MCU地与检测电路地共用参考地，图中省略MCU供电引脚。</p>
+<h3>参考BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>参数</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>10kΩ，0.1%或1%</td>
+<td>分压上拉电阻</td>
+</tr>
+<tr class="even">
+<td>NTC1</td>
+<td>10kΩ，B3950</td>
+<td>电池温度检测</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>1kΩ</td>
+<td>ADC输入串联电阻</td>
+</tr>
+<tr class="even">
+<td>C1</td>
+<td>100nF</td>
+<td>ADC输入滤波</td>
+</tr>
+<tr class="odd">
+<td>U1</td>
+<td>STM32F103C8T6</td>
+<td>ADC采样及温度计算</td>
+</tr>
+<tr class="even">
+<td>J1</td>
+<td>电池温度接口</td>
+<td>外部NTC连接</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>电流路径</h3>
+<p>3.3V → R1 → NTC1 → GND。</p>
+<p>ADC输入在稳态下近似为高阻抗，因此R2上理想直流压降接近零。</p>
+<p>R2和C1用于改善采样节点的抗干扰能力，但实际设计还需检查ADC采样时间、输入漏电流及采样保持电容的充电要求。</p>
+<h2>三种温度工作状态</h2>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> -20 to 80</p>
+<p><strong>Step:</strong> 1</p>
+<p><strong>Scale labels:</strong> -20 — −20℃ · 0 — 0℃ · 25 — 25℃ · 45 — 45℃ · 80 — 80℃</p>
+</blockquote>
+<h3>低温状态</h3>
+<p>NTC阻值增大，分压电流减小，ADC采样电压升高。</p>
+<h3>常温状态</h3>
+<p>当温度为25℃时，NTC阻值为10kΩ，与上拉电阻相等，ADC电压为电源电压的一半，即1.65V。</p>
+<h3>高温状态</h3>
+<p>NTC阻值减小，分压电流增大，ADC采样电压降低。</p>
+<p><strong>本期电路必须记住：温度越高，ADC电压越低。</strong></p>
+<p>如果将NTC放在分压电路上方，则电压变化方向相反。</p>
+<h2>NTC阻值计算</h2>
+<p>NTC的B值近似模型为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><msub><mi>R</mi><mn>25</mn></msub><mo>exp</mo><mrow><mo form="prefix" stretchy="true">[</mo><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><mo>−</mo><mfrac><mn>1</mn><msub><mi>T</mi><mn>25</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_T=R_{25}\exp\left[B\left(\frac1T-\frac1{T_{25}}\right)\right]
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<div aria-label="可横向滚动的表格" class="eq" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>T</mi></msub><annotation encoding="application/x-tex">R_T</annotation></semantics></math></td>
+<td>当前温度下的阻值</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>25</mn></msub><annotation encoding="application/x-tex">R_{25}</annotation></semantics></math></td>
+<td>25℃标称阻值</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math></td>
+<td>材料B常数</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math></td>
+<td>当前绝对温度，单位K</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mn>25</mn></msub><annotation encoding="application/x-tex">T_{25}</annotation></semantics></math></td>
+<td>298.15K</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>摄氏温度必须转换为开尔文温度：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><msub><mi>T</mi><mi>℃</mi></msub><mo>+</mo><mn>273.15</mn></mrow><annotation encoding="application/x-tex">
+T=T_{℃}+273.15
+</annotation></semantics></math></span></p>
+<p>不能直接将25、45等摄氏温度代入倒数公式。</p>
+<h2>ADC分压计算</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow></msub><mfrac><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{ADC}=V_{CC}
+\frac{R_{NTC}}{R_1+R_{NTC}}
+</annotation></semantics></math></span></p>
+<p>以25℃为例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>3.3</mn><mo>×</mo><mfrac><mn>10</mn><mrow><mn>10</mn><mo>+</mo><mn>10</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{ADC}=3.3\times\frac{10}{10+10}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>1.65</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{ADC}=1.65V}
+</annotation></semantics></math></span></p>
+<p>对于12位ADC，采用常见的满量程归一化近似：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>D</mi><mi>C</mi><mo>≈</mo><mn>4095</mn><mo>×</mo><mfrac><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+ADC\approx4095\times\frac{V_{ADC}}{V_{REF}}
+</annotation></semantics></math></span></p>
+<p>当参考电压为3.3V时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>D</mi><mi>C</mi><mo>≈</mo><mn>2048</mn></mrow><annotation encoding="application/x-tex">
+ADC\approx2048
+</annotation></semantics></math></span></p>
+<h2>不同温度对应参数</h2>
+<p class="eq">设计条件：R1=10kΩ，NTC R25=10kΩ，B=3950K，VCC=VREF=3.3V。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>温度</th>
+<th>NTC阻值</th>
+<th>ADC电压</th>
+<th>ADC值</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</div>
+<p>以上均为B值近似模型计算结果，不是实际电池测试数据。</p>
+<h3>ADC电压与温度关系</h3>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> -20 to 80</p>
+<p><strong>Step:</strong> 1</p>
+</blockquote>
+<p>数学模型生成的理论曲线，不是SPICE仿真或示波器实测结果。</p>
+<p>NTC电阻随温度升高呈非线性下降，分压电压也随之下降。</p>
+<p>在25℃附近，本例电路的理论电压灵敏度约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>T</mi></mrow></mfrac><mo>≈</mo><mi>−</mi><mn>36.7</mn><mi>m</mi><mi>V</mi><mi>/</mi><mi>℃</mi></mrow><annotation encoding="application/x-tex">
+\frac{dV}{dT}\approx-36.7mV/℃
+</annotation></semantics></math></span></p>
+<p>但ADC分辨率不等于系统测温精度。实际误差还受到NTC容差、B值误差、参考电阻精度、自热及安装位置影响。</p>
+<h2>如何通过ADC反算电池温度？</h2>
+<p>首先根据ADC采样电压反算NTC阻值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><mfrac><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{NTC}=R_1
+\frac{V_{ADC}}{V_{CC}-V_{ADC}}
+</annotation></semantics></math></span></p>
+<p>然后反算绝对温度：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mfrac><mn>1</mn><mn>298.15</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mi>B</mi></mfrac><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><msub><mi>R</mi><mn>25</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+T=
+\frac{1}{
+\frac1{298.15}+
+\frac1B\ln\left(\frac{R_{NTC}}{R_{25}}\right)
+}
+</annotation></semantics></math></span></p>
+<p>最终转换为摄氏温度：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>℃</mi></msub><mo>=</mo><mi>T</mi><mo>−</mo><mn>273.15</mn></mrow><annotation encoding="application/x-tex">
+T_{℃}=T-273.15
+</annotation></semantics></math></span></p>
+<h2>STM32温度检测参考代码</h2>
+<p>以下代码适用于本期10kΩ上拉电阻、10kΩ NTC、B3950及12位ADC的教学方案。</p>
+<div class="sourceCode" id="cb207"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb207-1"><span class="pp">#include </span><span class="im">&lt;stdint.h&gt;</span></span>
+<span id="cb207-2"><span class="pp">#include </span><span class="im">&lt;stdbool.h&gt;</span></span>
+<span id="cb207-3"><span class="pp">#include </span><span class="im">&lt;math.h&gt;</span></span>
+<span id="cb207-4"></span>
+<span id="cb207-5"><span class="pp">#define ADC_FS       </span><span class="fl">4095.0</span><span class="bu">f</span></span>
+<span id="cb207-6"><span class="pp">#define R_PULLUP     </span><span class="fl">10000.0</span><span class="bu">f</span></span>
+<span id="cb207-7"><span class="pp">#define NTC_R25      </span><span class="fl">10000.0</span><span class="bu">f</span></span>
+<span id="cb207-8"><span class="pp">#define NTC_B        </span><span class="fl">3950.0</span><span class="bu">f</span></span>
+<span id="cb207-9"><span class="pp">#define NTC_T25      </span><span class="fl">298.15</span><span class="bu">f</span></span>
+<span id="cb207-10"></span>
+<span id="cb207-11"><span class="pp">#define TEMP_MIN     </span><span class="fl">0.0</span><span class="bu">f</span></span>
+<span id="cb207-12"><span class="pp">#define TEMP_MAX     </span><span class="fl">45.0</span><span class="bu">f</span></span>
+<span id="cb207-13"></span>
+<span id="cb207-14"><span class="dt">bool</span> NTC_GetTemperature<span class="op">(</span><span class="dt">uint16_t</span> adc<span class="op">,</span></span>
+<span id="cb207-15">                        <span class="dt">float</span> <span class="op">*</span>temperature<span class="op">)</span></span>
+<span id="cb207-16"><span class="op">{</span></span>
+<span id="cb207-17">    <span class="cf">if</span> <span class="op">(</span>temperature <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb207-18">        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb207-19"></span>
+<span id="cb207-20">    <span class="co">// 接近电源轨时判定为异常</span></span>
+<span id="cb207-21">    <span class="co">// 阈值需根据实际温度范围验证</span></span>
+<span id="cb207-22">    <span class="cf">if</span> <span class="op">(</span>adc <span class="op">&lt;=</span> <span class="dv">5</span> <span class="op">||</span> adc <span class="op">&gt;=</span> <span class="dv">4090</span><span class="op">)</span></span>
+<span id="cb207-23">        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb207-24"></span>
+<span id="cb207-25">    <span class="dt">float</span> r_ntc <span class="op">=</span></span>
+<span id="cb207-26">        R_PULLUP <span class="op">*</span> adc <span class="op">/</span> <span class="op">(</span>ADC_FS <span class="op">-</span> adc<span class="op">);</span></span>
+<span id="cb207-27"></span>
+<span id="cb207-28">    <span class="dt">float</span> t_kelvin <span class="op">=</span></span>
+<span id="cb207-29">        <span class="fl">1.0</span><span class="bu">f</span> <span class="op">/</span></span>
+<span id="cb207-30">        <span class="op">(</span><span class="fl">1.0</span><span class="bu">f</span> <span class="op">/</span> NTC_T25 <span class="op">+</span></span>
+<span id="cb207-31">         logf<span class="op">(</span>r_ntc <span class="op">/</span> NTC_R25<span class="op">)</span> <span class="op">/</span> NTC_B<span class="op">);</span></span>
+<span id="cb207-32"></span>
+<span id="cb207-33">    <span class="op">*</span>temperature <span class="op">=</span> t_kelvin <span class="op">-</span> <span class="fl">273.15</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb207-34"></span>
+<span id="cb207-35">    <span class="cf">if</span> <span class="op">(!</span>isfinite<span class="op">(*</span>temperature<span class="op">))</span></span>
+<span id="cb207-36">        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb207-37"></span>
+<span id="cb207-38">    <span class="cf">if</span> <span class="op">(*</span>temperature <span class="op">&lt;</span> <span class="op">-</span><span class="fl">20.0</span><span class="bu">f</span> <span class="op">||</span></span>
+<span id="cb207-39">        <span class="op">*</span>temperature <span class="op">&gt;</span> <span class="fl">80.0</span><span class="bu">f</span><span class="op">)</span></span>
+<span id="cb207-40">        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb207-41"></span>
+<span id="cb207-42">    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb207-43"><span class="op">}</span></span>
+<span id="cb207-44"></span>
+<span id="cb207-45"><span class="dt">bool</span> Battery_ChargeTemperatureOK<span class="op">(</span><span class="dt">uint16_t</span> adc<span class="op">)</span></span>
+<span id="cb207-46"><span class="op">{</span></span>
+<span id="cb207-47">    <span class="dt">float</span> temperature<span class="op">;</span></span>
+<span id="cb207-48"></span>
+<span id="cb207-49">    <span class="co">// 传感器异常时禁止充电</span></span>
+<span id="cb207-50">    <span class="cf">if</span> <span class="op">(!</span>NTC_GetTemperature<span class="op">(</span>adc<span class="op">,</span> <span class="op">&amp;</span>temperature<span class="op">))</span></span>
+<span id="cb207-51">        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb207-52"></span>
+<span id="cb207-53">    <span class="cf">if</span> <span class="op">(</span>temperature <span class="op">&lt;</span> TEMP_MIN <span class="op">||</span></span>
+<span id="cb207-54">        temperature <span class="op">&gt;</span> TEMP_MAX<span class="op">)</span></span>
+<span id="cb207-55">        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb207-56"></span>
+<span id="cb207-57">    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb207-58"><span class="op">}</span></span></code></pre></div>
+<p>该代码仅实现温度计算和示例充电许可判断，尚未经过编译、硬件测试或安全认证。</p>
+<p>量产系统还需要加入采样平均、故障持续时间判断、温度回差、充电电流降额、独立保护及异常状态记录。</p>
+<h3>方案B：BQ24074的TS引脚</h3>
+<p>TI的BQ24074是一款支持单节锂电池充电和Power Path电源路径管理的线性充电芯片，具备外部电池温度检测功能，最大充电电流规格为1.5A。</p>
+<p>TS功能原理简图，非完整充电电路。内部偏置与比较电路为功能抽象。</p>
+<p>BQ24074的TS引脚可以连接电池包内的10kΩ NTC热敏电阻。芯片通过内部温度检测电路判断是否满足充电条件。</p>
+<p>需要特别区分以下两种方案：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>STM32 ADC方案</th>
+<th>BQ24074 TS方案</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>检测方式</td>
+<td>外部电阻分压</td>
+<td>芯片内部偏置检测</td>
+</tr>
+<tr class="even">
+<td>温度计算</td>
+<td>MCU计算</td>
+<td>内部阈值判断</td>
+</tr>
+<tr class="odd">
+<td>温度数值输出</td>
+<td>可以</td>
+<td>TS本身不提供数字温度值</td>
+</tr>
+<tr class="even">
+<td>充电控制</td>
+<td>需要外部控制逻辑</td>
+<td>芯片内部处理</td>
+</tr>
+<tr class="odd">
+<td>灵活性</td>
+<td>较高</td>
+<td>受芯片规格限制</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>BQ24074原厂资料以103AT-2热敏电阻为例，给出了0～50℃的允许温度窗口及相关配置方法。</p>
+<p><strong>注意：103AT-2与本期B3950教学用NTC不能仅因为标称阻值相同就直接互换。</strong> 两者的温阻曲线可能不同，实际充电温度阈值也会改变。</p>
+<p>不要把STM32方案的3.3V上拉分压电路直接照搬到BQ24074的TS引脚。</p>
+<h2>工程避坑：NTC开路与短路</h2>
+<ul>
+<li>正常</li>
+<li>NTC开路</li>
+<li>NTC短路</li>
+</ul>
+<h2>NTC自身发热</h2>
+<p>NTC在测量时也会消耗功率。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mo>=</mo><mfrac><mrow><msubsup><mi>V</mi><mrow><mi>C</mi><mi>C</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub></mrow><msup><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">
+P_{NTC}=
+\frac{V_{CC}^2R_{NTC}}
+{(R_1+R_{NTC})^2}
+</annotation></semantics></math></span></p>
+<p>当NTC阻值等于上拉电阻时，NTC功耗达到该分压电路的理论最大值。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mfrac><msup><mn>3.3</mn><mn>2</mn></msup><mrow><mn>4</mn><mo>×</mo><mn>10000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+P_{MAX}=\frac{3.3^2}{4\times10000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mn>0.27225</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{MAX}=0.27225mW}
+</annotation></semantics></math></span></p>
+<p>假设所选NTC在实际安装条件下的耗散系数为1mW/℃：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>T</mi><mo>=</mo><mfrac><mn>0.27225</mn><mn>1</mn></mfrac><mo>≈</mo><mn>0.27</mn><mi>℃</mi></mrow><annotation encoding="application/x-tex">
+\Delta T=\frac{0.27225}{1}
+\approx0.27℃
+</annotation></semantics></math></span></p>
+<p>这是基于假设耗散系数的理论自热估算，并非某个具体NTC型号的实测温升。耗散系数会受到封装、安装方式及周围介质影响。</p>
+<h2>PCB温度检测位置</h2>
+<p>电池温度传感器应与被测电芯建立良好热耦合，并满足绝缘、机械固定及电池厂商安装要求。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>标称阻值</td>
+<td>根据检测芯片或ADC方案选择</td>
+</tr>
+<tr class="even">
+<td>B值</td>
+<td>必须与软件计算模型匹配</td>
+</tr>
+<tr class="odd">
+<td>阻值精度</td>
+<td>优先考虑1%或更高精度</td>
+</tr>
+<tr class="even">
+<td>温度模型</td>
+<td>高精度应用优先使用原厂R-T表</td>
+</tr>
+<tr class="odd">
+<td>自热误差</td>
+<td>控制测量电流</td>
+</tr>
+<tr class="even">
+<td>热耦合</td>
+<td>NTC贴近实际被测电芯</td>
+</tr>
+<tr class="odd">
+<td>电气绝缘</td>
+<td>避免损伤电池外皮或造成短路</td>
+</tr>
+<tr class="even">
+<td>PCB走线</td>
+<td>远离SW节点、功率电感及高频信号</td>
+</tr>
+<tr class="odd">
+<td>ADC滤波</td>
+<td>滤波电容靠近MCU采样引脚</td>
+</tr>
+<tr class="even">
+<td>故障保护</td>
+<td>检测开路、短路及异常温度</td>
+</tr>
+<tr class="odd">
+<td>温度回差</td>
+<td>避免临界温度反复启停</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>温度回差控制</h2>
+<p>假设教学方案设置：</p>
+<ul>
+<li>低于0℃或高于45℃禁止充电。</li>
+<li>高温停充后，降至42℃才允许恢复。</li>
+<li>低温停充后，升至3℃才允许恢复。</li>
+</ul>
+<p>高温停充及恢复的理论逻辑示意。实际温度阈值应以电芯规格、充电管理方案及安全要求为准。</p>
+<p>温度回差能够防止温度在临界值附近波动时，充电电路频繁开启和关闭。</p>
+<p>需要注意，NTC温度检测不能替代锂电池过充、过放、过流、短路保护，也不能保证检测到电芯内部所有异常发热。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/60-1.svg" alt="图 2　锂电池NTC温度检测电路"></button><figcaption>图 2　锂电池NTC温度检测电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/60-2.svg" alt="图 3　锂电池NTC温度检测电路"></button><figcaption>图 3　锂电池NTC温度检测电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/60-3.svg" alt="图 4　锂电池NTC温度检测电路"></button><figcaption>图 4　锂电池NTC温度检测电路</figcaption></figure>
+</div>

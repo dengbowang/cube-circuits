@@ -1,0 +1,436 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/48-0.svg" alt="图 1　Buck过温保护电路"></button><figcaption>图 1　Buck过温保护电路</figcaption></figure>
+<h2>什么是过温保护？</h2>
+<p>过温保护（Overtemperature Protection，简称OTP），是电源管理芯片用于防止内部半导体器件因温度过高而受到损伤的一种保护机制。</p>
+<p>Buck转换器内部的MOSFET、驱动电路和控制电路在工作过程中都会产生功率损耗。这些损耗最终大部分转化为热量，使芯片内部温度升高。</p>
+<p>当芯片内部温度达到保护门限时，温度检测电路触发保护逻辑，使功率级停止正常开关工作。</p>
+<p>芯片冷却并满足恢复条件后，部分电源芯片可以自动重新启动。</p>
+<p>过温保护是最后一道保护措施，而不是正常的温度控制方式。</p>
+<h2>芯片内部如何检测温度？</h2>
+<p>半导体器件的部分电气参数具有温度相关性。例如，在适当的偏置条件下，PN结的正向电压通常会随温度升高而降低。</p>
+<p>利用这种特性，可以构建片内温度传感电路，再通过比较器和参考电压判断是否超过温度门限。</p>
+<h3>OTP内部保护逻辑等效框图</h3>
+<p>通用OTP功能等效框图，并非TPS54302内部晶体管级原理图。</p>
+<h2>实际芯片案例：TPS54302</h2>
+<p>继续采用前几期使用的TI TPS54302同步Buck芯片，保持电源设计系列的连续性。</p>
+<p>根据TI原厂数据手册SLVSDG6C（2026年3月修订），其关键参数如下。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压范围</td>
+<td>4.5–28V</td>
+</tr>
+<tr class="even">
+<td>标称输出电流</td>
+<td>3A</td>
+</tr>
+<tr class="odd">
+<td>标称开关频率</td>
+<td>400kHz</td>
+</tr>
+<tr class="even">
+<td>高侧MOSFET导通电阻典型值</td>
+<td>85mΩ</td>
+</tr>
+<tr class="odd">
+<td>低侧MOSFET导通电阻典型值</td>
+<td>40mΩ</td>
+</tr>
+<tr class="even">
+<td>推荐工作结温上限</td>
+<td>125°C</td>
+</tr>
+<tr class="odd">
+<td>绝对最大额定结温</td>
+<td>150°C</td>
+</tr>
+<tr class="even">
+<td>典型过温关断门限</td>
+<td>160°C</td>
+</tr>
+<tr class="odd">
+<td>典型温度迟滞</td>
+<td>10°C</td>
+</tr>
+<tr class="even">
+<td>过温打嗝计数</td>
+<td>32768周期</td>
+</tr>
+<tr class="odd">
+<td>标准测试板热阻 RθJA</td>
+<td>118.9°C/W</td>
+</tr>
+<tr class="even">
+<td>官方EVM板热阻 RθJA</td>
+<td>57.2°C/W</td>
+</tr>
+<tr class="odd">
+<td>ΨJT热特性参数</td>
+<td>14°C/W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>原厂注明过温保护相关参数未经生产逐颗测试，不应将160°C视为每一颗芯片都能精确达到的保证门限。</p>
+<p><strong>125°C、150°C和160°C是三个完全不同的概念，不能混用。</strong></p>
+<h3>TPS54302同步降压及OTP功能示意</h3>
+<p>QH和QL使用理想开关等效符号。BOOT、EN及部分内部控制逻辑未画出，实际投板需参考原厂完整应用电路。</p>
+<h3>实际引脚连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚</th>
+<th>编号</th>
+<th>连接要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GND</td>
+<td>1</td>
+<td>电源地及控制参考地</td>
+</tr>
+<tr class="even">
+<td>SW</td>
+<td>2</td>
+<td>连接输出电感</td>
+</tr>
+<tr class="odd">
+<td>VIN</td>
+<td>3</td>
+<td>输入电源及输入去耦电容</td>
+</tr>
+<tr class="even">
+<td>FB</td>
+<td>4</td>
+<td>输出反馈分压中点</td>
+</tr>
+<tr class="odd">
+<td>EN</td>
+<td>5</td>
+<td>使能控制，允许按原厂要求悬空使能</td>
+</tr>
+<tr class="even">
+<td>BOOT</td>
+<td>6</td>
+<td>通过100nF电容连接SW</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>OTP温度检测功能集成在芯片内部，不需要外接温度传感器。</p>
+<h2>过温保护的四种工作状态</h2>
+<ul>
+<li>正常</li>
+<li>升温</li>
+<li>关断</li>
+<li>恢复</li>
+</ul>
+<p>教学状态演示。温度为示例设定值，非实测；开关图展示选定工作瞬间，不包含完整死区及续流过程。</p>
+<h3>正常工作时的电流路径</h3>
+<p>高侧MOSFET导通：</p>
+<p>VIN → QH → SW → L1 → 负载 → GND。</p>
+<p>低侧MOSFET续流：</p>
+<p>GND → QL → SW → L1 → 负载 → GND。</p>
+<p>过温关断后，电感电流不会瞬间消失，剩余能量可以通过续流通路释放。电感电流衰减后，输出电容向负载提供剩余电能，直至输出电压降低。</p>
+<h2>为什么Buck芯片会发热？</h2>
+<p>Buck芯片内部主要存在以下损耗。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>损耗类型</th>
+<th>主要影响因素</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MOSFET导通损耗</td>
+<td>电流、导通电阻、占空比</td>
+</tr>
+<tr class="even">
+<td>MOSFET开关损耗</td>
+<td>输入电压、电流、开关频率、开关速度</td>
+</tr>
+<tr class="odd">
+<td>栅极驱动损耗</td>
+<td>栅极电荷、驱动电压、开关频率</td>
+</tr>
+<tr class="even">
+<td>死区及体二极管损耗</td>
+<td>死区时间、电流、二极管压降</td>
+</tr>
+<tr class="odd">
+<td>内部控制电路损耗</td>
+<td>工作电压及内部电路功耗</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>外部电感、电容及PCB走线也存在损耗，但这些损耗不能全部直接算作芯片自身功耗。</p>
+<h2>MOSFET导通损耗计算</h2>
+<p>设定教学设计条件：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>VOUT</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>IOUT</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>L</td>
+<td>10μH</td>
+</tr>
+<tr class="odd">
+<td>fSW</td>
+<td>400kHz</td>
+</tr>
+<tr class="even">
+<td>QH导通电阻</td>
+<td>85mΩ</td>
+</tr>
+<tr class="odd">
+<td>QL导通电阻</td>
+<td>40mΩ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>理想Buck占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>≈</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mn>5</mn><mn>12</mn></mfrac><mo>=</mo><mn>0.4167</mn></mrow><annotation encoding="application/x-tex">
+D\approx\frac{V_{OUT}}{V_{IN}}
+=\frac{5}{12}=0.4167
+</annotation></semantics></math></span></p>
+<p>电感电流纹波：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{(V_{IN}-V_{OUT})D}{Lf_{SW}}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.729</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.729A}
+</annotation></semantics></math></span></p>
+<p>连续导通模式下，电感电流有效值近似满足：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow><mn>2</mn></msubsup><mo>=</mo><msubsup><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mo>+</mo><mfrac><mrow><mi>Δ</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><mn>12</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,RMS}^2=I_{OUT}^2+\frac{\Delta I_L^2}{12}
+</annotation></semantics></math></span></p>
+<p>MOSFET总导通损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>C</mi><mi>O</mi><mi>N</mi><mi>D</mi></mrow></msub><mo>≈</mo><msubsup><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow><mn>2</mn></msubsup><mrow><mo form="prefix" stretchy="true">[</mo><mi>D</mi><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>H</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>L</mi></mrow></msub><mo form="postfix" stretchy="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">
+P_{COND}\approx I_{L,RMS}^2
+[D R_{DS,H}+(1-D)R_{DS,L}]
+</annotation></semantics></math></span></p>
+<p>代入得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>C</mi><mi>O</mi><mi>N</mi><mi>D</mi></mrow></msub><mo>≈</mo><mn>9.0443</mn><mo>×</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>0.4167</mn><mo>×</mo><mn>0.085</mn><mo>+</mo><mn>0.5833</mn><mo>×</mo><mn>0.04</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+P_{COND}\approx9.0443
+\times(0.4167\times0.085
++0.5833\times0.04)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>C</mi><mi>O</mi><mi>N</mi><mi>D</mi></mrow></msub><mo>≈</mo><mn>0.531</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{COND}\approx0.531W}
+</annotation></semantics></math></span></p>
+<p>这只是基于25°C典型导通电阻的理论估算，不包含开关损耗和其他内部损耗。</p>
+<p>实际结温升高时，MOSFET导通电阻通常也会升高，导致导通损耗进一步增加。</p>
+<h2>三个重要温度参数</h2>
+<p>芯片封装散热路径通用示意，非TPS54302实际封装剖面。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>TA</td>
+<td>芯片周围的环境温度</td>
+</tr>
+<tr class="even">
+<td>TJ</td>
+<td>芯片内部半导体结温</td>
+</tr>
+<tr class="odd">
+<td>TTOP</td>
+<td>芯片封装顶部温度</td>
+</tr>
+<tr class="even">
+<td>RθJA</td>
+<td>结到环境热阻</td>
+</tr>
+<tr class="odd">
+<td>ΨJT</td>
+<td>结温与封装顶部温度的热特性参数</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>结温计算公式</h2>
+<p>在稳态、且实际散热条件与所采用热阻相符时，可以近似计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><msub><mi>P</mi><mrow><mi>I</mi><mi>C</mi></mrow></msub><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{T_J=T_A+P_{IC}R_{\theta JA}}
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<ul class="eq">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>：芯片结温，单位°C。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>A</mi></msub><annotation encoding="application/x-tex">T_A</annotation></semantics></math>：环境温度，单位°C。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>I</mi><mi>C</mi></mrow></msub><annotation encoding="application/x-tex">P_{IC}</annotation></semantics></math>：芯片自身功率损耗，单位W。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>：结到环境热阻，单位°C/W。</li>
+</ul>
+<p>热阻不是脱离PCB和环境条件后仍保持不变的固定常数。</p>
+<h2>相同芯片，不同PCB的温升对比</h2>
+<p>假设环境温度为40°C，芯片自身总损耗为0.8W。</p>
+<p>这里的0.8W是为了展示热设计影响而选取的教学假设值，不是实际测得的TPS54302功耗。</p>
+<p>使用原厂标准测试板热阻118.9°C/W：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>40</mn><mo>+</mo><mn>0.8</mn><mo>×</mo><mn>118.9</mn></mrow><annotation encoding="application/x-tex">
+T_J=40+0.8\times118.9
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>135.12</mn><mi>°</mi><mi>C</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{T_J=135.12°C}
+</annotation></semantics></math></span></p>
+<p>使用官方EVM板热阻57.2°C/W：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>40</mn><mo>+</mo><mn>0.8</mn><mo>×</mo><mn>57.2</mn></mrow><annotation encoding="application/x-tex">
+T_J=40+0.8\times57.2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>85.76</mn><mi>°</mi><mi>C</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{T_J=85.76°C}
+</annotation></semantics></math></span></p>
+<h3>不同散热条件下的理论结温</h3>
+<p>环境温度40°C · 芯片损耗0.8W</p>
+<h2>36°C</h2>
+<p>采用原厂两种不同测试板热阻进行计算，不代表任意两块实际PCB一定存在相同温差。</p>
+<p>这就是为什么同样一颗电源芯片，在不同PCB上可能表现出完全不同的温升和带载能力。</p>
+<h2>为什么过温保护后会反复重启？</h2>
+<p>TPS54302的典型过温关断门限为160°C，典型温度迟滞为10°C。</p>
+<p>温度恢复条件对应的典型结温约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>R</mi><mi>E</mi><mi>C</mi></mrow></msub><mo>≈</mo><mn>160</mn><mo>−</mo><mn>10</mn><mo>=</mo><mn>150</mn><mi>°</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">
+T_{REC}\approx160-10=150°C
+</annotation></semantics></math></span></p>
+<p>同时，原厂列出了32768个周期的过温打嗝计数。</p>
+<p>按照400kHz标称开关频率换算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mn>32768</mn><mn>400000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{32768}{400000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>81.92</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx81.92ms}
+</annotation></semantics></math></span></p>
+<p>该结果是计数对应的标称时间，不代表芯片一定在81.92ms后恢复输出。实际恢复还受温度条件、内部控制逻辑及振荡器频率影响。</p>
+<p>如果芯片恢复工作后，功率损耗仍然过大，温度就可能再次上升并触发保护。</p>
+<h3>过温保护反复重启理论时序</h3>
+<p>定性理论波形，时间轴未按比例绘制。实际输出下降速度取决于负载、输出电容和其他供电路径，并不一定降至0V。</p>
+<p>这种现象在散热不良的电源模块、密闭工业控制箱和高温环境下尤其值得关注。</p>
+<h2>如何通过PCB降低芯片温度？</h2>
+<p>铜皮面积小、连接细长、热量集中。</p>
+<p>合理铺铜、地层连接、散热过孔。</p>
+<p>以上是散热概念示意，不是实际封装焊盘或可直接投板的铜皮布局。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>PCB设计项目</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GND铜皮</td>
+<td>在满足电气连接要求的前提下扩大散热面积</td>
+</tr>
+<tr class="even">
+<td>散热过孔</td>
+<td>将适当的地铜连接至内层或底层</td>
+</tr>
+<tr class="odd">
+<td>PCB层数</td>
+<td>可考虑四层板及完整地平面</td>
+</tr>
+<tr class="even">
+<td>铜厚</td>
+<td>根据电流和温升要求选择</td>
+</tr>
+<tr class="odd">
+<td>SW铜皮</td>
+<td>控制面积，不能为了散热无限扩大</td>
+</tr>
+<tr class="even">
+<td>输入电容</td>
+<td>紧靠VIN与GND，缩小高频电流回路</td>
+</tr>
+<tr class="odd">
+<td>电感位置</td>
+<td>避免其发热进一步抬高芯片局部环境温度</td>
+</tr>
+<tr class="even">
+<td>FB走线</td>
+<td>远离SW高频开关节点</td>
+</tr>
+<tr class="odd">
+<td>外壳设计</td>
+<td>考虑密闭空间内的实际温升</td>
+</tr>
+<tr class="even">
+<td>器件选型</td>
+<td>高功耗场景优先考虑热性能更好的封装</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>特别注意：TPS54302采用六引脚SOT-23类封装，没有独立的裸露散热焊盘。不能直接套用带EP散热焊盘芯片的布局方式。</p>
+<p><strong>PCB散热不是简单地把所有铜皮都画大，而是兼顾热传导、电流回路和EMI。</strong></p>
+<h2>3A芯片一定能长期输出3A吗？</h2>
+<p>不一定。额定输出电流还受到输入输出电压、环境温度、开关损耗、PCB散热以及电感能力等条件限制。</p>
+<p>根据结温预算，可以反推允许的芯片损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>I</mi><mi>C</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>T</mi><mrow><mi>J</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>T</mi><mi>A</mi></msub></mrow><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+P_{IC,max}=
+\frac{T_{J,max}-T_A}{R_{\theta JA}}
+</annotation></semantics></math></span></p>
+<p>假设环境温度为60°C，推荐工作结温上限为125°C。</p>
+<p>标准测试板：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>I</mi><mi>C</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>125</mn><mo>−</mo><mn>60</mn></mrow><mn>118.9</mn></mfrac><mo>≈</mo><mn>0.547</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{IC,max}=\frac{125-60}{118.9}
+\approx0.547W
+</annotation></semantics></math></span></p>
+<p>官方EVM板：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>I</mi><mi>C</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>125</mn><mo>−</mo><mn>60</mn></mrow><mn>57.2</mn></mfrac><mo>≈</mo><mn>1.136</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{IC,max}=\frac{125-60}{57.2}
+\approx1.136W
+</annotation></semantics></math></span></p>
+<p>这两个数值是理论损耗上限，并未预留额外可靠性裕量。</p>
+<p>对于长期运行的工业产品，应设置低于125°C的内部结温设计目标，并根据实际产品环境进行降额。</p>
+<h2>如何通过实测估算芯片结温？</h2>
+<p>很多工程师使用红外热像仪测量芯片表面温度，但表面温度不等于结温。</p>
+<p>在满足热特性参数适用条件时，可以使用：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><msub><mi>T</mi><mrow><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>+</mo><msub><mi>Ψ</mi><mrow><mi>J</mi><mi>T</mi></mrow></msub><msub><mi>P</mi><mrow><mi>I</mi><mi>C</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+T_J\approx T_{TOP}+\Psi_{JT}P_{IC}
+</annotation></semantics></math></span></p>
+<p>TPS54302的ΨJT为14°C/W。</p>
+<p>假设测得封装顶部温度为90°C，且芯片自身损耗为0.8W：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>90</mn><mo>+</mo><mn>14</mn><mo>×</mo><mn>0.8</mn></mrow><annotation encoding="application/x-tex">
+T_J\approx90+14\times0.8
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>101.2</mn><mi>°</mi><mi>C</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{T_J\approx101.2°C}
+</annotation></semantics></math></span></p>
+<p>这里的90°C和0.8W均为教学假设，并非本期真实实验数据。</p>
+<p>另外，ΨJT是热特性参数，不应直接等同于结到外壳的热阻RθJC。</p>
+<h3>建议的硬件验证项目</h3>
+<p>不建议为了验证OTP而在普通成品板上故意将芯片加热至160°C，因为这已经超过原厂绝对最大额定结温。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/48-1.svg" alt="图 2　Buck过温保护电路"></button><figcaption>图 2　Buck过温保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/48-2.svg" alt="图 3　Buck过温保护电路"></button><figcaption>图 3　Buck过温保护电路</figcaption></figure>
+</div>

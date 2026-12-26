@@ -1,0 +1,374 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/46-0.svg" alt="图 1　Buck打嗝保护电路（Hiccup Mode）"></button><figcaption>图 1　Buck打嗝保护电路（Hiccup Mode）</figcaption></figure>
+<h2>什么是打嗝保护？</h2>
+<p>打嗝保护（Hiccup Mode Protection）是开关电源常用的一种过载和短路保护机制。</p>
+<p>当电源检测到持续过流时，控制芯片停止功率开关工作，等待一段时间后自动尝试重新启动。</p>
+<p>如果故障仍然存在，芯片再次进入保护状态；如果故障已经解除，则恢复正常供电。</p>
+<p>由于这种工作方式类似于间歇性的打嗝，因此被称为打嗝保护。</p>
+<p>它的主要目的不是进一步降低瞬时峰值电流，而是通过减少持续故障期间的工作时间，降低平均功耗和热应力。</p>
+<p>打嗝保护通用状态流程图，非芯片内部数字逻辑的完整实现。</p>
+<h2>实际芯片案例：TPS54302</h2>
+<p>本期采用德州仪器（TI）的TPS54302同步降压转换器作为教学案例。</p>
+<p>它内部集成高侧和低侧MOSFET，具有峰值电流模式控制、软启动、过流保护、打嗝保护以及过温保护功能。</p>
+<p>SOT-23-6封装 · 内置功率MOSFET</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂资料</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压范围</td>
+<td>4.5–28V</td>
+</tr>
+<tr class="even">
+<td>额定连续输出电流</td>
+<td>3A</td>
+</tr>
+<tr class="odd">
+<td>高侧MOSFET导通电阻</td>
+<td>85mΩ</td>
+</tr>
+<tr class="even">
+<td>低侧MOSFET导通电阻</td>
+<td>40mΩ</td>
+</tr>
+<tr class="odd">
+<td>内部软启动时间</td>
+<td>5ms</td>
+</tr>
+<tr class="even">
+<td>标称开关频率</td>
+<td>400kHz</td>
+</tr>
+<tr class="odd">
+<td>持续过载判定计数</td>
+<td>512周期</td>
+</tr>
+<tr class="even">
+<td>打嗝关断等待计数</td>
+<td>16384周期</td>
+</tr>
+<tr class="odd">
+<td>过温关断典型温度</td>
+<td>160℃</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>SOT-23-6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>特别注意：TI官方产品页面列出的固定开关频率为400kHz，而Rev.C数据手册的扩频章节存在500kHz中心频率的描述。因此，本期时间计算统一采用400kHz作为标称教学条件，实际打嗝时间需要结合内部计时时钟和实测波形确认，不能直接作为保证值。</p>
+<h3>TPS54302打嗝保护功能等效原理图</h3>
+<p>QH、QL采用理想开关等效符号。图中省略BOOT自举电容、EN连接、体二极管及部分内部控制信号，不可直接作为投板原理图。</p>
+<h3>电气连接说明</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>正确连接</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>接12V输入电源</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>QH</td>
+<td>内部高侧MOSFET，连接VIN与SW</td>
+</tr>
+<tr class="even">
+<td>QL</td>
+<td>内部低侧MOSFET，连接SW与GND</td>
+</tr>
+<tr class="odd">
+<td>L1</td>
+<td>SW与VOUT之间</td>
+</tr>
+<tr class="even">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>VOUT与FB之间</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>FB与GND之间</td>
+</tr>
+<tr class="odd">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>BOOT电容</td>
+<td>BOOT与SW之间</td>
+</tr>
+<tr class="odd">
+<td>EN</td>
+<td>按原厂要求配置使能或欠压启动条件</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本芯片已经集成打嗝保护逻辑，不需要额外使用555定时器或外部RC电路实现打嗝计时。</p>
+<h2>四种工作状态及电流路径</h2>
+<ul>
+<li>正常</li>
+<li>过流</li>
+<li>等待</li>
+<li>重启</li>
+</ul>
+<p>理论功能演示。未绘制MOSFET体二极管、死区及输出电容瞬态放电电流。</p>
+<h3>状态一：正常工作</h3>
+<p>高侧MOSFET导通时：</p>
+<p>VIN → QH → L1 → 负载 → GND。</p>
+<p>高侧MOSFET关断、低侧MOSFET导通时：</p>
+<p>GND → QL → SW → L1 → 负载 → GND。</p>
+<p>同步Buck利用低侧MOSFET代替传统非同步Buck的续流二极管，以降低正常工作时的导通损耗。</p>
+<h3>状态二：发生持续过流</h3>
+<p>负载电流增大时，内部电流检测电路限制功率开关电流。</p>
+<p>如果过载持续达到内部设定的512周期判定条件，芯片进入打嗝关断状态。</p>
+<h3>状态三：停止开关并等待</h3>
+<p>芯片停止正常PWM开关工作，进入内部计时等待阶段。</p>
+<p>需要注意，功率开关停止并不意味着电感电流立即变成零，也不意味着输入电流完全为零。</p>
+<h3>状态四：自动尝试重启</h3>
+<p>等待结束后，芯片重新执行启动过程。</p>
+<p>故障解除则恢复输出；故障仍存在则继续保护循环。</p>
+<h3>短路发生、间歇重启与故障恢复</h3>
+<p>理论时序示意，时间轴经过压缩，不按真实周期比例绘制。硬短路期间VOUT接近0V；故障解除后可能仍需等待下一次重启。</p>
+<p>打嗝保护最明显的波形特征是：<strong>短时间的开关脉冲簇，与较长时间的停止开关交替出现。</strong></p>
+<p>它与普通轻载跳脉冲模式不同，不能仅凭SW波形存在间歇性就判断电源进入短路保护。</p>
+<h2>关键参数计算实例</h2>
+<p>采用以下教学设计条件：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>电感</td>
+<td>10μH</td>
+</tr>
+<tr class="odd">
+<td>标称开关频率</td>
+<td>400kHz</td>
+</tr>
+<tr class="even">
+<td>持续过载判定计数</td>
+<td>512</td>
+</tr>
+<tr class="odd">
+<td>关断等待计数</td>
+<td>16384</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>正常工作电感峰值电流</h2>
+<p>理想Buck占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mn>5</mn><mn>12</mn></mfrac><mo>≈</mo><mn>41.67</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{V_{OUT}}{V_{IN}}
+=\frac{5}{12}\approx41.67\%
+</annotation></semantics></math></span></p>
+<p>电感纹波电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{(V_{IN}-V_{OUT})D}{Lf_{SW}}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>7</mn><mo>×</mo><mn>0.4167</mn></mrow><mrow><mn>10</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>400000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{7\times0.4167}
+{10\times10^{-6}\times400000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.729</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.729A}
+</annotation></semantics></math></span></p>
+<p>电感峰值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L(PEAK)}=I_{OUT}+\frac{\Delta I_L}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>3.365</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L(PEAK)}\approx3.365A}
+</annotation></semantics></math></span></p>
+<p>电感谷值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>V</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>E</mi><mi>Y</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>2.635</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L(VALLEY)}\approx2.635A}
+</annotation></semantics></math></span></p>
+<p>这些数值是正常稳压、连续导通模式下的理论计算结果，不代表短路期间的电流峰值。</p>
+<h2>持续过载判定时间</h2>
+<p>假设内部计时时钟等于400kHz：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>d</mi><mi>e</mi><mi>t</mi><mi>e</mi><mi>c</mi><mi>t</mi></mrow></msub><mo>=</mo><mfrac><mn>512</mn><mn>400000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+t_{detect}=\frac{512}{400000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>d</mi><mi>e</mi><mi>t</mi><mi>e</mi><mi>c</mi><mi>t</mi></mrow></msub><mo>≈</mo><mn>1.28</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{detect}\approx1.28ms}
+</annotation></semantics></math></span></p>
+<h2>打嗝关断等待时间</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>w</mi><mi>a</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mfrac><mn>16384</mn><mn>400000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+t_{wait}=\frac{16384}{400000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>w</mi><mi>a</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>≈</mo><mn>40.96</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{wait}\approx40.96ms}
+</annotation></semantics></math></span></p>
+<p>以上时间均为根据原厂周期计数和假定时钟频率得到的理论估算，不是示波器实测结果。</p>
+<h2>为什么打嗝保护可以降低发热？</h2>
+<p>在一个简化模型中，假设每次故障工作阶段持续1.28ms，关断等待阶段持续40.96ms，并忽略额外的启动时间。</p>
+<p>故障工作时间占比为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>h</mi><mi>i</mi><mi>c</mi><mi>c</mi><mi>u</mi><mi>p</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>t</mi><mrow><mi>a</mi><mi>c</mi><mi>t</mi><mi>i</mi><mi>v</mi><mi>e</mi></mrow></msub><mrow><msub><mi>t</mi><mrow><mi>a</mi><mi>c</mi><mi>t</mi><mi>i</mi><mi>v</mi><mi>e</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>w</mi><mi>a</mi><mi>i</mi><mi>t</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D_{hiccup}=
+\frac{t_{active}}{t_{active}+t_{wait}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>h</mi><mi>i</mi><mi>c</mi><mi>c</mi><mi>u</mi><mi>p</mi></mrow></msub><mo>=</mo><mfrac><mn>1.28</mn><mrow><mn>1.28</mn><mo>+</mo><mn>40.96</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D_{hiccup}=
+\frac{1.28}{1.28+40.96}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>D</mi><mrow><mi>h</mi><mi>i</mi><mi>c</mi><mi>c</mi><mi>u</mi><mi>p</mi></mrow></msub><mo>≈</mo><mn>3.03</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D_{hiccup}\approx3.03\%}
+</annotation></semantics></math></span></p>
+<p>假设持续限流时的功率损耗为2W，且等待期间的损耗可以忽略，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>A</mi><mi>V</mi><mi>G</mi></mrow></msub><mo>≈</mo><mn>2</mn><mi>W</mi><mo>×</mo><mn>3.03</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+P_{AVG}\approx2W\times3.03\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>A</mi><mi>V</mi><mi>G</mi></mrow></msub><mo>≈</mo><mn>60.6</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{AVG}\approx60.6mW}
+</annotation></semantics></math></span></p>
+<h3>简化模型下的故障平均功耗对比</h3>
+<p>假设性功耗模型，用于解释工作时间占比的影响，不是TPS54302的实测功耗或原厂保证值。</p>
+<p>实际平均功耗还包括软启动、内部静态功耗、电感损耗、MOSFET开关损耗以及其他故障瞬态损耗。因此，不能直接宣称TPS54302的短路功耗一定降低96.97%。</p>
+<h2>几种过流保护方式的区别</h2>
+<p>定性故障电流波形示意，非同一芯片在相同测试条件下的实测对比。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>保护方式</th>
+<th>自动恢复</th>
+<th>持续故障时的特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>逐周期限流</td>
+<td>通常支持</td>
+<td>可能持续开关</td>
+</tr>
+<tr class="even">
+<td>恒流限制</td>
+<td>通常支持</td>
+<td>可能持续输出较大电流</td>
+</tr>
+<tr class="odd">
+<td>频率折返</td>
+<td>通常支持</td>
+<td>降低开关频率</td>
+</tr>
+<tr class="even">
+<td>打嗝保护</td>
+<td>支持</td>
+<td>间歇性重启</td>
+</tr>
+<tr class="odd">
+<td>锁存关断</td>
+<td>通常需要复位</td>
+<td>停止正常输出</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际电源芯片可能同时使用多种保护机制，并不是只能选择其中一种。</p>
+<h2>工程应用场景</h2>
+<p>打嗝保护适合许多可能发生持续过载、负载短路或接线故障的低压电源应用，例如工业控制板、通信设备、嵌入式系统、传感器供电和普通消费电子设备。</p>
+<p>对于工业控制板，需要特别注意一个问题：电源反复重启可能导致MCU、继电器或者其他执行器反复进入上电状态。</p>
+<p>因此，打嗝保护并不能替代系统级故障处理。对于不允许故障后自动恢复的设备，应考虑锁存保护、独立电子保险丝或其他安全控制措施。</p>
+<h3>同步Buck关键PCB布局示意</h3>
+<p>PCB功能布局示意，不代表TPS54302真实封装焊盘及引脚位置。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电容</td>
+<td>尽可能靠近VIN和GND</td>
+</tr>
+<tr class="even">
+<td>自举电容</td>
+<td>靠近BOOT和SW引脚</td>
+</tr>
+<tr class="odd">
+<td>SW铜皮</td>
+<td>控制面积，降低寄生耦合</td>
+</tr>
+<tr class="even">
+<td>FB反馈</td>
+<td>远离SW及电感高频节点</td>
+</tr>
+<tr class="odd">
+<td>电感Isat</td>
+<td>核查最大故障电流及饱和特性</td>
+</tr>
+<tr class="even">
+<td>电感Irms</td>
+<td>核查正常工作温升</td>
+</tr>
+<tr class="odd">
+<td>输出电容</td>
+<td>考虑有效容量、ESR及启动浪涌</td>
+</tr>
+<tr class="even">
+<td>芯片散热</td>
+<td>按原厂布局及铜皮建议设计</td>
+</tr>
+<tr class="odd">
+<td>上游电源</td>
+<td>检查是否因重启浪涌触发自身保护</td>
+</tr>
+<tr class="even">
+<td>故障恢复</td>
+<td>检查MCU及执行器是否出现异常动作</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>特别容易忽略的问题：输出电容放电</h3>
+<p>当输出端发生硬短路时，即使芯片已经进入打嗝保护，输出电容仍然可能通过短路点快速放电。</p>
+<p>输出电容储存的能量为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12CV^2
+</annotation></semantics></math></span></p>
+<p>假设输出有效电容量为44μF，输出电压为5V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>44</mn><mi>μ</mi><mi>F</mi><mo>×</mo><msup><mn>5</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12\times44\mu F\times5^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mn>0.55</mn><mi>m</mi><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_C=0.55mJ}
+</annotation></semantics></math></span></p>
+<p>打嗝保护无法消除这部分已经储存在电容中的能量。因此，某些对短路能量敏感的负载仍需要独立的输出保护电路。</p>

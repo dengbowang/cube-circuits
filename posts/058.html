@@ -1,0 +1,578 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/58-0.svg" alt="图 1　锂电池电量检测电路"></button><figcaption>图 1　锂电池电量检测电路</figcaption></figure>
+<h2>为什么需要电池电压检测电路？</h2>
+<p>在便携式仪器、无线传感器、物联网终端以及手持电子设备中，单片机需要实时或定时检测电池电压，以实现低电量提醒、自动关机、充电状态辅助判断和低功耗管理。</p>
+<p>普通单节4.2V充电体系的锂离子电池，其最高正常充电电压高于3.3V单片机的ADC测量范围。</p>
+<p>因此，不能直接将电池正极连接到ADC引脚。</p>
+<p>最简单的解决方案就是使用两个电阻构成分压电路，将电池电压降低至ADC允许的测量范围，再通过软件计算还原电池电压。</p>
+<h2>经典ADC电阻分压电路</h2>
+<p>基础分压采样电路。省略STM32最小系统及电源去耦。VBAT应取自适当的受保护电池电源节点，GND为系统参考地。</p>
+<h3>电路连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1：100kΩ</td>
+<td>VBAT与VADC之间</td>
+</tr>
+<tr class="even">
+<td>R2：100kΩ</td>
+<td>VADC与GND之间</td>
+</tr>
+<tr class="odd">
+<td>C1：100nF</td>
+<td>VADC与GND之间</td>
+</tr>
+<tr class="even">
+<td>STM32 PA0</td>
+<td>连接VADC</td>
+</tr>
+<tr class="odd">
+<td>STM32 VDDA</td>
+<td>3.3V模拟电源</td>
+</tr>
+<tr class="even">
+<td>STM32 VSSA</td>
+<td>系统参考地</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>C1为非极性陶瓷电容，用于降低采样节点的噪声，并在合理的采样间隔下为ADC内部采样电容提供局部电荷。</p>
+<p>注意：加入C1后必须重新评估节点建立时间，不能认为电容越大，采样就一定越准确。</p>
+<h2>电阻分压计算</h2>
+<p>根据串联电阻分压原理：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{ADC}=V_{BAT}\frac{R_2}{R_1+R_2}
+</annotation></semantics></math></span></p>
+<p>当R1与R2均为100kΩ时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+V_{ADC}=\frac{V_{BAT}}{2}
+</annotation></semantics></math></span></p>
+<p>当电池充满，电压为4.2V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>4.2</mn><mo>×</mo><mn>0.5</mn><mo>=</mo><mn>2.1</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{ADC}=4.2\times0.5=2.1V
+</annotation></semantics></math></span></p>
+<p>2.1V低于正常供电条件下3.3V的ADC参考电压，因此具有一定测量余量。</p>
+<p>软件还原公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mfrac><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow><msub><mi>R</mi><mn>2</mn></msub></mfrac></mrow><annotation encoding="application/x-tex">
+V_{BAT}=V_{ADC}\frac{R_1+R_2}{R_2}
+</annotation></semantics></math></span></p>
+<h2>12位ADC转换计算</h2>
+<p>12位ADC具有4096个量化等级，输出数字码范围为0～4095。</p>
+<p>常用满量程端点近似换算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>≈</mo><mfrac><mi>D</mi><mn>4095</mn></mfrac><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{ADC}\approx\frac{D}{4095}V_{REF}
+</annotation></semantics></math></span></p>
+<p>其中D为ADC转换结果。</p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo>≈</mo><mfrac><mi>D</mi><mn>4095</mn></mfrac><mo>×</mo><mn>3.3</mn><mo>×</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">
+V_{BAT}\approx\frac{D}{4095}
+\times3.3\times2
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电池电压</th>
+<th>ADC输入电压</th>
+<th>近似ADC码值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4.20V</td>
+<td>2.100V</td>
+<td>2606</td>
+</tr>
+<tr class="even">
+<td>4.00V</td>
+<td>2.000V</td>
+<td>2482</td>
+</tr>
+<tr class="odd">
+<td>3.85V</td>
+<td>1.925V</td>
+<td>2389</td>
+</tr>
+<tr class="even">
+<td>3.70V</td>
+<td>1.850V</td>
+<td>2296</td>
+</tr>
+<tr class="odd">
+<td>3.50V</td>
+<td>1.750V</td>
+<td>2172</td>
+</tr>
+<tr class="even">
+<td>3.30V</td>
+<td>1.650V</td>
+<td>2048</td>
+</tr>
+<tr class="odd">
+<td>3.00V</td>
+<td>1.500V</td>
+<td>1861</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上均为理想计算值，未考虑参考电压误差、ADC非线性、漏电流及电阻精度。</p>
+<h2>分压电阻越大越好吗？</h2>
+<p>这是低功耗硬件设计中非常容易遇到的问题。</p>
+<p>电阻越大，电池静态消耗越低，但ADC看到的信号源阻抗也越高。</p>
+<p>分压电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I=\frac{V_{BAT}}{R_1+R_2}
+</annotation></semantics></math></span></p>
+<p>ADC输入端的戴维南等效电阻为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><mo>∥</mo><msub><mi>R</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">
+R_{TH}=R_1\parallel R_2
+</annotation></semantics></math></span></p>
+<p>以4.2V电池、上下分压电阻相等为例：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>R1 / R2</th>
+<th>分压电流</th>
+<th>等效源阻抗</th>
+<th>30天理论耗电</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10kΩ / 10kΩ</td>
+<td>210μA</td>
+<td>5kΩ</td>
+<td>151.2mAh</td>
+</tr>
+<tr class="even">
+<td>47kΩ / 47kΩ</td>
+<td>44.68μA</td>
+<td>23.5kΩ</td>
+<td>32.17mAh</td>
+</tr>
+<tr class="odd">
+<td>100kΩ / 100kΩ</td>
+<td>21μA</td>
+<td>50kΩ</td>
+<td>15.12mAh</td>
+</tr>
+<tr class="even">
+<td>470kΩ / 470kΩ</td>
+<td>4.47μA</td>
+<td>235kΩ</td>
+<td>3.22mAh</td>
+</tr>
+<tr class="odd">
+<td>1MΩ / 1MΩ</td>
+<td>2.1μA</td>
+<td>500kΩ</td>
+<td>1.51mAh</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>不同分压电阻的静态电流</h3>
+<p>上下电阻相等、电池电压恒定为4.2V时的理论结果。</p>
+<p>对于一块1000mAh电池，10kΩ+10kΩ分压电路持续工作30天，理论上仅分压支路就会消耗约15.1%的标称容量。</p>
+<p>但是，直接将电阻提高到兆欧级，也可能因为ADC输入漏电、采样建立时间及PCB表面污染等因素产生较大误差。</p>
+<h2>ADC内部采样电路</h2>
+<p>STM32的SAR ADC并不是一个无限输入阻抗的理想电压表。其内部包含模拟开关和采样保持电容。</p>
+<p>简化的SAR ADC输入模型，省略内部开关电阻、寄生电容和部分转换电路。</p>
+<p>采样开关闭合后，信号源需要给内部采样电容充电。如果信号源阻抗过高，而ADC采样时间又过短，内部电容可能无法充分建立到目标电压。</p>
+<p>ST官方AN2834应用笔记指出，ADC采样时间应结合信号源阻抗、内部采样电容、外部电容和目标精度进行设计。</p>
+<p>对于简化的一阶RC模型：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>s</mi></msub><mo>≥</mo><msub><mi>R</mi><mrow><mi>E</mi><mi>Q</mi></mrow></msub><msub><mi>C</mi><mrow><mi>S</mi><mi>H</mi></mrow></msub><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><msup><mn>2</mn><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t_s\geq R_{EQ}C_{SH}\ln(2^{N+1})
+</annotation></semantics></math></span></p>
+<p>12位ADC若要求满量程阶跃的建立误差不超过半个LSB：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>s</mi></msub><mo>≳</mo><mn>9.01</mn><msub><mi>R</mi><mrow><mi>E</mi><mi>Q</mi></mrow></msub><msub><mi>C</mi><mrow><mi>S</mi><mi>H</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+t_s\gtrsim9.01R_{EQ}C_{SH}
+</annotation></semantics></math></span></p>
+<p>其中REQ需要包含实际相关的源阻抗和采样开关电阻。具体参数应以所用MCU的数据手册为准。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0.1 to 12</p>
+<p><strong>Step:</strong> 0.1</p>
+</blockquote>
+<p>满量程阶跃、单时间常数模型。不是STM32实际采样波形。</p>
+<h2>进阶电路：MOS管控制低功耗采样</h2>
+<p>对于需要长期待机的电池设备，可以增加一个高边PMOS开关，仅在需要测量时接通分压电路。</p>
+<p>高边开关采样功能示意。Q1为PMOS，Q2为NMOS；实际选型及封装引脚必须核对数据手册。</p>
+<h3>参考器件与连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>参考型号或参数</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>AO3401A类PMOS</td>
+<td>高边采样开关</td>
+</tr>
+<tr class="even">
+<td>Q2</td>
+<td>AO3400A类逻辑电平NMOS</td>
+<td>PMOS栅极控制</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>100kΩ</td>
+<td>上分压电阻</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>100kΩ</td>
+<td>下分压电阻</td>
+</tr>
+<tr class="odd">
+<td>R3</td>
+<td>100kΩ</td>
+<td>PMOS栅源上拉</td>
+</tr>
+<tr class="even">
+<td>R4</td>
+<td>100kΩ</td>
+<td>NMOS栅极下拉</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF</td>
+<td>采样滤波电容</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Q1的源极连接VBAT，漏极连接R1上端；Q1的体二极管阳极在漏极、阴极在源极。</p>
+<p>Q2的漏极连接Q1栅极，源极连接GND，栅极连接MCU控制信号EN。</p>
+<p>这里增加Q2的原因是：电池电压可能高于MCU的GPIO高电平，直接使用3.3V GPIO控制高边PMOS，不能在所有情况下可靠关断。</p>
+<h3>两种工作状态</h3>
+<ul>
+<li>开启</li>
+<li>关闭</li>
+</ul>
+<p>开关等效模型。忽略MOS管漏电、导通压降及MCU控制端消耗；关闭后的ADC电压为充分放电后的结果。</p>
+<h3>低功耗效果计算</h3>
+<p>假设每隔10秒测量一次，每次开启采样电路50ms。</p>
+<p>开启占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mn>50</mn><mi>m</mi><mi>s</mi></mrow><mrow><mn>10</mn><mi>s</mi></mrow></mfrac><mo>=</mo><mn>0.5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{50ms}{10s}=0.5\%
+</annotation></semantics></math></span></p>
+<p>开启期间，分压电路消耗21μA，PMOS栅极上拉支路消耗42μA。</p>
+<p>电池侧平均采样电流近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>A</mi><mi>V</mi><mi>G</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>21</mn><mo>+</mo><mn>42</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><mn>0.005</mn></mrow><annotation encoding="application/x-tex">
+I_{AVG}=(21+42)\times0.005
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>A</mi><mi>V</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>0.315</mn><mi>μ</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{AVG}=0.315\mu A}
+</annotation></semantics></math></span></p>
+<p>相较于持续工作的21μA分压电路，理想平均电流降低约98.5%。</p>
+<p>该结果不包含MCU唤醒电流、MOS漏电、控制端功耗和电容充电瞬态，不能直接作为整机待机电流。</p>
+<h2>RC滤波与采样等待时间</h2>
+<p>采用100kΩ+100kΩ分压电阻和100nF电容时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mo>=</mo><mn>100</mn><mi>k</mi><mi>Ω</mi><mo>∥</mo><mn>100</mn><mi>k</mi><mi>Ω</mi><mo>=</mo><mn>50</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{TH}=100k\Omega\parallel100k\Omega
+=50k\Omega
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><msub><mi>R</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>5</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=R_{TH}C_1=5ms
+</annotation></semantics></math></span></p>
+<p>滤波截止频率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><msub><mi>R</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><msub><mi>C</mi><mn>1</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+f_c=\frac{1}{2\pi R_{TH}C_1}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>≈</mo><mn>31.83</mn><mi>H</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">
+f_c\approx31.83Hz
+</annotation></semantics></math></span></p>
+<p>对于开关控制采样电路，PMOS导通后，ADC节点不会立即达到2.1V，而是逐渐上升。</p>
+<h3>采样开启后的理论RC充电波形</h3>
+<p>理论波形，假设初始电压为0V、VBAT为4.2V、MOS导通电阻可忽略。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>等待时间</th>
+<th>电压建立比例</th>
+<th>ADC节点理论电压</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5ms</td>
+<td>63.21%</td>
+<td>1.327V</td>
+</tr>
+<tr class="even">
+<td>15ms</td>
+<td>95.02%</td>
+<td>1.995V</td>
+</tr>
+<tr class="odd">
+<td>25ms</td>
+<td>99.33%</td>
+<td>2.086V</td>
+</tr>
+<tr class="even">
+<td>45ms</td>
+<td>99.9877%</td>
+<td>2.09974V</td>
+</tr>
+<tr class="odd">
+<td>50ms</td>
+<td>99.9955%</td>
+<td>2.09990V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>工程上可以将50ms作为本教学参数下的初始等待时间，再根据电容容差、漏电、ADC采样配置及实际精度要求进行验证。</p>
+<h2>为什么电池电压不等于剩余电量？</h2>
+<p>电池电压与SOC（State of Charge，荷电状态）存在关系，但并不是简单的线性对应。</p>
+<p>放电时可以使用简化模型：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>T</mi><mi>E</mi><mi>R</mi><mi>M</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>C</mi><mi>V</mi></mrow></msub><mo>−</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>I</mi><mi>N</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{TERM}\approx V_{OCV}-I R_{INT}
+</annotation></semantics></math></span></p>
+<p>假设：</p>
+<ul>
+<li>电池开路电压：3.8V</li>
+<li>等效内阻：150mΩ</li>
+<li>负载电流：1A</li>
+</ul>
+<p>那么：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>T</mi><mi>E</mi><mi>R</mi><mi>M</mi></mrow></msub><mo>=</mo><mn>3.8</mn><mo>−</mo><mn>1</mn><mo>×</mo><mn>0.15</mn><mo>=</mo><mn>3.65</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{TERM}=3.8-1\times0.15=3.65V
+</annotation></semantics></math></span></p>
+<p>负载移除后，电池端电压可能逐渐回升。</p>
+<h3>负载变化与电池端电压</h3>
+<p>理想内阻模型示意，未包含电化学极化、温度及老化效应，不是实测放电曲线。</p>
+<p>同一块电池，在不同负载、温度、老化程度和充放电历史下，即使剩余电量相同，端电压也可能不同。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电量估算方式</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电阻分压+ADC</td>
+<td>成本低，适合粗略电量判断</td>
+</tr>
+<tr class="even">
+<td>开路电压查表</td>
+<td>需要匹配电芯特性及静置条件</td>
+</tr>
+<tr class="odd">
+<td>库仑计</td>
+<td>通过电流积分估算电量，需要处理累积误差</td>
+</tr>
+<tr class="even">
+<td>专用电量计IC</td>
+<td>结合电压、电流或电池模型进行估算</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>因此，不能简单地认为3.7V就一定代表50%电量。</p>
+<p>对于需要较准确剩余电量显示的产品，可进一步考虑MAX17048、BQ27441等专用电量计方案，并依据具体型号的数据手册设计。</p>
+<h2>STM32软件参考代码</h2>
+<p>以下为STM32 HAL库的采样逻辑示例，假设已经完成ADC、GPIO及相关时钟初始化。</p>
+<div class="sourceCode" id="cb197"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb197-1"><span class="pp">#include </span><span class="im">"main.h"</span></span>
+<span id="cb197-2"></span>
+<span id="cb197-3"><span class="kw">extern</span> ADC_HandleTypeDef hadc1<span class="op">;</span></span>
+<span id="cb197-4"></span>
+<span id="cb197-5"><span class="pp">#define ADC_VREF_MV   </span><span class="dv">3300</span><span class="bu">UL</span></span>
+<span id="cb197-6"><span class="pp">#define ADC_MAX_CODE  </span><span class="dv">4095</span><span class="bu">UL</span></span>
+<span id="cb197-7"><span class="pp">#define R1_OHM        </span><span class="dv">100000</span><span class="bu">UL</span></span>
+<span id="cb197-8"><span class="pp">#define R2_OHM        </span><span class="dv">100000</span><span class="bu">UL</span></span>
+<span id="cb197-9"><span class="pp">#define SAMPLE_COUNT  </span><span class="dv">16</span><span class="bu">U</span></span>
+<span id="cb197-10"></span>
+<span id="cb197-11"><span class="dt">uint32_t</span> Battery_Read_mV<span class="op">(</span><span class="dt">void</span><span class="op">)</span></span>
+<span id="cb197-12"><span class="op">{</span></span>
+<span id="cb197-13">    <span class="dt">uint32_t</span> sum <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb197-14"></span>
+<span id="cb197-15">    <span class="co">// 开启高边PMOS采样电路</span></span>
+<span id="cb197-16">    HAL_GPIO_WritePin<span class="op">(</span></span>
+<span id="cb197-17">        BAT_EN_GPIO_Port<span class="op">,</span></span>
+<span id="cb197-18">        BAT_EN_Pin<span class="op">,</span></span>
+<span id="cb197-19">        GPIO_PIN_SET</span>
+<span id="cb197-20">    <span class="op">);</span></span>
+<span id="cb197-21"></span>
+<span id="cb197-22">    <span class="co">// 等待外部RC节点建立</span></span>
+<span id="cb197-23">    HAL_Delay<span class="op">(</span><span class="dv">50</span><span class="op">);</span></span>
+<span id="cb197-24"></span>
+<span id="cb197-25">    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint32_t</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> SAMPLE_COUNT<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb197-26">    <span class="op">{</span></span>
+<span id="cb197-27">        <span class="cf">if</span> <span class="op">(</span>HAL_ADC_Start<span class="op">(&amp;</span>hadc1<span class="op">)</span> <span class="op">!=</span> HAL_OK<span class="op">)</span></span>
+<span id="cb197-28">            <span class="cf">goto</span> error<span class="op">;</span></span>
+<span id="cb197-29"></span>
+<span id="cb197-30">        <span class="cf">if</span> <span class="op">(</span>HAL_ADC_PollForConversion<span class="op">(</span></span>
+<span id="cb197-31">                <span class="op">&amp;</span>hadc1<span class="op">,</span> <span class="dv">10</span><span class="op">)</span> <span class="op">!=</span> HAL_OK<span class="op">)</span></span>
+<span id="cb197-32">            <span class="cf">goto</span> error<span class="op">;</span></span>
+<span id="cb197-33"></span>
+<span id="cb197-34">        sum <span class="op">+=</span> HAL_ADC_GetValue<span class="op">(&amp;</span>hadc1<span class="op">);</span></span>
+<span id="cb197-35"></span>
+<span id="cb197-36">        HAL_ADC_Stop<span class="op">(&amp;</span>hadc1<span class="op">);</span></span>
+<span id="cb197-37"></span>
+<span id="cb197-38">        <span class="co">// 教学示例：给采样节点留出恢复时间</span></span>
+<span id="cb197-39">        HAL_Delay<span class="op">(</span><span class="dv">1</span><span class="op">);</span></span>
+<span id="cb197-40">    <span class="op">}</span></span>
+<span id="cb197-41"></span>
+<span id="cb197-42">    HAL_GPIO_WritePin<span class="op">(</span></span>
+<span id="cb197-43">        BAT_EN_GPIO_Port<span class="op">,</span></span>
+<span id="cb197-44">        BAT_EN_Pin<span class="op">,</span></span>
+<span id="cb197-45">        GPIO_PIN_RESET</span>
+<span id="cb197-46">    <span class="op">);</span></span>
+<span id="cb197-47"></span>
+<span id="cb197-48">    <span class="dt">uint32_t</span> adc <span class="op">=</span> sum <span class="op">/</span> SAMPLE_COUNT<span class="op">;</span></span>
+<span id="cb197-49"></span>
+<span id="cb197-50">    <span class="co">// 使用64位中间变量，避免乘法溢出</span></span>
+<span id="cb197-51">    <span class="dt">uint64_t</span> numerator <span class="op">=</span></span>
+<span id="cb197-52">        <span class="op">(</span><span class="dt">uint64_t</span><span class="op">)</span>adc <span class="op">*</span></span>
+<span id="cb197-53">        ADC_VREF_MV <span class="op">*</span></span>
+<span id="cb197-54">        <span class="op">(</span>R1_OHM <span class="op">+</span> R2_OHM<span class="op">);</span></span>
+<span id="cb197-55"></span>
+<span id="cb197-56">    <span class="dt">uint64_t</span> denominator <span class="op">=</span></span>
+<span id="cb197-57">        <span class="op">(</span><span class="dt">uint64_t</span><span class="op">)</span>ADC_MAX_CODE <span class="op">*</span> R2_OHM<span class="op">;</span></span>
+<span id="cb197-58"></span>
+<span id="cb197-59">    <span class="cf">return</span> <span class="op">(</span><span class="dt">uint32_t</span><span class="op">)(</span></span>
+<span id="cb197-60">        numerator <span class="op">/</span> denominator</span>
+<span id="cb197-61">    <span class="op">);</span></span>
+<span id="cb197-62"></span>
+<span id="cb197-63">error<span class="op">:</span></span>
+<span id="cb197-64">    HAL_ADC_Stop<span class="op">(&amp;</span>hadc1<span class="op">);</span></span>
+<span id="cb197-65"></span>
+<span id="cb197-66">    HAL_GPIO_WritePin<span class="op">(</span></span>
+<span id="cb197-67">        BAT_EN_GPIO_Port<span class="op">,</span></span>
+<span id="cb197-68">        BAT_EN_Pin<span class="op">,</span></span>
+<span id="cb197-69">        GPIO_PIN_RESET</span>
+<span id="cb197-70">    <span class="op">);</span></span>
+<span id="cb197-71"></span>
+<span id="cb197-72">    <span class="cf">return</span> UINT32_MAX<span class="op">;</span></span>
+<span id="cb197-73"><span class="op">}</span></span></code></pre></div>
+<h3>软件设计注意事项</h3>
+<p>建议将ADC引脚配置为模拟输入，使用满足实际源阻抗要求的采样时间，按芯片要求执行ADC校准，并对参考电压误差进行补偿。</p>
+<p>对于STM32F103，可将较长的239.5周期采样配置作为调试起点，但这并不自动保证所有高阻抗采样电路都能满足12位精度。</p>
+<p>以上代码是教学示例，未经过实际工程编译或硬件验证。固定3.3V参考电压也需要根据真实VDDA电压修正。</p>
+<h2>PCB Layout设计注意事项</h2>
+<p>PCB布局概念图，并非真实封装、Gerber或可生产PCB。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ADC采样走线</td>
+<td>尽量短，远离高频干扰</td>
+</tr>
+<tr class="even">
+<td>C1滤波电容</td>
+<td>靠近ADC输入引脚</td>
+</tr>
+<tr class="odd">
+<td>R1、R2</td>
+<td>尽量集中布局，优先考虑匹配精度</td>
+</tr>
+<tr class="even">
+<td>模拟参考电源</td>
+<td>做好VDDA去耦及参考电压稳定性设计</td>
+</tr>
+<tr class="odd">
+<td>接地</td>
+<td>保持低阻抗回流路径</td>
+</tr>
+<tr class="even">
+<td>高频干扰</td>
+<td>远离Buck的SW节点、电感及MOS开关节点</td>
+</tr>
+<tr class="odd">
+<td>高阻抗采样</td>
+<td>注意助焊剂残留、湿度和表面漏电</td>
+</tr>
+<tr class="even">
+<td>电池保护</td>
+<td>不得通过采样地线旁路保护MOS管</td>
+</tr>
+<tr class="odd">
+<td>MCU掉电</td>
+<td>防止电池通过ADC保护结构反向供电</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>ST官方ADC设计建议同样强调参考电压稳定性、输入阻抗、模拟电源去耦和信号布线对测量精度的影响。</p>
+<h2>工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>可能后果</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4.2V直接接3.3V ADC</td>
+<td>超量程或损坏引脚</td>
+<td>使用合理分压</td>
+</tr>
+<tr class="even">
+<td>分压电阻过大</td>
+<td>采样建立误差及漏电误差</td>
+<td>结合ADC参数设计</td>
+</tr>
+<tr class="odd">
+<td>ADC采样时间过短</td>
+<td>测量值不准确</td>
+<td>延长采样时间</td>
+</tr>
+<tr class="even">
+<td>PMOS开启后立即采样</td>
+<td>RC节点尚未建立</td>
+<td>增加等待时间</td>
+</tr>
+<tr class="odd">
+<td>GPIO直接驱动高边PMOS</td>
+<td>可能无法可靠关断</td>
+<td>使用电平转换或NMOS驱动</td>
+</tr>
+<tr class="even">
+<td>固定参考电压为3.3V</td>
+<td>引入比例误差</td>
+<td>校准实际参考电压</td>
+</tr>
+<tr class="odd">
+<td>电池电压线性换算SOC</td>
+<td>电量显示不准确</td>
+<td>使用电芯曲线或电量计</td>
+</tr>
+<tr class="even">
+<td>MCU掉电仍连接分压</td>
+<td>可能产生反向供电</td>
+<td>检查掉电隔离及注入电流</td>
+</tr>
+<tr class="odd">
+<td>B−与P−错误连接</td>
+<td>可能绕过电池保护</td>
+<td>保持正确系统参考地</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>本期核心知识点：低功耗电池采样不是简单地增大电阻，而是在功耗、源阻抗、采样时间和测量精度之间取得平衡。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/58-1.svg" alt="图 2　锂电池电量检测电路"></button><figcaption>图 2　锂电池电量检测电路</figcaption></figure>
+</div>

@@ -1,0 +1,477 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/40-0.svg" alt="图 1　Buck输入电容选型"></button><figcaption>图 1　Buck输入电容选型</figcaption></figure>
+<h2>Buck输入电容的作用是什么？</h2>
+<p>Buck降压转换器的输出电流经过电感滤波，通常比较连续。但是，其功率级从输入端吸取的电流具有明显的脉冲特性。</p>
+<p>当高侧MOSFET导通时，输入端向电感和负载供电；当高侧MOSFET关断时，电感通过低侧MOSFET形成续流回路。</p>
+<p>如果没有合适的输入电容，这些快速变化的电流就需要通过上游电源及供电线缆传输，可能造成输入电压波动、开关尖峰和电磁干扰。</p>
+<p>输入电容Cin主要承担以下功能：</p>
+<ul>
+<li>为功率级提供高频脉冲电流。</li>
+<li>降低输入电压纹波。</li>
+<li>缩小高di/dt电流回路。</li>
+<li>减少传导及辐射EMI。</li>
+<li>配合储能电容缓冲输入电压变化。</li>
+</ul>
+<p>TI原厂资料明确指出，同步Buck的输入电容应尽可能靠近VIN和PGND引脚，以减小关键开关回路面积。</p>
+<h2>标准同步Buck原理图</h2>
+<ul>
+<li>上管导通</li>
+<li>下管续流</li>
+</ul>
+<p>理想同步Buck等效开关示意图。假设上游电流在一个开关周期内近似恒定，忽略死区时间及寄生参数。</p>
+<h3>正确的电气连接</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cin</td>
+<td>VIN与PGND之间并联</td>
+</tr>
+<tr class="even">
+<td>高侧MOSFET QH</td>
+<td>VIN与SW之间</td>
+</tr>
+<tr class="odd">
+<td>低侧MOSFET QL</td>
+<td>SW与PGND之间</td>
+</tr>
+<tr class="even">
+<td>功率电感L1</td>
+<td>SW与VOUT之间</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间并联</td>
+</tr>
+<tr class="even">
+<td>负载RL</td>
+<td>VOUT与GND之间并联</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>若输入电容采用铝电解电容，正极连接VIN，负极连接PGND。MLCC陶瓷电容通常无极性。</p>
+<h2>为什么输入电流是脉冲状的？</h2>
+<p>以理想连续导通模式CCM为例。</p>
+<p>上管导通期间，Buck功率级输入电流等于瞬时电感电流；下管续流期间，理想功率级输入电流为零。</p>
+<p>输入电容的电流满足：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><msub><mi>i</mi><mrow><mi>s</mi><mi>o</mi><mi>u</mi><mi>r</mi><mi>c</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>i</mi><mrow><mi>s</mi><mi>w</mi><mi>i</mi><mi>t</mi><mi>c</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+i_{Cin}=i_{source}-i_{switch}
+</annotation></semantics></math></span></p>
+<p>其中规定流入输入电容上端为正方向。</p>
+<h3>四路同步理论波形</h3>
+<p>基于24V转5V/3A、500kHz、10μH的理想理论波形，非SPICE仿真或示波器实测。</p>
+<p><strong>平均输入电流较小，不代表输入电容承受的交流电流也小。</strong> 这正是Buck输入电容选型的重要知识点。</p>
+<h2>输入电容关键参数</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>工程意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>有效电容量 Ceff</td>
+<td>决定输入电压充放电纹波</td>
+</tr>
+<tr class="even">
+<td>额定电压</td>
+<td>必须覆盖最高输入电压及瞬态应力</td>
+</tr>
+<tr class="odd">
+<td>ESR</td>
+<td>影响纹波电压及电容发热</td>
+</tr>
+<tr class="even">
+<td>ESL</td>
+<td>影响高频尖峰及去耦性能</td>
+</tr>
+<tr class="odd">
+<td>RMS纹波电流</td>
+<td>影响电容温升和可靠性</td>
+</tr>
+<tr class="even">
+<td>DC Bias</td>
+<td>陶瓷电容在直流偏压下可能出现容量下降</td>
+</tr>
+<tr class="odd">
+<td>温度特性</td>
+<td>影响有效容量、ESR及使用寿命</td>
+</tr>
+<tr class="even">
+<td>PCB寄生电感</td>
+<td>影响高频开关回路及EMI</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TI的Buck功率级设计应用笔记SLVA477C建议使用低ESR陶瓷输入电容，并检查介质材料、直流偏压及芯片规定的最低输入电容量。</p>
+<h2>24V转5V/3A输入电容计算实例</h2>
+<p>延续前两期的Buck电源设计案例。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压 VIN</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>输出电压 VOUT</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>输出电流 IOUT</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>开关频率 fs</td>
+<td>500kHz</td>
+</tr>
+<tr class="odd">
+<td>功率电感 L</td>
+<td>10μH</td>
+</tr>
+<tr class="even">
+<td>输入纹波设计目标</td>
+<td>100mV</td>
+</tr>
+<tr class="odd">
+<td>假设输入电容有效容量</td>
+<td>20μF</td>
+</tr>
+<tr class="even">
+<td>假设等效ESR</td>
+<td>5mΩ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>计算占空比</h2>
+<p>理想Buck：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{V_{OUT}}{V_{IN}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>5</mn><mn>24</mn></mfrac><mo>=</mo><mn>20.83</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{5}{24}=20.83\%
+</annotation></semantics></math></span></p>
+<p>开关周期：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><msub><mi>f</mi><mi>s</mi></msub></mfrac><mo>=</mo><mn>2</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{f_s}=2\mu s
+</annotation></semantics></math></span></p>
+<p>上管导通时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mi>D</mi><mi>T</mi><mo>≈</mo><mn>0.417</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{ON}=DT\approx0.417\mu s
+</annotation></semantics></math></span></p>
+<h2>计算平均输入电流</h2>
+<p>忽略转换损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{IN}=P_{OUT}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mi>v</mi><mi>g</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN(avg)}=\frac{V_{OUT}I_{OUT}}{V_{IN}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mi>v</mi><mi>g</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mrow><mn>5</mn><mo>×</mo><mn>3</mn></mrow><mn>24</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN(avg)}=\frac{5\times3}{24}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mi>v</mi><mi>g</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>0.625</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{IN(avg)}=0.625A}
+</annotation></semantics></math></span></p>
+<p>如果假设转换效率为90%，平均输入电流约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mi>v</mi><mi>g</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mn>15</mn><mrow><mn>24</mn><mo>×</mo><mn>0.9</mn></mrow></mfrac><mo>≈</mo><mn>0.694</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{IN(avg)}=\frac{15}{24\times0.9}
+\approx0.694A
+</annotation></semantics></math></span></p>
+<p>90%为教学假设，不是实际芯片效率测试结果。后续纹波计算仍采用理想无损模型。</p>
+<h2>计算输入电容RMS纹波电流</h2>
+<p>忽略电感纹波时，常用近似公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msqrt><mrow><mi>D</mi><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msqrt></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{Cin(RMS)}\approx I_{OUT}\sqrt{D(1-D)}}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>3</mn><msqrt><mrow><mn>0.2083</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>0.2083</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msqrt></mrow><annotation encoding="application/x-tex">
+I_{Cin(RMS)}\approx
+3\sqrt{0.2083(1-0.2083)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>1.218</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{Cin(RMS)}\approx1.218A}
+</annotation></semantics></math></span></p>
+<p>进一步考虑电感三角波纹波：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac><mo>≈</mo><mn>0.792</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{V_{OUT}(1-D)}{Lf_s}
+\approx0.792A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msqrt><mrow><msubsup><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mi>D</mi><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>+</mo><mfrac><mrow><mi>D</mi><mi>Δ</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><mn>12</mn></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">
+I_{Cin(RMS)}=
+\sqrt{I_{OUT}^2D(1-D)
++\frac{D\Delta I_L^2}{12}}
+</annotation></semantics></math></span></p>
+<p>计算得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>1.223</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{Cin(RMS)}\approx1.223A}
+</annotation></semantics></math></span></p>
+<h3>三种电流不能混淆</h3>
+<p>理论计算结果。三个数值分别描述平均电流、交流有效值和瞬时峰值，物理意义不同。</p>
+<h2>为什么占空比50%值得特别关注？</h2>
+<p>在忽略电感纹波的近似模型中，固定输出电流时，输入电容RMS电流在占空比50%处达到最大值。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mfrac><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{Cin(RMS,max)}\approx\frac{I_{OUT}}{2}
+</annotation></semantics></math></span></p>
+<p>对于3A输出电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>1.5</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{Cin(RMS,max)}\approx1.5A
+</annotation></semantics></math></span></p>
+<p>固定3A输出电流、忽略电感纹波的理论曲线。0%与100%为数学边界，不代表实际控制器可达到的工作状态。</p>
+<p>如果24V工业电源存在较宽的输入电压范围，应在整个输入范围内检查纹波电流，而不能只计算标称24V工况。</p>
+<h2>计算最低有效输入电容量</h2>
+<p>忽略电感纹波及寄生参数时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><msub><mi>f</mi><mi>s</mi></msub><msub><mi>C</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cin}\approx
+\frac{I_{OUT}D(1-D)}{f_sC_{eff}}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>m</mi><mi>i</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><msub><mi>f</mi><mi>s</mi></msub><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+C_{eff(min)}\approx
+\frac{I_{OUT}D(1-D)}
+{f_s\Delta V_{Cin}}
+</annotation></semantics></math></span></p>
+<p>这是TI输入电容选型技术文章给出的基础估算关系。</p>
+<p>假设容性输入纹波目标为100mV：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>m</mi><mi>i</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mfrac><mrow><mn>3</mn><mo>×</mo><mn>0.2083</mn><mo>×</mo><mn>0.7917</mn></mrow><mrow><mn>500000</mn><mo>×</mo><mn>0.1</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+C_{eff(min)}=
+\frac{3\times0.2083\times0.7917}
+{500000\times0.1}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>C</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>m</mi><mi>i</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>9.90</mn><mi>μ</mi><mi>F</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{C_{eff(min)}\approx9.90\mu F}
+</annotation></semantics></math></span></p>
+<p>注意：这是忽略ESR、ESL时的理论最低有效容量，不是最终BOM选型值。</p>
+<h2>计算实际候选方案的输入纹波</h2>
+<p>假设有效输入容量为20μF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>≈</mo><mn>49.48</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cin}\approx49.48mV
+</annotation></semantics></math></span></p>
+<p>考虑电感纹波后，输入电容电流峰峰值约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>p</mi><mi>p</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mn>2</mn></mfrac><mo>≈</mo><mn>3.396</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_{Cin(pp)}
+=I_{OUT}+\frac{\Delta I_L}{2}
+\approx3.396A
+</annotation></semantics></math></span></p>
+<p>假设等效ESR为5mΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>p</mi><mi>p</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>3.396</mn><mo>×</mo><mn>0.005</mn></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR(pp)}
+\approx3.396\times0.005
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>p</mi><mi>p</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>16.98</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR(pp)}\approx16.98mV
+</annotation></semantics></math></span></p>
+<p>两项峰峰值相加，得到简化保守估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>p</mi><mi>p</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≲</mo><mn>66.46</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{IN(pp)}\lesssim66.46mV}
+</annotation></semantics></math></span></p>
+<p>该估算未计入ESL、线缆阻抗及开关振铃，不能作为实际纹波测试结果。</p>
+<h2>计算输入电容发热</h2>
+<p>采用简化ESR损耗模型：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>=</mo><msubsup><mi>I</mi><mrow><mi>C</mi><mi>i</mi><mi>n</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>M</mi><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mn>2</mn></msubsup><mi>E</mi><mi>S</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">
+P_{ESR}=I_{Cin(RMS)}^2ESR
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><msup><mn>1.223</mn><mn>2</mn></msup><mo>×</mo><mn>0.005</mn></mrow><annotation encoding="application/x-tex">
+P_{ESR}\approx1.223^2\times0.005
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>7.48</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{ESR}\approx7.48mW}
+</annotation></semantics></math></span></p>
+<p>实际电容的ESR与频率、温度有关，多颗电容并联时电流分配也可能不均匀，因此仍需要进行温升验证。</p>
+<h2>为什么输入电容必须靠近芯片？</h2>
+<p>这是本期最重要的PCB设计知识。</p>
+<p>PCB走线并不是理想导线，它具有寄生电感。当MOSFET快速开关时，电流变化会在寄生电感上产生额外电压。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>L</mi><mrow><mi>p</mi><mi>a</mi><mi>r</mi><mi>a</mi><mi>s</mi><mi>i</mi><mi>t</mi><mi>i</mi><mi>c</mi></mrow></msub><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_L=L_{parasitic}\frac{di}{dt}}
+</annotation></semantics></math></span></p>
+<p>假设开关电流在10ns内变化3A，分别计算不同寄生电感下的感应电压。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>假设寄生电感</th>
+<th>电流变化</th>
+<th>感应电压幅值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1nH</td>
+<td>3A/10ns</td>
+<td>0.3V</td>
+</tr>
+<tr class="even">
+<td>5nH</td>
+<td>3A/10ns</td>
+<td>1.5V</td>
+</tr>
+<tr class="odd">
+<td>10nH</td>
+<td>3A/10ns</td>
+<td>3.0V</td>
+</tr>
+<tr class="even">
+<td>20nH</td>
+<td>3A/10ns</td>
+<td>6.0V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于24V输入电源，6V的附加瞬态电压已经不可忽视。</p>
+<p>这些数据只是集中参数模型的理论计算。实际芯片引脚电压还取决于寄生电容、开关速度、阻尼和整个回路结构，不能直接认为实际尖峰一定等于上述结果。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 1 to 30</p>
+<p><strong>Step:</strong> 1</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 2 to 50</p>
+<p><strong>Step:</strong> 1</p>
+</blockquote>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0.5 to 5</p>
+<p><strong>Step:</strong> 0.5</p>
+</blockquote>
+<p>尖峰形状为定性示意，幅值由L·di/dt计算，并非电路仿真。</p>
+<h2>什么是Buck的Hot Loop？</h2>
+<p>Hot Loop通常指开关转换过程中电流快速变化的关键回路。</p>
+<p>对于同步Buck，关键输入换流回路由输入电容、高侧MOSFET、低侧MOSFET及其连接构成。</p>
+<p>注意：Hot Loop表示两个开关状态之间发生快速电流变化的差分回路，<strong>并不表示高侧和低侧MOSFET应该同时导通。</strong></p>
+<h3>同步Buck高di/dt换流回路</h3>
+<p>红色虚线表示关键换流回路范围，不是上下管同时导通的实际电流路径。</p>
+<p>TI关于Buck布局的技术资料强调，应尽可能减小高di/dt回路面积，同时限制SW高dv/dt节点的铜皮面积。</p>
+<h2>正确与错误的PCB布局对比</h2>
+<p>输入电容远离芯片，回流路径长，寄生电感和EMI风险增加。</p>
+<p>输入陶瓷电容紧贴VIN和PGND，缩短关键高频换流路径。</p>
+<p>以上为布局概念图，不是针对特定芯片封装的生产PCB。</p>
+<h3>PCB布局工程原则</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>推荐做法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>高频输入电容</td>
+<td>优先靠近VIN和PGND引脚</td>
+</tr>
+<tr class="even">
+<td>电源走线</td>
+<td>尽量短、宽、低阻抗</td>
+</tr>
+<tr class="odd">
+<td>接地回路</td>
+<td>使用完整低阻抗回流路径</td>
+</tr>
+<tr class="even">
+<td>PCB过孔</td>
+<td>必须换层时合理使用多个并联过孔</td>
+</tr>
+<tr class="odd">
+<td>储能电容</td>
+<td>根据输入供电阻抗合理布置</td>
+</tr>
+<tr class="even">
+<td>SW铜皮</td>
+<td>满足电流和散热前提下控制面积</td>
+</tr>
+<tr class="odd">
+<td>FB反馈线</td>
+<td>远离SW和高频功率回路</td>
+</tr>
+<tr class="even">
+<td>布局参考</td>
+<td>优先参考具体芯片数据手册和评估板</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>输入电容如何选型？</h2>
+<p>用于高频去耦。ESR、ESL通常较低，但需要重点核查24V直流偏压下的有效容量。</p>
+<p>用于输入储能及较低频率的电压波动缓冲。需要检查额定电压、纹波电流、ESR和寿命。</p>
+<p>适合部分低ESR、大纹波电流场景，但应检查额定电压、浪涌条件和漏电流。</p>
+<h3>24V输入候选方案</h3>
+<p>候选输入电容组合。所有电容并联于VIN与PGND之间，具体容量和布局必须结合实际控制芯片验证。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>初选参数</th>
+<th>类型</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C1</td>
+<td>100μF/50V</td>
+<td>铝电解</td>
+<td>输入储能</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>22μF/50V</td>
+<td>X7R MLCC</td>
+<td>高频脉冲电流</td>
+</tr>
+<tr class="odd">
+<td>C3</td>
+<td>22μF/50V</td>
+<td>X7R MLCC</td>
+<td>增加有效容量</td>
+</tr>
+<tr class="even">
+<td>C4</td>
+<td>100nF/50V</td>
+<td>X7R MLCC</td>
+<td>辅助高频去耦，按芯片要求使用</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这是一组初步候选参数，并非已经通过器件选型、仿真和实测的量产BOM。</p>
+<p>例如，两颗22μF陶瓷电容标称总容量44μF，若假设工作条件下保留45%的容量：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>44</mn><mo>×</mo><mn>45</mn><mi>%</mi><mo>=</mo><mn>19.8</mn><mi>μ</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">
+C_{eff}=44\times45\%=19.8\mu F
+</annotation></semantics></math></span></p>
+<p>实际容量保留比例必须查询具体料号的原厂曲线。50V耐压也不是所有24V工业应用的通用安全保证，需要结合浪涌、输入上限、保护电路和降额要求确定。</p>
+<h2>工业控制板特别容易遇到的问题</h2>
+<p>对于24V供电的PLC扩展板、RS-485通信板、STM32控制板等设备，输入端可能连接较长的供电线缆。</p>
+<p>线缆寄生电感与低ESR输入电容可能形成LC振荡，尤其在带电插拔时产生输入过冲。</p>
+<p>简化谐振频率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><msqrt><mrow><mi>L</mi><mi>C</mi></mrow></msqrt></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+f_0=\frac{1}{2\pi\sqrt{LC}}
+</annotation></semantics></math></span></p>
+<p>假设线缆等效电感为1μH，输入有效容量为20μF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>≈</mo><mn>35.6</mn><mi>k</mi><mi>H</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">
+f_0\approx35.6kHz
+</annotation></semantics></math></span></p>
+<h3>长线缆输入LC振荡示意</h3>
+<p>欠阻尼LC响应定性示意，未计算实际过冲幅值。</p>
+<p>可根据具体应用考虑输入TVS、阻尼网络、具有适当ESR的储能电容、软启动或热插拔控制器。</p>
+<p>不能简单地认为输入陶瓷电容越多、ESR越低，系统就一定越稳定。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/40-1.svg" alt="图 2　Buck输入电容选型"></button><figcaption>图 2　Buck输入电容选型</figcaption></figure>
+</div>

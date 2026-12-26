@@ -1,0 +1,498 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/24-0.svg" alt="图 1　MOSFET半桥自举电路"></button><figcaption>图 1　MOSFET半桥自举电路</figcaption></figure>
+<h2>为什么高端NMOS需要自举电路？</h2>
+<p>N沟道增强型MOSFET是否能够充分导通，主要取决于栅极与源极之间的电压，而不是栅极对地电压。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>G</mi></msub><mo>−</mo><msub><mi>V</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">
+V_{GS}=V_G-V_S
+</annotation></semantics></math></span></p>
+<p>假设使用一颗需要10V栅源驱动电压的功率MOSFET，分别作为低端开关和高端开关。</p>
+<p>源极接地，栅极只需约10V。</p>
+<p>源极升至约24V，栅极需要约34V。</p>
+<p>理想稳态电压示意，忽略MOSFET导通压降。</p>
+<p>低端MOSFET的源极连接GND，驱动相对简单。但高端MOSFET充分导通后，其源极电压会接近母线电压。</p>
+<p>如果此时栅极只有24V，那么栅源电压将接近0V，无法维持充分导通。</p>
+<p>因此，高端驱动器必须能够产生高于源极电位的栅极电压。自举电路就是一种常用的解决方案。</p>
+<h2>经典自举电路原理图</h2>
+<p>通用外置自举二极管半桥功能原理图。省略体二极管、栅源下拉、保护电路及部分驱动器内部结构，不对应某一具体芯片的封装引脚。</p>
+<p>关键连接关系：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>正确连接</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>QH漏极D</td>
+<td>+24V</td>
+</tr>
+<tr class="even">
+<td>QH源极S</td>
+<td>SW</td>
+</tr>
+<tr class="odd">
+<td>QL漏极D</td>
+<td>SW</td>
+</tr>
+<tr class="even">
+<td>QL源极S</td>
+<td>GND</td>
+</tr>
+<tr class="odd">
+<td>Dboot阳极</td>
+<td>+12V驱动电源</td>
+</tr>
+<tr class="even">
+<td>Dboot阴极</td>
+<td>VB</td>
+</tr>
+<tr class="odd">
+<td>Cboot</td>
+<td>VB与VS之间</td>
+</tr>
+<tr class="even">
+<td>VS</td>
+<td>SW</td>
+</tr>
+<tr class="odd">
+<td>HO</td>
+<td>经RgH连接上管栅极</td>
+</tr>
+<tr class="even">
+<td>LO</td>
+<td>经RgL连接下管栅极</td>
+</tr>
+<tr class="odd">
+<td>COM</td>
+<td>低端MOSFET源极参考</td>
+</tr>
+<tr class="even">
+<td>Cvcc</td>
+<td>VCC与COM之间</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>不同厂商可能将VB命名为HB，将VS命名为HS。</p>
+<p><strong>特别注意：自举电容接在VB与VS之间，而不是VB与GND之间。</strong></p>
+<p>TI的SLUA887A应用笔记详细说明了半桥自举电容的充电和放电机制。</p>
+<h2>自举电路的工作原理</h2>
+<ul>
+<li>① 电容充电</li>
+<li>② 上管导通</li>
+<li>③ 长时间导通</li>
+</ul>
+<h3>阶段一：自举电容充电</h3>
+<p>上管关断，下管导通，SW电压接近0V。</p>
+<p>自举二极管正向导通，充电路径为：</p>
+<p><strong>12V → Dboot → Cboot → SW → QL → GND。</strong></p>
+<p>假设二极管正向压降为0.6V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>B</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>V</mi><mi>B</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>V</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{BS}=V_{VB}-V_{VS}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>B</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>12</mn><mo>−</mo><mn>0.6</mn><mo>=</mo><mn>11.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{BS}\approx12-0.6=11.4V
+</annotation></semantics></math></span></p>
+<p>此时自举电容两端的电压约为11.4V。</p>
+<h3>阶段二：高端MOSFET导通</h3>
+<p>下管关断，经过适当死区时间后，高端驱动器输出高电平，使上管导通。</p>
+<p>随着上管源极电压升高，SW逐渐接近24V。</p>
+<p>自举电容两端的电压不能突变，因此VB也随SW同步抬升。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>V</mi><mi>B</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{VB}\approx V_{SW}+V_{BS}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>V</mi><mi>B</mi></mrow></msub><mo>≈</mo><mn>24</mn><mo>+</mo><mn>11.4</mn><mo>=</mo><mn>35.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{VB}\approx24+11.4=35.4V
+</annotation></semantics></math></span></p>
+<p>忽略驱动器压降及电容放电时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>35.4</mn><mo>−</mo><mn>24</mn><mo>=</mo><mn>11.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{GS}\approx35.4-24=11.4V
+</annotation></semantics></math></span></p>
+<p>这就是为什么24V母线的半桥电路，高端MOSFET栅极对地电压可能超过35V。</p>
+<h3>阶段三：自举二极管反偏</h3>
+<p>此时Dboot阳极约为12V，阴极约为35.4V。</p>
+<p>二极管反向截止，防止自举电容向12V电源反向放电。</p>
+<p>自举电容通过浮动驱动器为上管提供栅极充电所需电荷，并承担驱动器静态电流和相关漏电流。</p>
+<p>需要理解的是：<strong>自举电容不负责给负载供电，它负责给高端栅极驱动电路供电。</strong></p>
+<h2>自举电路的理论波形</h2>
+<p>定性理论波形。死区及电容压降经过视觉放大，未模拟SW在死区内的负载相关换流过程。</p>
+<p>自举电路中应重点区分四种电压：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电压</th>
+<th>参考点</th>
+<th>本例上管导通时</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VSW</td>
+<td>GND</td>
+<td>≈24V</td>
+</tr>
+<tr class="even">
+<td>VB</td>
+<td>GND</td>
+<td>≈35.4V</td>
+</tr>
+<tr class="odd">
+<td>VBS</td>
+<td>VS</td>
+<td>≈11.4V</td>
+</tr>
+<tr class="even">
+<td>VGS</td>
+<td>上管源极</td>
+<td>≈11.4V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>VB对地电压很高，并不意味着MOSFET栅氧化层承受了35.4V。栅源耐压应根据实际VGS判断。</p>
+<h2>自举电容如何计算？</h2>
+<p>自举电容容量过小，会导致高端MOSFET导通期间驱动电压下降过多。</p>
+<p>基本公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>C</mi><mi>Δ</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+Q=C\Delta V
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>b</mi><mi>o</mi><mi>o</mi><mi>t</mi></mrow></msub><mo>≥</mo><mfrac><msub><mi>Q</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>a</mi><mi>l</mi><mi>l</mi><mi>o</mi><mi>w</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+C_{boot}\geq\frac{Q_{total}}{\Delta V_{allow}}
+</annotation></semantics></math></span></p>
+<p>总电荷消耗可以简化估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>Q</mi><mi>g</mi></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>B</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>l</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>t</mi><mrow><mi>o</mi><mi>n</mi></mrow></msub><mo>+</mo><msub><mi>Q</mi><mrow><mi>o</mi><mi>t</mi><mi>h</mi><mi>e</mi><mi>r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+Q_{total}=Q_g+
+(I_{HB}+I_{leak})t_{on}
++Q_{other}
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Qg</td>
+<td>高端MOSFET栅极总电荷</td>
+</tr>
+<tr class="even">
+<td>IHB</td>
+<td>浮动驱动电路静态电流</td>
+</tr>
+<tr class="odd">
+<td>Ileak</td>
+<td>二极管、电容等效漏电及其他持续负载</td>
+</tr>
+<tr class="even">
+<td>ton</td>
+<td>上管最长连续导通时间</td>
+</tr>
+<tr class="odd">
+<td>Qother</td>
+<td>电平移位等其他动态电荷</td>
+</tr>
+<tr class="even">
+<td>ΔVallow</td>
+<td>允许的自举电压下降</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>计算实例</h3>
+<p>采用以下教学假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>示例数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>母线电压</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>驱动电压</td>
+<td>12V</td>
+</tr>
+<tr class="odd">
+<td>PWM频率</td>
+<td>20kHz</td>
+</tr>
+<tr class="even">
+<td>上管占空比</td>
+<td>80%</td>
+</tr>
+<tr class="odd">
+<td>MOSFET栅极电荷</td>
+<td>30nC</td>
+</tr>
+<tr class="even">
+<td>高端静态电流</td>
+<td>200μA</td>
+</tr>
+<tr class="odd">
+<td>等效漏电及其他持续负载</td>
+<td>50μA</td>
+</tr>
+<tr class="even">
+<td>其他动态电荷</td>
+<td>5nC</td>
+</tr>
+<tr class="odd">
+<td>允许电压下降</td>
+<td>0.5V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>PWM周期：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mn>20000</mn></mfrac><mo>=</mo><mn>50</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{20000}=50\mu s
+</annotation></semantics></math></span></p>
+<p>上管导通时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>o</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>50</mn><mi>μ</mi><mi>s</mi><mo>×</mo><mn>80</mn><mi>%</mi><mo>=</mo><mn>40</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t_{on}=50\mu s\times80\%=40\mu s
+</annotation></semantics></math></span></p>
+<p>持续电流消耗的电荷：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mi>I</mi></msub><mo>=</mo><mn>250</mn><mi>μ</mi><mi>A</mi><mo>×</mo><mn>40</mn><mi>μ</mi><mi>s</mi><mo>=</mo><mn>10</mn><mi>n</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">
+Q_I=250\mu A\times40\mu s=10nC
+</annotation></semantics></math></span></p>
+<p>总电荷：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>30</mn><mo>+</mo><mn>10</mn><mo>+</mo><mn>5</mn><mo>=</mo><mn>45</mn><mi>n</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">
+Q_{total}=30+10+5=45nC
+</annotation></semantics></math></span></p>
+<p>最小有效电容：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>b</mi><mi>o</mi><mi>o</mi><mi>t</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>45</mn><mi>n</mi><mi>C</mi></mrow><mrow><mn>0.5</mn><mi>V</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+C_{boot,min}=\frac{45nC}{0.5V}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>C</mi><mrow><mi>b</mi><mi>o</mi><mi>o</mi><mi>t</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>90</mn><mi>n</mi><mi>F</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{C_{boot,min}=90nF}
+</annotation></semantics></math></span></p>
+<p>可以初步选择：</p>
+<p><strong>220nF / 50V / X7R陶瓷电容。</strong></p>
+<p>假设考虑直流偏压、温度及容差后，有效容量剩余150nF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>V</mi><mo>=</mo><mfrac><mrow><mn>45</mn><mi>n</mi><mi>C</mi></mrow><mrow><mn>150</mn><mi>n</mi><mi>F</mi></mrow></mfrac><mo>=</mo><mn>0.3</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V=\frac{45nC}{150nF}=0.3V
+</annotation></semantics></math></span></p>
+<p>自举电压理论上从11.4V下降至约11.1V。</p>
+<p>以上器件参数均为教学假设，并非某一型号数据手册的保证值。实际有效电容必须查询所选MLCC的直流偏压曲线。</p>
+<h2>自举二极管如何选型？</h2>
+<p>自举二极管不仅需要满足正向充电要求，还需要承受高端开关节点升高后产生的反向电压。</p>
+<p>本例理想反向电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>R</mi></msub><mo>=</mo><mn>35.4</mn><mo>−</mo><mn>12</mn><mo>=</mo><mn>23.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_R=35.4-12=23.4V
+</annotation></semantics></math></span></p>
+<p>实际选型必须考虑母线浪涌、SW振铃及反向漏电。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>选型要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VRRM</td>
+<td>高于最坏工况反向电压</td>
+</tr>
+<tr class="even">
+<td>VF</td>
+<td>尽量降低充电压降</td>
+</tr>
+<tr class="odd">
+<td>trr</td>
+<td>满足高频开关要求</td>
+</tr>
+<tr class="even">
+<td>IR</td>
+<td>高温反向漏电不能过大</td>
+</tr>
+<tr class="odd">
+<td>IFSM</td>
+<td>满足上电充电浪涌</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>满足温升和PCB空间要求</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于24V教学电路，可将60V等级快速二极管或肖特基二极管作为初步筛选范围，最终根据瞬态电压和漏电参数确定。</p>
+<p>TI也建议根据驱动器内部是否已经集成自举二极管，决定是否需要外置二极管和限流电阻。</p>
+<h2>自举电容是不是越大越好？</h2>
+<p>并不是。增大容量可以减小单次放电压降，但也会增加首次充电所需的电荷，并可能增加启动时间及二极管浪涌。</p>
+<p>假设每次消耗45nC：</p>
+<p>图中容量为实际有效容量，未额外考虑MLCC降容。</p>
+<p>合理的选型应同时满足允许压降、充电时间、启动浪涌及驱动器规格。</p>
+<h2>为什么普通自举电路不能持续100%占空比？</h2>
+<p>普通自举电路依靠SW周期性下降来补充电荷。</p>
+<p>如果高端MOSFET持续导通，SW始终保持高电位，自举二极管将长期反偏。</p>
+<p>此时电容不断消耗电荷，VBS逐渐下降。</p>
+<p>假设：</p>
+<ul>
+<li>有效电容150nF；</li>
+<li>初始VBS为11.4V；</li>
+<li>持续消耗电流250μA；</li>
+<li>开通瞬间消耗电荷35nC；</li>
+<li>教学设定最低可用VBS为9V。</li>
+</ul>
+<p>开通后的电压约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>B</mi><mi>S</mi><mo>,</mo><mi>s</mi><mi>t</mi><mi>a</mi><mi>r</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>11.4</mn><mo>−</mo><mfrac><mn>35</mn><mn>150</mn></mfrac><mo>=</mo><mn>11.167</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{BS,start}=11.4-\frac{35}{150}
+=11.167V
+</annotation></semantics></math></span></p>
+<p>持续导通时间的简化估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>C</mi><mrow><mi>b</mi><mi>o</mi><mi>o</mi><mi>t</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>S</mi><mo>,</mo><mi>s</mi><mi>t</mi><mi>a</mi><mi>r</mi><mi>t</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mi>I</mi></mfrac></mrow><annotation encoding="application/x-tex">
+t_{max}\approx
+\frac{C_{boot}(V_{BS,start}-V_{BS,min})}{I}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mn>1.30</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t_{max}\approx1.30ms
+</annotation></semantics></math></span></p>
+<p>恒定消耗电流模型下的理论电压下降曲线。9V为教学设计下限，不代表某一芯片的实际UVLO阈值。</p>
+<p>这并不意味着所有自举电路只能工作1.30ms，而是说明持续导通时间受到电容容量、静态电流和最低驱动电压的限制。</p>
+<p>如果系统要求高端MOSFET长期保持导通，可以考虑电荷泵驱动器、独立浮动电源或隔离式栅极驱动电源。</p>
+<h2>实际驱动芯片参考</h2>
+<p>支持独立高低端输入，内部集成自举二极管，并具备高低端电源欠压锁定功能。</p>
+<p>集成自举二极管，支持自适应切换时序，可作为死区与自举联合设计的学习参考。</p>
+<p>上述两款器件均有原厂产品资料支持。</p>
+<p>本期原理图采用外置自举二极管的通用拓扑，用于解释工作原理。若实际使用内部集成二极管的驱动器，应按照对应数据手册重新确定外围连接。</p>
+<h2>参考BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步设计参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>半桥驱动器</td>
+<td>根据母线、逻辑及保护需求选择</td>
+</tr>
+<tr class="even">
+<td>QH、QL</td>
+<td>NMOS</td>
+<td>60V等级初步筛选</td>
+</tr>
+<tr class="odd">
+<td>Dboot</td>
+<td>快速二极管</td>
+<td>60V等级初步筛选</td>
+</tr>
+<tr class="even">
+<td>Cboot</td>
+<td>自举电容</td>
+<td>220nF/50V/X7R</td>
+</tr>
+<tr class="odd">
+<td>Cvcc1</td>
+<td>驱动电源储能电容</td>
+<td>4.7μF/25V</td>
+</tr>
+<tr class="even">
+<td>Cvcc2</td>
+<td>高频去耦电容</td>
+<td>100nF/25V</td>
+</tr>
+<tr class="odd">
+<td>Rboot</td>
+<td>自举限流电阻</td>
+<td>0～10Ω评估范围</td>
+</tr>
+<tr class="even">
+<td>RgH、RgL</td>
+<td>栅极电阻</td>
+<td>10Ω初始评估值</td>
+</tr>
+<tr class="odd">
+<td>RpdH、RpdL</td>
+<td>栅源下拉电阻</td>
+<td>10kΩ初始评估值</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>如果安装10kΩ栅源下拉电阻，上管导通时还会产生约1.1mA的持续负载电流，必须计入自举电容计算。</p>
+<p>以40μs导通时间估算，额外电荷约为44nC。此前45nC的计算示例未包含这颗电阻，因此安装后必须重新评估容量，不能直接照搬220nF的结论。</p>
+<h2>PCB布局设计</h2>
+<p>PCB器件布局示意：青蓝色为自举供电连接，浅绿色为栅极驱动连接，金色为功率路径。非生产PCB文件。</p>
+<p>PCB设计重点：</p>
+<ul>
+<li>Cboot紧靠驱动器VB、VS引脚，缩短浮动供电回路。</li>
+<li>Dboot靠近驱动器及自举电容。</li>
+<li>VCC去耦电容靠近VCC、COM引脚。</li>
+<li>栅极电阻靠近MOSFET栅极，减小寄生电感。</li>
+<li>避免SW高dv/dt铜皮与敏感信号长距离耦合。</li>
+<li>检查SW负向尖峰，防止自举电容过充及驱动器超出额定范围。</li>
+<li>测量高端VGS及VBS时，使用满足共模电压和带宽要求的差分探头，禁止将普通接地示波器探头的地夹直接连接SW。</li>
+</ul>
+<h2>工程避坑总结</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cboot连接VB与GND</td>
+<td>应连接VB与VS</td>
+</tr>
+<tr class="even">
+<td>自举二极管方向画反</td>
+<td>阳极接VCC，阴极接VB</td>
+</tr>
+<tr class="odd">
+<td>用Ciss直接代替栅极总电荷</td>
+<td>优先依据实际驱动条件下的Qg</td>
+</tr>
+<tr class="even">
+<td>忽略MLCC直流偏压</td>
+<td>按最坏工况有效容量计算</td>
+</tr>
+<tr class="odd">
+<td>忽略栅源下拉电阻耗电</td>
+<td>将其计入持续电流</td>
+</tr>
+<tr class="even">
+<td>认为电容越大越好</td>
+<td>同时检查启动浪涌及充电窗口</td>
+</tr>
+<tr class="odd">
+<td>上电直接开启高端MOSFET</td>
+<td>先建立有效自举电压</td>
+</tr>
+<tr class="even">
+<td>普通自举电路长期100%占空比</td>
+<td>使用适合持续导通的供电方案</td>
+</tr>
+<tr class="odd">
+<td>只测量栅极对地电压</td>
+<td>测量真正的VGS</td>
+</tr>
+<tr class="even">
+<td>忽略半桥死区</td>
+<td>同时进行防直通设计</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>典型应用</h2>
+<p><strong>本期核心结论：自举电路不是简单地将12V升压到35V，而是利用电容储存的电压，建立一个跟随MOSFET源极变化的浮动驱动电源。</strong></p>
+<p>本文计算均为理论估算，未进行SPICE仿真或硬件实测。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/24-1.svg" alt="图 2　MOSFET半桥自举电路"></button><figcaption>图 2　MOSFET半桥自举电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/24-2.svg" alt="图 3　MOSFET半桥自举电路"></button><figcaption>图 3　MOSFET半桥自举电路</figcaption></figure>
+</div>

@@ -1,0 +1,558 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/33-0.svg" alt="图 1　四开关Buck-Boost升降压电路"></button><figcaption>图 1　四开关Buck-Boost升降压电路</figcaption></figure>
+<h2>为什么需要四开关升降压电路？</h2>
+<p>普通Buck只能降压，普通Boost只能升压，而经典反相Buck-Boost电路虽然能够升降压，但输出电压极性与输入相反。</p>
+<p>如果输入电压变化范围很大，既可能高于目标输出电压，也可能低于目标输出电压，同时要求输出保持正电压，就可以采用四开关非反相Buck-Boost拓扑。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电路拓扑</th>
+<th>降压</th>
+<th>升压</th>
+<th>输出极性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Buck</td>
+<td>支持</td>
+<td>不支持</td>
+<td>正</td>
+</tr>
+<tr class="even">
+<td>Boost</td>
+<td>不支持</td>
+<td>支持</td>
+<td>正</td>
+</tr>
+<tr class="odd">
+<td>反相Buck-Boost</td>
+<td>支持</td>
+<td>支持</td>
+<td>负</td>
+</tr>
+<tr class="even">
+<td>四开关Buck-Boost</td>
+<td>支持</td>
+<td>支持</td>
+<td>正</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>四开关Buck-Boost由两个半桥、一个功率电感、输入输出滤波电容以及控制器组成。</p>
+<p>它可以根据输入输出电压关系，在降压、升压和过渡模式之间切换。</p>
+<h3>四开关Buck-Boost原理图</h3>
+<ul>
+<li><p>Buck降压</p></li>
+<li><p>Boost升压</p></li>
+<li><p>组合升降压</p></li>
+<li><p>电感电流上升</p></li>
+<li><p>电感电流下降</p></li>
+</ul>
+<h2>正确的器件连接</h2>
+<p>四个功率MOSFET均采用N沟道增强型器件。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>漏极D</th>
+<th>源极S</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1 左上管</td>
+<td>VIN</td>
+<td>SW1</td>
+</tr>
+<tr class="even">
+<td>Q2 左下管</td>
+<td>SW1</td>
+<td>GND</td>
+</tr>
+<tr class="odd">
+<td>Q3 右上管</td>
+<td>VOUT</td>
+<td>SW2</td>
+</tr>
+<tr class="even">
+<td>Q4 右下管</td>
+<td>SW2</td>
+<td>GND</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>其他器件连接如下：</p>
+<ul>
+<li>L1：连接SW1与SW2。</li>
+<li>Cin：连接VIN与GND。</li>
+<li>Cout：连接VOUT与GND。</li>
+<li>RL：连接VOUT与GND。</li>
+<li>控制器：分别控制四个MOSFET的栅极。</li>
+<li>FB反馈网络：检测输出电压，实现闭环稳压。</li>
+<li>电流检测网络：检测功率级电流，实现限流及电流模式控制。</li>
+</ul>
+<p>四个MOSFET的体二极管方向必须正确：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>MOSFET</th>
+<th>体二极管阳极</th>
+<th>体二极管阴极</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>SW1</td>
+<td>VIN</td>
+</tr>
+<tr class="even">
+<td>Q2</td>
+<td>GND</td>
+<td>SW1</td>
+</tr>
+<tr class="odd">
+<td>Q3</td>
+<td>SW2</td>
+<td>VOUT</td>
+</tr>
+<tr class="even">
+<td>Q4</td>
+<td>GND</td>
+<td>SW2</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>左右两个半桥的上管和下管均不能同时导通，否则可能造成直通故障。</p>
+<h2>Buck降压模式</h2>
+<p>当输入电压明显高于输出电压时，例如24V转12V，电路可以工作在Buck模式。</p>
+<p>Q3保持导通，Q4保持关断，Q1与Q2交替导通。</p>
+<p><strong>阶段A：Q1、Q3导通</strong></p>
+<p>电流路径：</p>
+<p>VIN → Q1 → SW1 → L1 → SW2 → Q3 → 负载 → GND。</p>
+<p>电感两端电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>电感电流上升。</p>
+<p><strong>阶段B：Q2、Q3导通</strong></p>
+<p>电流路径：</p>
+<p>GND → Q2 → SW1 → L1 → SW2 → Q3 → 负载 → GND。</p>
+<p>电感两端电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mi>−</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>电感电流下降，但在连续导通模式下，电流方向保持不变。</p>
+<p>理想占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>B</mi><mi>u</mi><mi>c</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+D_{Buck}=\frac{V_{OUT}}{V_{IN}}
+</annotation></semantics></math></span></p>
+<h2>Boost升压模式</h2>
+<p>当输入电压明显低于输出电压时，例如6V转12V，电路可以工作在Boost模式。</p>
+<p>Q1保持导通，Q2保持关断，Q3与Q4交替导通。</p>
+<p><strong>阶段A：Q1、Q4导通</strong></p>
+<p>电流路径：</p>
+<p>VIN → Q1 → SW1 → L1 → SW2 → Q4 → GND。</p>
+<p>电感储能，输出端主要由Cout向负载供电。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}
+</annotation></semantics></math></span></p>
+<p><strong>阶段B：Q1、Q3导通</strong></p>
+<p>电流路径：</p>
+<p>VIN → Q1 → SW1 → L1 → SW2 → Q3 → 负载 → GND。</p>
+<p>输入电源与电感共同向输出端传递能量。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>理想占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>B</mi><mi>o</mi><mi>o</mi><mi>s</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+D_{Boost}=1-\frac{V_{IN}}{V_{OUT}}
+</annotation></semantics></math></span></p>
+<h2>升降压过渡模式</h2>
+<p>当输入电压接近输出电压时，单纯使用Buck或Boost模式可能受到最小导通时间、最小关断时间以及驱动条件限制。</p>
+<p>控制器需要通过适当的过渡策略维持输出稳定。</p>
+<p>以通用两状态组合调制为例：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>导通器件</th>
+<th>电感电压</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>储能</td>
+<td>Q1、Q4</td>
+<td>VIN</td>
+</tr>
+<tr class="even">
+<td>放能</td>
+<td>Q2、Q3</td>
+<td>−VOUT</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>根据理想稳态电感伏秒平衡：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+DV_{IN}-(1-D)V_{OUT}=0
+</annotation></semantics></math></span></p>
+<p>得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mi>D</mi><mrow><mn>1</mn><mo>−</mo><mi>D</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{V_{OUT}}{V_{IN}}=\frac{D}{1-D}
+</annotation></semantics></math></span></p>
+<p>这里的输出电压为正值。</p>
+<p>**注意：**这是特定两状态调制方式的理论公式，并不是所有四开关控制器在过渡模式下都使用该公式。TI LM5176采用专有的Buck或Boost过渡控制策略。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>6–24V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>12V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>输出功率</td>
+<td>36W</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>300kHz</td>
+</tr>
+<tr class="even">
+<td>电感</td>
+<td>15μH</td>
+</tr>
+<tr class="odd">
+<td>有效输出电容</td>
+<td>100μF</td>
+</tr>
+<tr class="even">
+<td>MOSFET导通电阻</td>
+<td>假设10mΩ/只</td>
+</tr>
+<tr class="odd">
+<td>效率估算假设</td>
+<td>90%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上为独立教学参数，不是LM5176评估板的实测数据，也不是已经验证的量产方案。</p>
+<h2>24V降压至12V</h2>
+<p>理想占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>12</mn><mn>24</mn></mfrac><mo>=</mo><mn>50</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{12}{24}=50\%
+</annotation></semantics></math></span></p>
+<p>电感纹波电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{(V_{IN}-V_{OUT})D}{Lf_s}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">(</mo><mn>24</mn><mo>−</mo><mn>12</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><mn>0.5</mn></mrow><mrow><mn>15</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>300000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{(24-12)\times0.5}
+{15\times10^{-6}\times300000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mn>1.333</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L=1.333A}
+</annotation></semantics></math></span></p>
+<p>电感平均电流约为输出电流3A。</p>
+<p>电感峰值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>3</mn><mo>+</mo><mfrac><mn>1.333</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,peak}=3+\frac{1.333}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>3.667</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L,peak}=3.667A}
+</annotation></semantics></math></span></p>
+<h2>6V升压至12V</h2>
+<p>理想占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mn>6</mn><mn>12</mn></mfrac><mo>=</mo><mn>50</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=1-\frac{6}{12}=50\%
+</annotation></semantics></math></span></p>
+<p>理想电感平均电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mn>1</mn><mo>−</mo><mi>D</mi></mrow></mfrac><mo>=</mo><mn>6</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L,avg}=\frac{I_{OUT}}{1-D}=6A
+</annotation></semantics></math></span></p>
+<p>电感纹波电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=\frac{V_{IN}D}{Lf_s}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>6</mn><mo>×</mo><mn>0.5</mn></mrow><mrow><mn>15</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>300000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{6\times0.5}
+{15\times10^{-6}\times300000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mn>0.667</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L=0.667A}
+</annotation></semantics></math></span></p>
+<p>理想电感峰值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>6</mn><mo>+</mo><mfrac><mn>0.667</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,peak}=6+\frac{0.667}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>6.333</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L,peak}=6.333A}
+</annotation></semantics></math></span></p>
+<h3>Buck与Boost电感电流对比</h3>
+<p>理想CCM理论波形，非仿真或示波器实测。两种模式的输出均为12V/3A。</p>
+<h2>为什么升压模式更容易发热？</h2>
+<p>输出功率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>12</mn><mo>×</mo><mn>3</mn><mo>=</mo><mn>36</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{OUT}=12\times3=36W
+</annotation></semantics></math></span></p>
+<p>假设转换效率为90%，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>P</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mi>η</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN}=\frac{P_{OUT}}{\eta V_{IN}}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>假设效率</th>
+<th>平均输入电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>6V</td>
+<td>90%</td>
+<td>6.67A</td>
+</tr>
+<tr class="even">
+<td>9V</td>
+<td>90%</td>
+<td>4.44A</td>
+</tr>
+<tr class="odd">
+<td>12V</td>
+<td>90%</td>
+<td>3.33A</td>
+</tr>
+<tr class="even">
+<td>18V</td>
+<td>90%</td>
+<td>2.22A</td>
+</tr>
+<tr class="odd">
+<td>24V</td>
+<td>90%</td>
+<td>1.67A</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>输出36W、假设效率固定为90%时的理论计算曲线，不代表实际效率曲线。</p>
+<p>输入电压越低，为了维持相同的输出功率，通常需要更大的输入电流。</p>
+<p>因此，宽输入范围电源设计中，最低输入电压往往是电感、电流检测电阻和功率MOSFET选型的重要工况。</p>
+<h2>MOSFET导通损耗估算</h2>
+<p>假设每个MOSFET的导通电阻均为10mΩ，忽略死区及其他损耗。在上述纯Buck或Boost模式下，每个正常工作阶段都有两个MOSFET承担主要电感电流。</p>
+<p>总导通损耗近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>2</mn><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msubsup><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow><mn>2</mn></msubsup><mo>+</mo><mfrac><mrow><mi>Δ</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><mn>12</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+P_{MOS}\approx2R_{DS(on)}
+\left(I_{L,avg}^2+\frac{\Delta I_L^2}{12}\right)
+</annotation></semantics></math></span></p>
+<h3>四个MOSFET合计导通损耗</h3>
+<p>24V → 12V <strong>183 mW</strong></p>
+<p>6V → 12V <strong>721 mW</strong></p>
+<p>基于理想电感电流及固定10mΩ导通电阻的理论计算。未计入开关损耗、栅极驱动损耗、电感损耗、死区损耗及温升影响。</p>
+<p>同样输出36W，6V输入时的MOSFET导通损耗约为24V输入时的3.94倍。</p>
+<p>这也说明为什么不能只根据输出电流选择功率器件。</p>
+<h2>输出电容纹波估算</h2>
+<p>Buck模式下，忽略ESR：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mrow><mn>8</mn><msub><mi>f</mi><mi>s</mi></msub><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\approx
+\frac{\Delta I_L}{8f_sC_{OUT}}
+</annotation></semantics></math></span></p>
+<p>代入得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>5.56</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\approx5.56mV
+</annotation></semantics></math></span></p>
+<p>Boost模式下，储能阶段主要由输出电容向负载供电：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi></mrow><mrow><msub><mi>f</mi><mi>s</mi></msub><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\approx
+\frac{I_{OUT}D}{f_sC_{OUT}}
+</annotation></semantics></math></span></p>
+<p>代入得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>50</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\approx50mV
+</annotation></semantics></math></span></p>
+<p>这两个结果仅为理想电容充放电引起的纹波估算。实际输出纹波还受到ESR、ESL、PCB寄生参数和控制环路影响。</p>
+<h2>实际应用芯片：LM5176</h2>
+<p>外置四个功率MOSFET的同步升降压控制器，适合宽输入范围和较高功率的DC-DC电源。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>常规工作输入电压</td>
+<td>4.2–55V</td>
+</tr>
+<tr class="even">
+<td>输入绝对最大值</td>
+<td>60V</td>
+</tr>
+<tr class="odd">
+<td>输出电压范围</td>
+<td>0.8–55V</td>
+</tr>
+<tr class="even">
+<td>功率拓扑</td>
+<td>四开关同步升降压</td>
+</tr>
+<tr class="odd">
+<td>功率MOSFET</td>
+<td>外置</td>
+</tr>
+<tr class="even">
+<td>栅极驱动</td>
+<td>集成2A驱动器</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>外部设定</td>
+</tr>
+<tr class="even">
+<td>保护</td>
+<td>逐周期限流、过压、欠压及过温等</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>HTSSOP-28、VQFN-28</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TI官方还提供LM5176EVM-HP评估板，其设计输入范围为6–36V，输出为12V，最高负载电流12A。该规格属于官方评估板设计，并非本期教学电路的验证结果。</p>
+<h3>教学BOM与选型建议</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步选型方向</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>升降压控制器</td>
+<td>LM5176</td>
+</tr>
+<tr class="even">
+<td>Q1–Q4</td>
+<td>N沟道MOSFET</td>
+<td>初步考虑60V等级</td>
+</tr>
+<tr class="odd">
+<td>L1</td>
+<td>功率电感</td>
+<td>15μH，初步考虑10A饱和电流等级</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>输入滤波电容</td>
+<td>50V等级，校核有效容量及纹波电流</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>输出滤波电容</td>
+<td>25V等级，有效容量100μF</td>
+</tr>
+<tr class="even">
+<td>Rsense</td>
+<td>电流采样电阻</td>
+<td>根据限流阈值计算</td>
+</tr>
+<tr class="odd">
+<td>Cboot1、Cboot2</td>
+<td>自举电容</td>
+<td>参考原厂典型应用</td>
+</tr>
+<tr class="even">
+<td>RFB</td>
+<td>反馈电阻</td>
+<td>根据反馈参考电压计算</td>
+</tr>
+<tr class="odd">
+<td>COMP网络</td>
+<td>环路补偿器件</td>
+<td>根据功率级模型设计</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际电感饱和电流需要结合最低输入电压、最大负载、瞬态电流、温度降额和控制器限流上限重新核算。不能直接将表中的初步参数用于量产。</p>
+<h3>典型应用场景</h3>
+<p>四开关Buck-Boost适用于电池供电设备、汽车电子、工业控制板、宽输入电源、便携仪器以及部分USB PD电源转换系统。</p>
+<p>例如工业控制设备需要稳定12V电源，但输入可能因电池放电或供电条件变化而跨越12V，此时四开关升降压电路比单独使用Buck或Boost更加灵活。</p>
+<h2>两个高频换流回路</h2>
+<p>PCB器件布局概念图，红色与黄色虚线表示两个需要重点缩小的高频换流区域，不是实际生产PCB。</p>
+<p>与普通Buck相比，四开关Buck-Boost有两个高频开关节点，因此需要同时处理输入侧和输出侧的高频换流回路。</p>
+<h2>八项工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>风险</th>
+<th>PCB及电路设计建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>左半桥直通</td>
+<td>保证Q1、Q2具有正确死区</td>
+</tr>
+<tr class="even">
+<td>右半桥直通</td>
+<td>保证Q3、Q4具有正确死区</td>
+</tr>
+<tr class="odd">
+<td>电感饱和</td>
+<td>按最低输入电压及限流上限审核</td>
+</tr>
+<tr class="even">
+<td>MOSFET过热</td>
+<td>考虑实际结温下的导通电阻</td>
+</tr>
+<tr class="odd">
+<td>SW节点EMI</td>
+<td>两个SW铜皮均保持紧凑</td>
+</tr>
+<tr class="even">
+<td>电流采样误差</td>
+<td>采用Kelvin采样及差分布线</td>
+</tr>
+<tr class="odd">
+<td>输出纹波过大</td>
+<td>校核Boost模式输出电容纹波电流</td>
+</tr>
+<tr class="even">
+<td>模式切换不稳定</td>
+<td>验证输入跨越输出电压时的动态响应</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>尤其需要注意，高端MOSFET可能在某些工作模式下保持长时间导通，因此必须使用支持相应工作方式的高端驱动方案，不能简单假设普通自举电路可以无限期维持栅极电压。</p>
+<p><strong>本期核心结论：四开关Buck-Boost通过控制电感两端的电压，实现同极性升压和降压；设计难点不仅在四个MOSFET，更在控制策略、低输入电压大电流工况和两个高频换流回路。</strong></p>

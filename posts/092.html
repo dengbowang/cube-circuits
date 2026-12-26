@@ -1,0 +1,452 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/92-0.svg" alt="图 1　电源欠压锁定电路（UVLO）"></button><figcaption>图 1　电源欠压锁定电路（UVLO）</figcaption></figure>
+<h2>什么是UVLO欠压锁定？</h2>
+<p>UVLO（Undervoltage Lockout）是电源管理芯片中常见的一种欠压保护机制。</p>
+<p>当输入电压低于规定的工作门限时，芯片禁止启动或停止功率转换；只有输入电压恢复到启动门限以上，才允许重新工作。</p>
+<p>如果没有合理的欠压锁定机制，电源可能出现输出不稳定、功率器件驱动不足、反复启动、系统异常复位等问题。</p>
+<p>对于近似恒功率负载，输入电压降低时，输入电流可能增加：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><mfrac><msub><mi>P</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mi>η</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN}\approx\frac{P_{OUT}}{\eta V_{IN}}
+</annotation></semantics></math></span></p>
+<p>例如，假设输出功率为10W，转换效率为90%。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>理论输入电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>12V</td>
+<td>0.926A</td>
+</tr>
+<tr class="even">
+<td>10V</td>
+<td>1.111A</td>
+</tr>
+<tr class="odd">
+<td>8V</td>
+<td>1.389A</td>
+</tr>
+<tr class="even">
+<td>6V</td>
+<td>1.852A</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="data-chart" data-chart="{" charttype":"line","xkey":"v","xaxislabel":"输入电压（v）","series":[{"datakey":"i","label":"", a"}],"data":[{"v":6,"i":1.852},{"v":7,"i":1.587},{"v":8,"i":1.389},{"v":9,"i":1.235},{"v":10,"i":1.1><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>输入电压（V）</th><th>理论输入电流</th></tr></thead><tbody><tr><td>6</td><td>1.852 A</td></tr><tr><td>7</td><td>1.587 A</td></tr><tr><td>8</td><td>1.389 A</td></tr><tr><td>9</td><td>1.235 A</td></tr><tr><td>10</td><td>1.111 A</td></tr><tr><td>11</td><td>1.01 A</td></tr><tr><td>12</td><td>0.926 A</td></tr></tbody></table></div></details></figure>
+<p>通用恒功率负载理论示例，不是TPS55010的实际负载能力或实测数据。</p>
+<p>输入电压下降可能导致电流增加，并进一步加重输入线路压降。UVLO能够在供电条件不满足设计要求时禁止功率转换。</p>
+<h2>核心元器件：TPS55010</h2>
+<p>TI德州仪器隔离式Fly-Buck电源芯片，支持通过EN引脚和外部分压电阻设置输入欠压锁定门限。</p>
+<p>根据TI原厂数据手册，该芯片内部具有EN比较器、上拉电流源及迟滞电流源，可通过两个外部电阻分别影响启动和关断门限。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>原厂规格或典型值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>芯片型号</td>
+<td>TPS55010</td>
+</tr>
+<tr class="even">
+<td>工作输入电压范围</td>
+<td>2.95～6V</td>
+</tr>
+<tr class="odd">
+<td>标称功率等级</td>
+<td>2W</td>
+</tr>
+<tr class="even">
+<td>默认内部UVLO</td>
+<td>典型2.6V</td>
+</tr>
+<tr class="odd">
+<td>EN上升门限</td>
+<td>典型1.25V</td>
+</tr>
+<tr class="even">
+<td>EN下降门限</td>
+<td>典型1.18V</td>
+</tr>
+<tr class="odd">
+<td>内部上拉电流 I₁</td>
+<td>典型1.2μA</td>
+</tr>
+<tr class="even">
+<td>内部迟滞电流 IHYS</td>
+<td>典型3.4μA</td>
+</tr>
+<tr class="odd">
+<td>开关频率范围</td>
+<td>100kHz～2MHz</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上参数来自原厂资料。计算使用典型值，不代表最坏条件下的保证门限。</p>
+<h2>经典UVLO原理图</h2>
+<p>UVLO功能等效原理图，内部电流源和控制逻辑为教学示意，不是芯片晶体管级内部电路，也不是完整电源原理图。</p>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>参数</th>
+<th>连接关系</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>75kΩ，1%</td>
+<td>VIN与EN之间</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>28.7kΩ，1%</td>
+<td>EN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>U1</td>
+<td>TPS55010</td>
+<td>VIN接输入电源，EN接分压节点</td>
+</tr>
+<tr class="even">
+<td>CIN</td>
+<td>按完整电源设计选型</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>公共参考地</td>
+<td>分压网络与芯片共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>R1和R2用于设置输入电压检测门限。内部迟滞电流源用于建立不同的启动和关断条件。</p>
+<p>本期重点是UVLO使能网络，完整Fly-Buck电源仍需要变压器、反馈、补偿、软启动及其他外围元件。</p>
+<h2>动态工作原理</h2>
+<ul>
+<li>欠压锁定</li>
+<li>正常启动</li>
+<li>电压跌落 原版控件的选中状态不随文档导出。</li>
+</ul>
+<p>典型参数理论状态演示，忽略漏电及电阻误差。</p>
+<h3>电流路径</h3>
+<p>正常检测过程中，VIN通过R1向EN节点提供电流，再通过R2流向GND。</p>
+<p>内部电流源也向EN节点注入电流，因此不能简单地将EN网络视为普通电阻分压器。</p>
+<p>电源启动后，附加迟滞电流源使EN电压提高。这样，即使输入电压略微下降，芯片仍能保持运行，直到输入电压低于关断门限。</p>
+<h2>设计目标</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>目标值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>正常输入电压</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>启动门限 VSTART</td>
+<td>4.5V</td>
+</tr>
+<tr class="odd">
+<td>关断门限 VSTOP</td>
+<td>4.0V</td>
+</tr>
+<tr class="even">
+<td>迟滞电压</td>
+<td>0.5V</td>
+</tr>
+</tbody>
+</table></div>
+<h2>EN节点电压公式</h2>
+<p>根据基尔霍夫电流定律：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub></mrow><msub><mi>R</mi><mn>1</mn></msub></mfrac><mo>+</mo><msub><mi>I</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{V_{IN}-V_{EN}}{R_1}+I_{EN}
+=\frac{V_{EN}}{R_2}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>∥</mo><msub><mi>R</mi><mn>2</mn></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{EN}=
+\frac{R_2}{R_1+R_2}V_{IN}
++I_{EN}(R_1\parallel R_2)
+</annotation></semantics></math></span></p>
+<p>其中，启动前：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mn>1</mn></msub><mo>=</mo><mn>1.2</mn><mi>μ</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{EN}=I_1=1.2\mu A
+</annotation></semantics></math></span></p>
+<p>启动后：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>E</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>4.6</mn><mi>μ</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{EN}=I_1+I_{HYS}=4.6\mu A
+</annotation></semantics></math></span></p>
+<h2>计算R1和R2</h2>
+<p>根据TPS55010原厂数据手册第8.3.6节给出的UVLO设计方法：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mfrac><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>F</mi></mrow></msub><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>R</mi></mrow></msub></mfrac><mo>−</mo><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub></mrow><mrow><msub><mi>I</mi><mn>1</mn></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>F</mi></mrow></msub><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>R</mi></mrow></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>+</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_1=
+\frac{
+V_{START}\frac{V_{EN,F}}{V_{EN,R}}-V_{STOP}
+}{
+I_1(1-\frac{V_{EN,F}}{V_{EN,R}})+I_{HYS}
+}
+</annotation></semantics></math></span></p>
+<p>代入目标参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>≈</mo><mn>71.53</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_1\approx71.53k\Omega
+</annotation></semantics></math></span></p>
+<p>下臂电阻：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>F</mi></mrow></msub></mrow><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>F</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mn>1</mn></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>I</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_2=
+\frac{R_1V_{EN,F}}
+{V_{STOP}-V_{EN,F}+R_1(I_1+I_{HYS})}
+</annotation></semantics></math></span></p>
+<p>计算得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>≈</mo><mn>26.80</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_2\approx26.80k\Omega
+</annotation></semantics></math></span></p>
+<p>为便于教学对比，本期采用另一组常见精密电阻值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>75</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_1=75k\Omega
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mn>28.7</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_2=28.7k\Omega
+</annotation></semantics></math></span></p>
+<p>这组阻值与精确设计值不同，因此必须重新计算实际理论门限，而不是直接沿用目标值。</p>
+<h2>重新计算启动门限</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>R</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><msub><mi>I</mi><mn>1</mn></msub><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">
+V_{START}=
+V_{EN,R}(1+\frac{R_1}{R_2})-I_1R_1
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>1.25</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><mn>75</mn><mn>28.7</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">
+=1.25(1+\frac{75}{28.7})-0.09
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>4.427</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{START}\approx4.427V}
+</annotation></semantics></math></span></p>
+<h2>重新计算关断门限</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>E</mi><mi>N</mi><mo>,</mo><mi>F</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>I</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">
+V_{STOP}=
+V_{EN,F}(1+\frac{R_1}{R_2})
+-(I_1+I_{HYS})R_1
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>1.18</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><mn>75</mn><mn>28.7</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><mn>0.345</mn></mrow><annotation encoding="application/x-tex">
+=1.18(1+\frac{75}{28.7})-0.345
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>≈</mo><mn>3.919</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{STOP}\approx3.919V}
+</annotation></semantics></math></span></p>
+<h2>迟滞电压</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>A</mi><mi>R</mi><mi>T</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>S</mi><mi>T</mi><mi>O</mi><mi>P</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{HYS}=V_{START}-V_{STOP}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>0.508</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{HYS}\approx0.508V}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>目标值</th>
+<th>所选电阻理论计算值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>启动门限</td>
+<td>4.500V</td>
+<td>4.427V</td>
+</tr>
+<tr class="even">
+<td>关断门限</td>
+<td>4.000V</td>
+<td>3.919V</td>
+</tr>
+<tr class="odd">
+<td>迟滞电压</td>
+<td>0.500V</td>
+<td>0.508V</td>
+</tr>
+</tbody>
+</table></div>
+<p>如果项目严格要求4.0V以上关断，应重新优化阻值并完成最坏条件分析，不能直接使用本期教学选值。</p>
+<h2>为什么UVLO必须设计迟滞？</h2>
+<p>假设电源启动门限和关断门限完全相同。</p>
+<p>电源刚启动时，负载电流增加，输入线路产生压降，可能导致输入电压重新跌破门限。电源关断后，负载电流消失，输入电压又恢复。</p>
+<p>如此循环，可能造成电源反复启动。</p>
+<p><strong>无迟滞：可能反复启动</strong></p>
+<p><strong>有迟滞：允许一定范围的输入跌落</strong></p>
+<p>定性理论波形，用于解释迟滞作用，不是SPICE仿真或示波器实测。迟滞不足时仍可能发生反复启动。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>电源状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>低于3.919V</td>
+<td>关断</td>
+</tr>
+<tr class="even">
+<td>3.919～4.427V</td>
+<td>保持先前状态</td>
+</tr>
+<tr class="odd">
+<td>高于4.427V</td>
+<td>在其他启动条件满足时允许启动</td>
+</tr>
+</tbody>
+</table></div>
+<p>迟滞的本质是让系统具有一定的状态记忆能力。</p>
+<h2>不同电源保护功能的区别</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>功能</th>
+<th>英文缩写</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>欠压锁定</td>
+<td>UVLO</td>
+<td>输入电压不足时禁止工作</td>
+</tr>
+<tr class="even">
+<td>过压保护</td>
+<td>OVP</td>
+<td>电压过高时执行保护</td>
+</tr>
+<tr class="odd">
+<td>过流保护</td>
+<td>OCP</td>
+<td>限制或切断异常电流</td>
+</tr>
+<tr class="even">
+<td>过温保护</td>
+<td>OTP</td>
+<td>温度过高时保护器件</td>
+</tr>
+<tr class="odd">
+<td>电源正常指示</td>
+<td>PGOOD</td>
+<td>输出电源状态反馈</td>
+</tr>
+<tr class="even">
+<td>掉电检测</td>
+<td>PFD</td>
+<td>提前通知系统供电异常</td>
+</tr>
+<tr class="odd">
+<td>欠压复位</td>
+<td>BOR</td>
+<td>MCU供电不足时执行复位</td>
+</tr>
+</tbody>
+</table></div>
+<p>UVLO主要用于决定电源是否允许工作，PGOOD用于报告电源状态，而BOR主要用于保证数字系统不会在不可靠的供电条件下继续运行。</p>
+<p>三者不能简单地互相替代。</p>
+<h2>应用场景</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>应用场景</th>
+<th>UVLO的作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>锂电池供电设备</td>
+<td>避免电源转换器在过低输入电压下运行</td>
+</tr>
+<tr class="even">
+<td>工业控制板</td>
+<td>防止输入电压异常导致电源不稳定</td>
+</tr>
+<tr class="odd">
+<td>DC-DC电源模块</td>
+<td>设置合理的启动及关断条件</td>
+</tr>
+<tr class="even">
+<td>隔离通信模块</td>
+<td>保证隔离电源在规定供电条件下运行</td>
+</tr>
+<tr class="odd">
+<td>电机控制系统</td>
+<td>避免驱动电源不足时继续工作</td>
+</tr>
+<tr class="even">
+<td>多路电源系统</td>
+<td>配合EN实现电源管理</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意：普通UVLO不一定能够替代锂电池专用过放保护电路。</p>
+<h2>PCB设计与工程避坑</h2>
+<p>PCB功能布局示意，不代表真实封装、引脚位置或可生产PCB。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>分压电阻</td>
+<td>优先使用1%或更高精度电阻</td>
+</tr>
+<tr class="even">
+<td>EN走线</td>
+<td>尽量短，远离高dv/dt开关节点</td>
+</tr>
+<tr class="odd">
+<td>输入取样</td>
+<td>根据保护目标选择实际输入检测位置</td>
+</tr>
+<tr class="even">
+<td>参考地</td>
+<td>避免功率回路压降影响检测</td>
+</tr>
+<tr class="odd">
+<td>电阻布局</td>
+<td>靠近EN引脚布置</td>
+</tr>
+<tr class="even">
+<td>输入电容</td>
+<td>按完整电源设计配置</td>
+</tr>
+<tr class="odd">
+<td>EN耐压</td>
+<td>检查最大输入及浪涌条件</td>
+</tr>
+<tr class="even">
+<td>测试点</td>
+<td>预留VIN、EN、VOUT</td>
+</tr>
+<tr class="odd">
+<td>迟滞设计</td>
+<td>大于预期启动压降和相关干扰</td>
+</tr>
+<tr class="even">
+<td>温度容差</td>
+<td>核算电阻及内部比较器最坏条件</td>
+</tr>
+</tbody>
+</table></div>
+<h3>常见错误</h3>
+<p>直接使用普通分压公式计算带内部电流源的EN引脚，是本期最需要避免的问题。</p>
+<p>此外，不能只根据典型门限设计量产电路，也不能认为迟滞越大越好。迟滞过大会扩大重新启动所需的电压范围，影响系统恢复。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/92-1.svg" alt="图 2　电源欠压锁定电路（UVLO）"></button><figcaption>图 2　电源欠压锁定电路（UVLO）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/92-2.svg" alt="图 3　电源欠压锁定电路（UVLO）"></button><figcaption>图 3　电源欠压锁定电路（UVLO）</figcaption></figure>
+</div>

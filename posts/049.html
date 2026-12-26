@@ -1,0 +1,454 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/49-0.svg" alt="图 1　Buck输出主动放电电路（QOD）"></button><figcaption>图 1　Buck输出主动放电电路（QOD）</figcaption></figure>
+<h2>为什么关闭Buck后还有输出电压？</h2>
+<p>在Buck降压电路中，输出端通常并联有滤波电容Cout，用于降低输出纹波，并在负载发生变化时提供瞬态电流。</p>
+<p>当Buck芯片的EN引脚被拉低，功率级停止正常开关后，输出电容中仍然储存着电荷和能量。</p>
+<p>如果负载已经停止工作，或者负载阻抗非常高，输出电容就缺少有效的放电路径，导致输出电压下降缓慢。</p>
+<h3>普通Buck关闭后的残余电压</h3>
+<p>Buck已停止正常供电，但Cout仍储存能量。实际放电速度取决于负载、漏电流及其他电路路径。</p>
+<p>这种现象可能造成：</p>
+<ul>
+<li>MCU无法彻底掉电复位。</li>
+<li>电源时序不符合芯片要求。</li>
+<li>外设重新上电时出现初始化异常。</li>
+<li>多路电源之间产生残余电压或反向供电。</li>
+<li>设备快速关机、开机时出现异常状态。</li>
+</ul>
+<p>因此，部分电源管理芯片和负载开关会专门设计输出主动放电功能。</p>
+<h2>什么是QOD主动放电？</h2>
+<p>QOD全称为Quick Output Discharge，即快速输出放电。</p>
+<p>它的核心思想非常简单：</p>
+<p><strong>正常供电时断开放电支路，停止供电后接通放电支路。</strong></p>
+<p>这样既能减少正常工作时的额外功耗，又能在关机后快速释放输出电容中储存的能量。</p>
+<p>实现方式主要有三种。</p>
+<p><strong>方案一：固定泄放电阻</strong></p>
+<p>输出端直接并联电阻，结构简单，但正常供电时也会持续消耗功率。</p>
+<p><strong>方案二：MOSFET主动放电</strong></p>
+<p>使用NMOS控制放电电阻，正常工作时关断，关机后导通。本期重点。</p>
+<p><strong>方案三：集成QOD负载开关</strong></p>
+<p>将主功率MOSFET、控制逻辑及放电MOSFET集成在芯片内部，减少外围器件。</p>
+<p>以上为三种方案的功能示意，开关使用简化等效符号。</p>
+<h3>12V转5V Buck主动放电电路</h3>
+<p>Q1采用低侧NMOS连接。体二极管阳极在源极GND侧、阴极在漏极侧。控制器必须在放电期间保持有效供电，并实现先关Buck、后开放电的互锁逻辑。</p>
+<h2>元器件连接关系</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件</th>
+<th>参考参数</th>
+<th>连接及作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>12V转5V Buck</td>
+<td>提供正常工作电源</td>
+</tr>
+<tr class="even">
+<td>Cout</td>
+<td>100μF</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>RDIS</td>
+<td>100Ω</td>
+<td>VOUT与Q1漏极之间</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>逻辑电平NMOS</td>
+<td>漏极接RDIS，源极接GND</td>
+</tr>
+<tr class="odd">
+<td>Rg</td>
+<td>100Ω</td>
+<td>控制信号与栅极之间</td>
+</tr>
+<tr class="even">
+<td>Rpd</td>
+<td>100kΩ</td>
+<td>栅极与GND之间</td>
+</tr>
+<tr class="odd">
+<td>控制逻辑</td>
+<td>3.3V</td>
+<td>控制Buck与放电MOSFET互锁</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Q1可考虑AO3400A一类逻辑电平NMOS，但正式选型仍需核查其在实际栅极驱动电压、工作温度下的导通电阻和额定参数。本期未单独核读AO3400A数据手册，不将其作为已经验证的BOM。</p>
+<ul>
+<li>正常供电</li>
+<li>关机等待</li>
+<li>主动放电</li>
+</ul>
+<h3>放电电流路径</h3>
+<p>Cout正极 → RDIS → Q1漏极 → Q1源极 → GND → Cout负极。</p>
+<p>这里的RDIS非常重要，它能够限制初始放电电流，避免直接短接输出电容。</p>
+<p><strong>不能简单地使用一个MOSFET直接将大容量输出电容短接到地。</strong></p>
+<h2>输出电容放电公式</h2>
+<p>在Buck已经停止供电、没有其他电源反灌、负载电流可忽略的条件下，输出电容的放电过程可以近似为一阶RC电路。</p>
+<h2>电容电压</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>C</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mn>0</mn></msub><msup><mi>e</mi><mrow><mi>−</mi><mfrac><mi>t</mi><mrow><mi>R</mi><mi>C</mi></mrow></mfrac></mrow></msup></mrow><annotation encoding="application/x-tex">
+V_C(t)=V_0e^{-\frac{t}{RC}}
+</annotation></semantics></math></span></p>
+<p>其中，等效放电电阻为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>I</mi><mi>S</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+R=R_{DIS}+R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p>如果MOSFET导通电阻远小于放电电阻，可以近似认为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>≈</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>I</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+R\approx R_{DIS}
+</annotation></semantics></math></span></p>
+<h2>放电时间常数</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\tau=RC}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>放电时间</th>
+<th>剩余电压比例</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1τ</td>
+<td>36.79%</td>
+</tr>
+<tr class="even">
+<td>2τ</td>
+<td>13.53%</td>
+</tr>
+<tr class="odd">
+<td>3τ</td>
+<td>4.98%</td>
+</tr>
+<tr class="even">
+<td>4τ</td>
+<td>1.83%</td>
+</tr>
+<tr class="odd">
+<td>5τ</td>
+<td>0.67%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>工程上经常使用5τ估算电容接近放电完成的时间，但电压并非严格等于零。</p>
+<h2>放电至目标电压的时间</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>=</mo><mi>R</mi><mi>C</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><msub><mi>V</mi><mn>0</mn></msub><msub><mi>V</mi><mrow><mi>t</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t=RC\ln\left(\frac{V_0}{V_{target}}\right)}
+</annotation></semantics></math></span></p>
+<p>对于需要彻底复位的MCU或者其他数字芯片，应根据其掉电复位要求确定目标电压，而不是统一规定必须放电至0.1V。</p>
+<h2>实际参数计算案例</h2>
+<p>设定以下教学条件：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Buck输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>初始输出电压</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>输出电容</td>
+<td>100μF</td>
+</tr>
+<tr class="even">
+<td>主动放电电阻</td>
+<td>100Ω</td>
+</tr>
+<tr class="odd">
+<td>对照泄放电阻</td>
+<td>10kΩ</td>
+</tr>
+<tr class="even">
+<td>目标电压</td>
+<td>0.1V</td>
+</tr>
+<tr class="odd">
+<td>负载电流</td>
+<td>忽略</td>
+</tr>
+<tr class="even">
+<td>MOSFET导通电阻</td>
+<td>忽略</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>初始放电电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>0</mn></msub><mo>=</mo><mfrac><msub><mi>V</mi><mn>0</mn></msub><mi>R</mi></mfrac><mo>=</mo><mfrac><mn>5</mn><mn>100</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_0=\frac{V_0}{R}
+=\frac{5}{100}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mn>0</mn></msub><mo>=</mo><mn>50</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_0=50mA}
+</annotation></semantics></math></span></p>
+<h2>放电电阻初始功率</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>0</mn></msub><mo>=</mo><mfrac><msubsup><mi>V</mi><mn>0</mn><mn>2</mn></msubsup><mi>R</mi></mfrac><mo>=</mo><mfrac><msup><mn>5</mn><mn>2</mn></msup><mn>100</mn></mfrac></mrow><annotation encoding="application/x-tex">
+P_0=\frac{V_0^2}{R}
+=\frac{5^2}{100}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mn>0</mn></msub><mo>=</mo><mn>0.25</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_0=0.25W}
+</annotation></semantics></math></span></p>
+<p>该功率为放电开始瞬间的峰值，之后会随电压下降而减小。</p>
+<h2>电容储存的能量</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12CV^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><msup><mn>5</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12\times100\times10^{-6}\times5^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mn>1.25</mn><mi>m</mi><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_C=1.25mJ}
+</annotation></semantics></math></span></p>
+<h2>主动放电所需时间</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>100</mn><mo>×</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>=</mo><mn>10</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=100\times100\mu F=10ms
+</annotation></semantics></math></span></p>
+<p>放电至0.1V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>10</mn><mi>m</mi><mi>s</mi><mo>×</mo><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>50</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=10ms\times\ln(50)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>39.12</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx39.12ms}
+</annotation></semantics></math></span></p>
+<h2>使用10kΩ泄放电阻</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>10000</mn><mo>×</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>=</mo><mn>1</mn><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=10000\times100\mu F=1s
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1</mn><mi>s</mi><mo>×</mo><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>50</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=1s\times\ln(50)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>3.912</mn><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx3.912s}
+</annotation></semantics></math></span></p>
+<h3>两种放电方案理论时间对比</h3>
+<p>5V降至0.1V · 100μF输出电容</p>
+<h3>100倍</h3>
+<p>相同初始电压、目标电压和电容量，仅改变放电电阻。非实测数据。</p>
+<h2>如何确定放电电阻？</h2>
+<p>假设产品要求5V电源在关机后50ms内下降至0.1V，输出电容为100μF。</p>
+<p>根据放电公式反推：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mi>t</mi><mrow><mi>C</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mn>0</mn></msub><mi>/</mi><msub><mi>V</mi><mrow><mi>t</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{max}=
+\frac{t}{C\ln(V_0/V_{target})}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mn>0.05</mn><mrow><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>50</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{max}=
+\frac{0.05}{100\times10^{-6}\ln(50)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mn>127.8</mn><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_{max}\approx127.8\Omega}
+</annotation></semantics></math></span></p>
+<p>因此，可以初步选择100Ω标准阻值。</p>
+<p>进一步考虑电容+20%容差、电阻+1%容差，忽略MOSFET导通电阻：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>w</mi><mi>o</mi><mi>r</mi><mi>s</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>101</mn><mo>×</mo><mn>120</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>50</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t_{worst}=101\times120\mu F\times\ln(50)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>w</mi><mi>o</mi><mi>r</mi><mi>s</mi><mi>t</mi></mrow></msub><mo>≈</mo><mn>47.41</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{worst}\approx47.41ms}
+</annotation></semantics></math></span></p>
+<p>在这些假设条件下，仍满足50ms的纯放电时间要求。</p>
+<p>但如果50ms是从EN拉低开始计时，还需要把控制延迟、互锁等待时间及MOSFET导通时间计算进去。</p>
+<h3>建议器件选型</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>项目</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>放电电阻</td>
+<td>100Ω，±1%</td>
+</tr>
+<tr class="even">
+<td>电阻额定功率</td>
+<td>可初步考虑0.5W</td>
+</tr>
+<tr class="odd">
+<td>电阻脉冲能力</td>
+<td>核查至少1.25mJ标称放电能量及最坏条件</td>
+</tr>
+<tr class="even">
+<td>NMOS耐压</td>
+<td>高于最大输出电压及瞬态尖峰</td>
+</tr>
+<tr class="odd">
+<td>NMOS栅极驱动</td>
+<td>确认3.3V下可靠导通</td>
+</tr>
+<tr class="even">
+<td>栅极电阻</td>
+<td>100Ω参考值</td>
+</tr>
+<tr class="odd">
+<td>栅极下拉</td>
+<td>100kΩ参考值</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>按实际有效容量及容差计算</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>0.5W只是本例的初步选型建议，最终还需要检查具体电阻的脉冲负载曲线和环境温度降额。</p>
+<h2>实际芯片案例：TPS22918</h2>
+<p>TI的TPS22918是一款集成主功率MOSFET、可调上升时间及输出放电功能的负载开关。</p>
+<p>它不是Buck转换器，而是可以连接在Buck输出端之后，用于控制下游电源轨的通断和放电。</p>
+<p>根据TI原厂产品资料，其主要参数如下。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压范围</td>
+<td>1–5.5V</td>
+</tr>
+<tr class="even">
+<td>最大连续开关电流</td>
+<td>2A</td>
+</tr>
+<tr class="odd">
+<td>导通电阻</td>
+<td>52mΩ典型值，VIN=5V</td>
+</tr>
+<tr class="even">
+<td>控制输入</td>
+<td>ON，高电平有效</td>
+</tr>
+<tr class="odd">
+<td>输出放电</td>
+<td>QOD，可配置</td>
+</tr>
+<tr class="even">
+<td>上升时间控制</td>
+<td>CT引脚</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>SOT-23-6</td>
+</tr>
+<tr class="even">
+<td>工作环境温度</td>
+<td>−40～105°C</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>TPS22918典型QOD应用连接</h3>
+<p>QOD直接连接VOUT的配置。CT电容量及输入输出电容应根据原厂数据手册和实际负载确定。</p>
+<p>TPS22918的QOD引脚支持三种配置：直接连接VOUT、通过外部电阻连接VOUT，或者悬空以禁用放电功能。其放电时间受到输入电压、内部放电电阻及负载电容影响。</p>
+<h3>原厂典型测试数据</h3>
+<p class="eq">以下数据来自TPS22918数据手册第8.3.2节表1，测试条件为VIN=5V、环境温度25°C、无负载电流、QOD直接连接VOUT。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输出电容</th>
+<th>90%至10%下降时间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1μF</td>
+<td>43μs</td>
+</tr>
+<tr class="even">
+<td>10μF</td>
+<td>200μs</td>
+</tr>
+<tr class="odd">
+<td>100μF</td>
+<td>1905μs</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这些是原厂提供的典型特性数据，不是本期自行测量的结果，也不是最坏情况下的保证值。</p>
+<p>特别注意，TPS22918只能控制其自身下游输出节点的放电，并不意味着Buck自身的输出电容也会同步放电。</p>
+<h3>先关电源，后开放电</h3>
+<p>定性理论时序，等待时间需根据具体Buck关断特性确定，未按实际时间比例绘制。</p>
+<p>正常关机时，应先关闭Buck，再接通主动放电MOSFET。重新开机时，应先关闭放电MOSFET，再使能Buck。</p>
+<p>这样可以避免电源正常输出时，放电支路同时导通。</p>
+<h2>PCB设计与工程避坑</h2>
+<p>放电器件距离输出电容过远，放电回路面积大。</p>
+<p>RDIS和Q1靠近Cout，缩短放电路径并合理接地。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>工程建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MOSFET直接短接电容</td>
+<td>增加限流放电电阻</td>
+</tr>
+<tr class="even">
+<td>EN与放电控制无互锁</td>
+<td>设计先关后开的控制逻辑</td>
+</tr>
+<tr class="odd">
+<td>MCU自身掉电后无法控制MOSFET</td>
+<td>使用常供电控制逻辑或合适的集成方案</td>
+</tr>
+<tr class="even">
+<td>只计算电阻平均功率</td>
+<td>同时检查峰值功率和脉冲能量</td>
+</tr>
+<tr class="odd">
+<td>忽略电容容差</td>
+<td>按最大有效电容量计算最慢放电时间</td>
+</tr>
+<tr class="even">
+<td>忽略MOSFET体二极管</td>
+<td>核查D、S方向及反向电压条件</td>
+</tr>
+<tr class="odd">
+<td>将QOD当作反灌保护</td>
+<td>单独验证反向电流阻断能力</td>
+</tr>
+<tr class="even">
+<td>多路电源之间反向供电</td>
+<td>检查GPIO、ESD二极管及其他供电路径</td>
+</tr>
+<tr class="odd">
+<td>放电回路经过敏感模拟地</td>
+<td>合理安排功率地回流路径</td>
+</tr>
+<tr class="even">
+<td>5V负载开关直接接24V</td>
+<td>严格遵守器件输入电压额定值</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本期最容易被忽略的设计问题是：<strong>如果控制放电MOSFET的MCU恰好由被放电的电源供电，那么MCU掉电后，放电控制信号可能提前失效。</strong></p>
+<p>因此，应优先考虑独立供电的控制逻辑、电源时序控制器，或者符合应用条件的集成主动放电方案。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/49-1.svg" alt="图 2　Buck输出主动放电电路（QOD）"></button><figcaption>图 2　Buck输出主动放电电路（QOD）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/49-2.svg" alt="图 3　Buck输出主动放电电路（QOD）"></button><figcaption>图 3　Buck输出主动放电电路（QOD）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/49-3.svg" alt="图 4　Buck输出主动放电电路（QOD）"></button><figcaption>图 4　Buck输出主动放电电路（QOD）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/49-4.svg" alt="图 5　Buck输出主动放电电路（QOD）"></button><figcaption>图 5　Buck输出主动放电电路（QOD）</figcaption></figure>
+</div>

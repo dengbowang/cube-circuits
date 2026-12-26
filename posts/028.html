@@ -1,0 +1,415 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/28-0.svg" alt="图 1　MOSFET雪崩击穿"></button><figcaption>图 1　MOSFET雪崩击穿</figcaption></figure>
+<h2>什么是MOSFET雪崩击穿？</h2>
+<p>在MOSFET数据手册中，通常可以看到以下参数：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>漏源电压</td>
+</tr>
+<tr class="even">
+<td>V(BR)DSS</td>
+<td>漏源击穿电压</td>
+</tr>
+<tr class="odd">
+<td>EAS</td>
+<td>单次雪崩能量</td>
+</tr>
+<tr class="even">
+<td>IAS</td>
+<td>雪崩电流</td>
+</tr>
+<tr class="odd">
+<td>EAR</td>
+<td>重复雪崩能量，部分器件提供</td>
+</tr>
+<tr class="even">
+<td>TJ(max)</td>
+<td>最大允许结温</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>当硅功率MOSFET处于关断状态，漏源电压升高到实际击穿电压附近时，内部反偏PN结可能产生强电场。</p>
+<p>载流子在强电场作用下发生碰撞电离，产生更多电子和空穴，使电流迅速增加，这种现象称为雪崩击穿。</p>
+<p>微观物理原理示意，并非完整MOSFET芯片剖面图。</p>
+<p>雪崩击穿不一定意味着器件立即损坏。部分MOSFET具有经过规定条件验证的雪崩承受能力。</p>
+<p>但是，如果雪崩电流、持续时间、能量或结温超出器件承受能力，就可能发生永久性损坏。</p>
+<h2>为什么24V供电也会产生高压？</h2>
+<p>电感具有阻碍电流变化的特性。</p>
+<p>其基本关系为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>L</mi></msub><mo>=</mo><mi>L</mi><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+v_L=L\frac{di}{dt}
+</annotation></semantics></math></span></p>
+<p>当MOSFET快速关断感性负载时，电感电流无法瞬间降为零。</p>
+<p>如果没有合适的续流路径，MOSFET漏极电压就可能快速升高。</p>
+<p>典型感性负载包括继电器线圈、电磁阀、直流电机、变压器以及PCB和连接线中的寄生电感。</p>
+<h2>经典电路：NMOS感性负载驱动</h2>
+<ul>
+<li>正常导通</li>
+<li>雪崩状态</li>
+<li>续流保护</li>
+</ul>
+<h3>电气连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L1</td>
+<td>上端接24V，下端接Q1漏极</td>
+</tr>
+<tr class="even">
+<td>Q1漏极D</td>
+<td>接L1下端</td>
+</tr>
+<tr class="odd">
+<td>Q1源极S</td>
+<td>接GND</td>
+</tr>
+<tr class="even">
+<td>Q1栅极G</td>
+<td>通过Rg连接驱动器</td>
+</tr>
+<tr class="odd">
+<td>Rgs</td>
+<td>连接栅极与源极</td>
+</tr>
+<tr class="even">
+<td>D1（保护方案）</td>
+<td>阳极接漏极，阴极接24V</td>
+</tr>
+<tr class="odd">
+<td>NMOS体二极管</td>
+<td>阳极接源极，阴极接漏极</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>无外部钳位的电路用于说明雪崩机理，不建议作为未经验证的量产感性负载驱动方案。</p>
+<h2>MOSFET关断时的波形变化</h2>
+<p>理想UIS理论波形，时间轴为示意，忽略开关过渡过程、寄生振铃和线圈电阻，不是示波器实测结果。</p>
+<p>在没有外部钳位的理想情况下：</p>
+<ul>
+<li>VGS下降，MOSFET沟道关断。</li>
+<li>VDS快速上升至实际雪崩电压。</li>
+<li>电感电流通过MOSFET雪崩路径继续流动。</li>
+<li>电感电流逐渐衰减至零。</li>
+<li>VDS最终回落至电源电压附近。</li>
+</ul>
+<p>雪崩期间，MOSFET同时承受较高的漏源电压和漏极电流，因此产生较大的瞬时功耗。</p>
+<h2>电感储能计算</h2>
+<p>假设教学电路参数如下：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>假设数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电源电压 VDD</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>MOSFET额定耐压</td>
+<td>60V</td>
+</tr>
+<tr class="odd">
+<td>实际雪崩电压 VAV</td>
+<td>72V</td>
+</tr>
+<tr class="even">
+<td>电感 L</td>
+<td>1mH</td>
+</tr>
+<tr class="odd">
+<td>关断前电流 I₀</td>
+<td>5A</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>注意：72V仅为本例计算假设，并非所有60V MOSFET的实际雪崩电压。</p>
+<p>电感初始储能为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>L</mi><msubsup><mi>I</mi><mn>0</mn><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">
+E_L=\frac12LI_0^2
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>0.001</mn><mo>×</mo><msup><mn>5</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_L=\frac12\times0.001\times5^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mn>12.5</mn><mi>m</mi><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_L=12.5mJ}
+</annotation></semantics></math></span></p>
+<p>但MOSFET实际耗散的雪崩能量不一定等于12.5mJ。</p>
+<p>这是本期最重要的知识点。</p>
+<h2>为什么MOSFET耗散的能量可能大于电感储能？</h2>
+<p>对于电源在雪崩过程中仍然连接的传统UIS电路，电源还会继续向回路提供能量。</p>
+<p>忽略线圈电阻、寄生参数，并假设雪崩电压恒定，则雪崩期间电感电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+v_L=V_{DD}-V_{AV}
+</annotation></semantics></math></span></p>
+<p>电流下降速率为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mfrac><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di}{dt}=-\frac{V_{AV}-V_{DD}}{L}
+</annotation></semantics></math></span></p>
+<p>雪崩持续时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>L</mi><msub><mi>I</mi><mn>0</mn></msub></mrow><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t_{AV}=\frac{LI_0}{V_{AV}-V_{DD}}
+</annotation></semantics></math></span></p>
+<p>代入本例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>0.001</mn><mo>×</mo><mn>5</mn></mrow><mrow><mn>72</mn><mo>−</mo><mn>24</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t_{AV}=\frac{0.001\times5}{72-24}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>≈</mo><mn>104.17</mn><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{AV}\approx104.17\mu s}
+</annotation></semantics></math></span></p>
+<p>MOSFET耗散的雪崩能量为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><msub><mi>t</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub></msubsup><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mi>D</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">
+E_{AV}=\int_0^{t_{AV}}V_{DS}(t)I_D(t)dt
+</annotation></semantics></math></span></p>
+<p>在恒定雪崩电压、线性电流下降的理想条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>V</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><msub><mi>I</mi><mn>0</mn></msub><msub><mi>t</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+E_{AV}=\frac12V_{AV}I_0t_{AV}
+</annotation></semantics></math></span></p>
+<p>进一步整理：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>L</mi><msubsup><mi>I</mi><mn>0</mn><mn>2</mn></msubsup><mfrac><msub><mi>V</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_{AV}=\frac12LI_0^2
+\frac{V_{AV}}{V_{AV}-V_{DD}}}
+</annotation></semantics></math></span></p>
+<p>代入本例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>=</mo><mn>12.5</mn><mo>×</mo><mfrac><mn>72</mn><mrow><mn>72</mn><mo>−</mo><mn>24</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+E_{AV}=12.5\times\frac{72}{72-24}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mo>=</mo><mn>18.75</mn><mi>m</mi><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_{AV}=18.75mJ}
+</annotation></semantics></math></span></p>
+<h3>雪崩过程中的能量来源</h3>
+<p>如果测试电路在雪崩阶段隔离了供电电源，并且忽略其他损耗，那么MOSFET耗散能量可以近似等于电感初始储能。</p>
+<p>因此，必须结合数据手册的UIS测试拓扑理解EAS参数。</p>
+<h2>为什么电流越大，雪崩风险增加得越快？</h2>
+<p>由于电感储能与电流的平方成正比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>∝</mo><msup><mi>I</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_L\propto I^2
+</annotation></semantics></math></span></p>
+<p>在其他条件不变时，电流增加一倍，电感储能和本例理想雪崩耗散能量都会增加至原来的四倍。</p>
+<p class="eq">理论计算曲线：L=1mH，VDD=24V，VAV=72V。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>关断电流</th>
+<th>电感储能</th>
+<th>雪崩耗散能量</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2A</td>
+<td>2mJ</td>
+<td>3mJ</td>
+</tr>
+<tr class="even">
+<td>5A</td>
+<td>12.5mJ</td>
+<td>18.75mJ</td>
+</tr>
+<tr class="odd">
+<td>10A</td>
+<td>50mJ</td>
+<td>75mJ</td>
+</tr>
+<tr class="even">
+<td>20A</td>
+<td>200mJ</td>
+<td>300mJ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这也是电机堵转、电磁阀过流及异常关断时，需要特别关注MOSFET雪崩应力的原因。</p>
+<h2>PCB寄生电感也会产生电压尖峰</h2>
+<p>即使电路没有明显的电感负载，PCB走线、器件引脚和连接线仍然存在寄生电感。</p>
+<p>假设：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>p</mi></msub><mo>=</mo><mn>100</mn><mi>n</mi><mi>H</mi></mrow><annotation encoding="application/x-tex">
+L_p=100nH
+</annotation></semantics></math></span></p>
+<p>电流在20ns内下降10A，则寄生电感产生的电压幅值为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><mi>Δ</mi><mi>V</mi><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><msub><mi>L</mi><mi>p</mi></msub><mrow><mo form="prefix" stretchy="true">|</mo><mfrac><mrow><mi>Δ</mi><mi>I</mi></mrow><mrow><mi>Δ</mi><mi>t</mi></mrow></mfrac><mo form="postfix" stretchy="true">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+|\Delta V|=L_p\left|\frac{\Delta I}{\Delta t}\right|
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><mi>Δ</mi><mi>V</mi><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>×</mo><mfrac><mn>10</mn><mrow><mn>20</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+|\Delta V|=100\times10^{-9}
+\times\frac{10}{20\times10^{-9}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mrow><mo form="prefix" stretchy="true">|</mo><mi>Δ</mi><mi>V</mi><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mn>50</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{|\Delta V|=50V}
+</annotation></semantics></math></span></p>
+<p>如果该尖峰以正向叠加的方式出现在24V漏源阻断电压上，简化估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>24</mn><mo>+</mo><mn>50</mn><mo>=</mo><mn>74</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DS,peak}\approx24+50=74V
+</annotation></semantics></math></span></p>
+<p>这个未钳位理论估算值已经超过60V额定耐压。</p>
+<p>实际尖峰幅度还受到MOSFET输出电容、回路阻尼、钳位器件及雪崩行为的影响。</p>
+<h2>三种经典MOSFET保护电路</h2>
+<p><strong>方案一：续流二极管</strong></p>
+<p>阳极接MOSFET漏极，阴极接电源正极。适用于继电器、电磁阀等感性负载。</p>
+<p>优点：简单、成本低。缺点：电流衰减较慢，可能延长执行器释放时间。</p>
+<p><strong>方案二：TVS钳位</strong></p>
+<p>单向TVS阴极接漏极，阳极接源极。在过压时吸收瞬态能量。</p>
+<p>优点：可实现较高钳位电压和较快电流衰减。必须校核实际钳位电压与脉冲能量。</p>
+<p><strong>方案三：RC吸收电路</strong></p>
+<p>电阻与电容串联后，并接在MOSFET漏源两端。</p>
+<p>主要用于抑制寄生振铃和高频尖峰，不能默认替代主感性负载的续流保护。</p>
+<h3>三种方案对比</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>续流二极管</th>
+<th>TVS钳位</th>
+<th>RC吸收</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>主要作用</td>
+<td>提供续流路径</td>
+<td>限制过压</td>
+<td>抑制振铃</td>
+</tr>
+<tr class="even">
+<td>成本</td>
+<td>低</td>
+<td>较低</td>
+<td>较低</td>
+</tr>
+<tr class="odd">
+<td>钳位特性</td>
+<td>接近电源电压</td>
+<td>由TVS特性决定</td>
+<td>无固定钳位值</td>
+</tr>
+<tr class="even">
+<td>感性负载释放</td>
+<td>较慢</td>
+<td>可较快</td>
+<td>取决于整体拓扑</td>
+</tr>
+<tr class="odd">
+<td>典型应用</td>
+<td>继电器、电磁阀</td>
+<td>工业输出、瞬态保护</td>
+<td>高频开关电路</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>TVS二极管应该如何选型？</h2>
+<p>TVS选型不能只看器件名称中的标称电压。</p>
+<p>需要重点检查：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VRWM</td>
+<td>高于最大正常工作电压</td>
+</tr>
+<tr class="even">
+<td>VBR</td>
+<td>确认开始明显击穿导通的电压范围</td>
+</tr>
+<tr class="odd">
+<td>VC</td>
+<td>校核实际脉冲电流下的钳位电压</td>
+</tr>
+<tr class="even">
+<td>IPP</td>
+<td>满足预期峰值脉冲电流</td>
+</tr>
+<tr class="odd">
+<td>PPP</td>
+<td>满足对应脉冲波形下的功率要求</td>
+</tr>
+<tr class="even">
+<td>温度降额</td>
+<td>满足最高工作温度</td>
+</tr>
+<tr class="odd">
+<td>重复脉冲能力</td>
+<td>满足实际开关频率与散热条件</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>例如，在24V工业电路中，如果某TVS在预期脉冲电流下的最大钳位电压为53V，而MOSFET额定耐压为60V，那么名义剩余裕量只有7V。</p>
+<p>还必须考虑PCB寄生电感、温度、器件公差和供电波动，不能直接判定保护设计已经安全。</p>
+<h2>单次雪崩与重复雪崩的区别</h2>
+<p>数据手册中的EAS通常对应规定条件下的单次雪崩试验。</p>
+<p>即使假设某MOSFET的EAS额定值为100mJ，而本期理论雪崩能量为18.75mJ，也不能据此认定器件可以长期重复承受该能量。</p>
+<p>假设每次雪崩耗散18.75mJ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>A</mi><mi>V</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><msub><mi>E</mi><mrow><mi>A</mi><mi>V</mi></mrow></msub><mi>f</mi></mrow><annotation encoding="application/x-tex">
+P_{AV,avg}=E_{AV}f
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>雪崩重复频率</th>
+<th>理论平均雪崩功耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1Hz</td>
+<td>0.01875W</td>
+</tr>
+<tr class="even">
+<td>10Hz</td>
+<td>0.1875W</td>
+</tr>
+<tr class="odd">
+<td>100Hz</td>
+<td>1.875W</td>
+</tr>
+<tr class="even">
+<td>1kHz</td>
+<td>18.75W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>上述计算假设每次事件能量完全相同，且彼此独立。</p>
+<p>重复雪崩还涉及温升积累和器件长期可靠性，因此应优先通过外部保护电路避免正常工作时反复进入雪崩。</p>
+<h2>PCB布局与工程避坑</h2>
+<p>PCB保护器件布局概念示意，非实际Gerber或可生产PCB。</p>
+<p>PCB设计时，应将TVS或RC吸收器件靠近MOSFET对应的保护节点，缩短高频钳位电流回路，减少回路面积。</p>
+<p>同时需要注意栅极电阻靠近栅极、功率地与驱动参考地的合理连接、局部电源去耦，以及大电流回路的走线和散热设计。</p>
+<p>调试时应使用合适带宽和额定电压的探头，尽量缩短探头接地回路；对于浮地节点，应使用合适的差分测量方案，避免探头接地造成短路。</p>
+<h2>本期技术结论</h2>
+<p>MOSFET耐压选型不能只看电源电压，还需要考虑负载关断和寄生电感产生的瞬态电压。</p>
+<p>设计时应综合检查：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>E</mi><mrow><mi>A</mi><mi>S</mi></mrow></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>I</mi><mrow><mi>A</mi><mi>S</mi></mrow></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>T</mi><mi>J</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>L</mi><mi>p</mi></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{DS},\ E_{AS},\ I_{AS},\ T_J,\ L_p}
+</annotation></semantics></math></span></p>
+<p><strong>雪崩能力是器件在特定条件下的承受能力，而不是可以忽略保护电路的理由。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/28-1.svg" alt="图 2　MOSFET雪崩击穿"></button><figcaption>图 2　MOSFET雪崩击穿</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/28-2.svg" alt="图 3　MOSFET雪崩击穿"></button><figcaption>图 3　MOSFET雪崩击穿</figcaption></figure>
+</div>

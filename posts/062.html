@@ -1,0 +1,440 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/62-0.svg" alt="图 1　锂电池主动均衡电路"></button><figcaption>图 1　锂电池主动均衡电路</figcaption></figure>
+<h2>什么是主动均衡？</h2>
+<p>多节锂电池串联使用时，由于电芯容量、内阻、自放电率、温度和老化程度不同，电芯之间可能出现荷电状态不一致。</p>
+<p>传统被动均衡通过电阻泄放高电量电芯的部分能量，将其转换为热量。</p>
+<p>主动均衡则通过电容、电感或变压器等储能元件，以及受控开关电路，实现电芯之间或电芯与电池组之间的能量重新分配。</p>
+<h3>被动均衡与主动均衡</h3>
+<p>能量流向示意图。主动均衡仍然存在开关损耗、导通损耗和储能元件损耗，并非无损转移。</p>
+<p>主动均衡通常分为以下几种拓扑：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>均衡方式</th>
+<th>核心元件</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>开关电容式</td>
+<td>电容、MOSFET</td>
+<td>原理简单，电流受压差影响</td>
+</tr>
+<tr class="even">
+<td>电感式</td>
+<td>电感、MOSFET</td>
+<td>均衡电流可控</td>
+</tr>
+<tr class="odd">
+<td>反激变压器式</td>
+<td>变压器、MOSFET</td>
+<td>适合电芯与电池组之间的能量转移</td>
+</tr>
+<tr class="even">
+<td>双向DC-DC式</td>
+<td>功率开关、磁性元件</td>
+<td>控制灵活，电路相对复杂</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本期首先使用开关电容式电路讲解基本原理，再介绍实际工程中的LTC3300-1双向反激均衡方案。</p>
+<h2>两节串联电芯均衡电路</h2>
+<p>假设两节锂电池串联，CELL1电压为4.2V，CELL2电压为3.8V。</p>
+<p>使用一个飞跨电容Cfly和四个双向受控开关，使电容交替连接到两节电池两端，实现电荷转移。</p>
+<ul>
+<li>阶段① 储能</li>
+<li>死区</li>
+<li>阶段② 转移</li>
+</ul>
+<h2>电气连接定义</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>端点1</th>
+<th>端点2</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CELL1</td>
+<td>B2（正极）</td>
+<td>B1（负极）</td>
+</tr>
+<tr class="even">
+<td>CELL2</td>
+<td>B1（正极）</td>
+<td>B0（负极）</td>
+</tr>
+<tr class="odd">
+<td>S1</td>
+<td>B2</td>
+<td>CP</td>
+</tr>
+<tr class="even">
+<td>S2</td>
+<td>B1</td>
+<td>CN</td>
+</tr>
+<tr class="odd">
+<td>S3</td>
+<td>B1</td>
+<td>CP</td>
+</tr>
+<tr class="even">
+<td>S4</td>
+<td>B0</td>
+<td>CN</td>
+</tr>
+<tr class="odd">
+<td>Cfly</td>
+<td>CP</td>
+<td>CN</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>其中CP和CN分别为飞跨电容的正向参考端和负向参考端。</p>
+<p>B0、B1、B2是三个不同电位节点，不能全部连接至GND。</p>
+<h2>开关状态真值表</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>工作状态</th>
+<th>S1</th>
+<th>S2</th>
+<th>S3</th>
+<th>S4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CELL1向电容充电</td>
+<td>ON</td>
+<td>ON</td>
+<td>OFF</td>
+<td>OFF</td>
+</tr>
+<tr class="even">
+<td>切换死区</td>
+<td>OFF</td>
+<td>OFF</td>
+<td>OFF</td>
+<td>OFF</td>
+</tr>
+<tr class="odd">
+<td>电容向CELL2充电</td>
+<td>OFF</td>
+<td>OFF</td>
+<td>ON</td>
+<td>ON</td>
+</tr>
+<tr class="even">
+<td>切换死区</td>
+<td>OFF</td>
+<td>OFF</td>
+<td>OFF</td>
+<td>OFF</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>禁止S1与S3同时导通，否则可能短接CELL1。</p>
+<p>禁止S2与S4同时导通，否则可能短接CELL2。</p>
+<h2>主动均衡的工作过程</h2>
+<p>能量转移过程示意，箭头不代表完整电气回路。</p>
+<p><strong>阶段一：电容储能。</strong> S1和S2导通，Cfly连接至4.2V电芯。如果电容初始电压低于4.2V，电芯向电容充电。</p>
+<p>电流路径为：</p>
+<p>CELL1正极 → S1 → Cfly正端 → Cfly负端 → S2 → CELL1负极。</p>
+<p><strong>阶段二：死区时间。</strong> 四个开关全部关闭，电容暂时与电芯断开。</p>
+<p><strong>阶段三：电荷转移。</strong> S3和S4导通，Cfly连接至3.8V电芯。如果电容电压高于CELL2端电压，电容向CELL2充电。</p>
+<p>电流路径为：</p>
+<p>Cfly正端 → S3 → CELL2正极 → CELL2负极 → S4 → Cfly负端。</p>
+<p>不断重复以上过程，电荷便从高电压电芯转移至低电压电芯。</p>
+<p>对于这种简单开关电容拓扑，随着两节电芯压差减小，均衡电流也会逐渐减小。</p>
+<h2>理想均衡电流</h2>
+<p>假设以下教学设计参数：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>高电压电芯VH</td>
+<td>4.2V</td>
+</tr>
+<tr class="even">
+<td>低电压电芯VL</td>
+<td>3.8V</td>
+</tr>
+<tr class="odd">
+<td>电芯压差ΔV</td>
+<td>0.4V</td>
+</tr>
+<tr class="even">
+<td>飞跨电容Cfly</td>
+<td>100µF</td>
+</tr>
+<tr class="odd">
+<td>完整切换周期频率</td>
+<td>10kHz</td>
+</tr>
+<tr class="even">
+<td>单阶段等效回路电阻</td>
+<td>0.1Ω</td>
+</tr>
+<tr class="odd">
+<td>每阶段导通时间</td>
+<td>49µs</td>
+</tr>
+<tr class="even">
+<td>每次死区时间</td>
+<td>1µs</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>当每个阶段的电容充放电接近充分时，每个周期转移的电荷近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>Q</mi><mo>=</mo><msub><mi>C</mi><mrow><mi>f</mi><mi>l</mi><mi>y</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mi>H</mi></msub><mo>−</mo><msub><mi>V</mi><mi>L</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\Delta Q=C_{fly}(V_H-V_L)
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>Q</mi><mo>=</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mn>0.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta Q=100\mu F\times0.4V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><mi>Q</mi><mo>=</mo><mn>40</mn><mi>μ</mi><mi>C</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta Q=40\mu C}
+</annotation></semantics></math></span></p>
+<p>平均均衡电流的理想上限为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>≈</mo><msub><mi>C</mi><mrow><mi>f</mi><mi>l</mi><mi>y</mi></mrow></msub><msub><mi>f</mi><mi>s</mi></msub><mi>Δ</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+I_{bal}\approx C_{fly}f_s\Delta V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>10000</mn><mo>×</mo><mn>0.4</mn></mrow><annotation encoding="application/x-tex">
+I_{bal}=100\times10^{-6}\times10000\times0.4
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>≈</mo><mn>400</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{bal}\approx400mA}
+</annotation></semantics></math></span></p>
+<p>注意：400mA是充分充放电假设下的理论近似值，不是实际电路的保证值。</p>
+<h2>考虑RC充放电时间</h2>
+<p>每个阶段的时间常数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">
+\tau=RC
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.1</mn><mo>×</mo><mn>100</mn><mi>μ</mi><mi>F</mi><mo>=</mo><mn>10</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=0.1\times100\mu F=10\mu s
+</annotation></semantics></math></span></p>
+<p>定义：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>t</mi><mrow><mi>o</mi><mi>n</mi></mrow></msub><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup></mrow><annotation encoding="application/x-tex">
+a=e^{-t_{on}/RC}
+</annotation></semantics></math></span></p>
+<p>对于两个阶段具有相同等效电阻、相同导通时间的稳态模型：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>Q</mi><mo>=</mo><mi>C</mi><mi>Δ</mi><mi>V</mi><mfrac><mrow><mn>1</mn><mo>−</mo><mi>a</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>a</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta Q=C\Delta V\frac{1-a}{1+a}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>f</mi><mi>s</mi></msub><mi>C</mi><mi>Δ</mi><mi>V</mi><mfrac><mrow><mn>1</mn><mo>−</mo><mi>a</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>a</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{bal}=f_sC\Delta V\frac{1-a}{1+a}
+</annotation></semantics></math></span></p>
+<p>本例中：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>49</mn><mi>/</mi><mn>10</mn></mrow></msup><mo>≈</mo><mn>0.00745</mn></mrow><annotation encoding="application/x-tex">
+a=e^{-49/10}\approx0.00745
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>≈</mo><mn>394.1</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{bal}\approx394.1mA}
+</annotation></semantics></math></span></p>
+<p>该结果考虑了有限RC充放电时间，但仍忽略了电芯动态阻抗、寄生电感、驱动损耗及其他非理想因素。</p>
+<h2>不同电芯压差对应的均衡电流</h2>
+<p class="eq">Cfly=100µF，fs=10kHz，R=0.1Ω，每阶段导通49µs。全部为理论计算数据。</p>
+<p>开关电容均衡电路有一个明显特点：电芯压差越小，均衡电流越小，因此均衡末期的速度可能明显下降。</p>
+<h2>主动均衡效率与损耗</h2>
+<p>使用上一节计算得到的394.1mA平均均衡电流。</p>
+<p>高电压电芯输出功率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>H</mi></msub><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{in}=V_HI_{bal}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>4.2</mn><mo>×</mo><mn>0.3941</mn><mo>≈</mo><mn>1.655</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{in}=4.2\times0.3941\approx1.655W
+</annotation></semantics></math></span></p>
+<p>低电压电芯获得功率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>L</mi></msub><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{out}=V_LI_{bal}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>3.8</mn><mo>×</mo><mn>0.3941</mn><mo>≈</mo><mn>1.498</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{out}=3.8\times0.3941\approx1.498W
+</annotation></semantics></math></span></p>
+<p>模型中的回路损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>l</mi><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>i</mi><mi>n</mi></mrow></msub><mo>−</mo><msub><mi>P</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><mo>≈</mo><mn>0.158</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{loss}=P_{in}-P_{out}\approx0.158W
+</annotation></semantics></math></span></p>
+<p>忽略驱动及其他附加损耗时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mfrac><msub><mi>V</mi><mi>L</mi></msub><msub><mi>V</mi><mi>H</mi></msub></mfrac><mo>≈</mo><mn>90.48</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+\eta=\frac{V_L}{V_H}\approx90.48\%
+</annotation></semantics></math></span></p>
+<p>该效率只适用于本期简化的开关电容模型，不能直接作为LTC3300-1或其他主动均衡产品的实测效率。</p>
+<h2>主动均衡开关时序与波形</h2>
+<p>理论定性波形，死区宽度为便于观察而放大。正电流定义为流入电容正向参考端，不是示波器实测波形。</p>
+<p>开关电容主动均衡并不是简单的恒流充电过程。电容连接到不同电芯时，通常会产生较大的瞬时电流，随后按照RC规律逐渐衰减。</p>
+<p>在本例稳态条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>Δ</mi><mi>V</mi></mrow><mrow><mi>R</mi><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mi>a</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{peak}=\frac{\Delta V}{R(1+a)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>3.97</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{peak}\approx3.97A
+</annotation></semantics></math></span></p>
+<p>虽然平均均衡电流只有约394mA，但瞬时峰值电流接近4A。</p>
+<p><strong>选型时不能只看平均均衡电流，还必须检查MOSFET脉冲电流能力、电容纹波电流和启动浪涌。</strong></p>
+<h2>实际工程方案：LTC3300-1</h2>
+<p>ADI多串锂电池双向主动均衡控制器。</p>
+<p>同步反激 · 6串管理 · 可级联</p>
+<p>LTC3300-1采用双向同步反激拓扑，可以在单节电芯与相邻电池组之间转移能量。每颗芯片可管理最多六节串联电芯，均衡电流由外部功率器件决定。</p>
+<h2>反激式主动均衡工作原理</h2>
+<p>双向反激式主动均衡功能框图，不是可直接生产的引脚级原理图。</p>
+<p>当某节电芯需要释放能量时，控制器首先通过功率开关使磁性元件储能，然后切换至另一侧，将能量释放到电池组。</p>
+<p>当某节电芯需要补充能量时，可以反向执行这一过程。</p>
+<p>相比简单开关电容电路，反激式均衡能够通过峰值电流控制等方式，更灵活地控制能量转移过程。</p>
+<h2>反激储能计算</h2>
+<p>假设磁化电感为10µH，峰值电流为2A。</p>
+<p>每次完整储能的磁化能量为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>L</mi><mi>m</mi></msub><msubsup><mi>I</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">
+E_L=\frac12L_mI_{peak}^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>10</mn><mi>μ</mi><mi>H</mi><mo>×</mo><msup><mn>2</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_L=\frac12\times10\mu H\times2^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mn>20</mn><mi>μ</mi><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_L=20\mu J}
+</annotation></semantics></math></span></p>
+<p>如果采用100kHz的理想完全退磁工作模式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>m</mi><mi>a</mi><mi>g</mi></mrow></msub><mo>=</mo><msub><mi>E</mi><mi>L</mi></msub><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>2</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{mag}=E_Lf_s=2W
+</annotation></semantics></math></span></p>
+<p>假设转换效率为90%，则接收端获得的功率约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>×</mo><mn>90</mn><mi>%</mi><mo>=</mo><mn>1.8</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{out}=2\times90\%=1.8W
+</annotation></semantics></math></span></p>
+<p>这里的频率和效率为教学假设，不是LTC3300-1固定工作参数。实际设计还需根据匝比、输入输出电压、退磁时间及控制策略进行校核。</p>
+<p>ADI数据手册Figure 2也提供了10µH磁化电感和2A峰值电流的同步反激工作示例，可用于进一步学习。</p>
+<h2>主动均衡与被动均衡对比</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>被动均衡</th>
+<th>主动均衡</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>基本原理</td>
+<td>电阻泄放</td>
+<td>能量重新分配</td>
+</tr>
+<tr class="even">
+<td>核心元件</td>
+<td>电阻、MOSFET</td>
+<td>电容、电感、变压器、MOSFET</td>
+</tr>
+<tr class="odd">
+<td>均衡能量</td>
+<td>主要转化为热量</td>
+<td>部分转移至其他电芯</td>
+</tr>
+<tr class="even">
+<td>均衡电流</td>
+<td>通常较小</td>
+<td>可设计为较大电流</td>
+</tr>
+<tr class="odd">
+<td>控制难度</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+<tr class="even">
+<td>PCB设计难度</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+<tr class="odd">
+<td>EMI问题</td>
+<td>通常较少</td>
+<td>需要重点关注</td>
+</tr>
+<tr class="even">
+<td>成本</td>
+<td>通常较低</td>
+<td>通常较高</td>
+</tr>
+<tr class="odd">
+<td>典型应用</td>
+<td>小型电池包</td>
+<td>储能、大容量电池组等</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>主动均衡不一定适合所有电池产品。对于容量较小、一致性较好的电池组，被动均衡可能已经足够。</p>
+<p>对于容量较大、需要较高均衡电流或者对能量利用率要求较高的电池系统，主动均衡具有更明显的应用价值。</p>
+<h2>教学参考BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>建议参数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cfly</td>
+<td>100µF，有效容量</td>
+<td>飞跨储能电容</td>
+</tr>
+<tr class="even">
+<td>S1～S4</td>
+<td>双向MOSFET开关</td>
+<td>可采用背靠背MOSFET</td>
+</tr>
+<tr class="odd">
+<td>Q1～Q8</td>
+<td>低RDS(on) MOSFET</td>
+<td>一种四组双向开关实现方式</td>
+</tr>
+<tr class="even">
+<td>Rg</td>
+<td>根据驱动能力确定</td>
+<td>控制开关速度</td>
+</tr>
+<tr class="odd">
+<td>UDRV</td>
+<td>浮动栅极驱动</td>
+<td>保证正确的VGS</td>
+</tr>
+<tr class="even">
+<td>UCTRL</td>
+<td>MCU或专用控制器</td>
+<td>均衡控制与保护</td>
+</tr>
+<tr class="odd">
+<td>UAFE</td>
+<td>电池监测AFE</td>
+<td>单体电压采样</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>该BOM用于开关电容教学拓扑，不是LTC3300-1量产参考BOM。</p>
+<h2>PCB布局重点</h2>
+<p>PCB功能布局示意，未完成实际布线、DRC、EMC或热仿真。</p>
+<p>飞跨电容应靠近功率开关，尽量缩小高频电流回路面积。均衡电流路径与精密电芯电压采样路径应合理分离，避免大电流造成的压降影响采样精度。</p>
+<p>对于变压器式均衡，还需要关注磁芯饱和、漏感尖峰、绕组绝缘、MOSFET耐压以及吸收钳位网络。</p>
+<h2>工程避坑审核清单</h2>
+<p>特别注意：主动均衡不能修复已经损坏或严重衰减的电芯，也不能代替电池组的独立安全保护。电芯端电压还会受到内阻和工作电流影响，不能在所有工况下直接等同于SOC。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/62-1.svg" alt="图 2　锂电池主动均衡电路"></button><figcaption>图 2　锂电池主动均衡电路</figcaption></figure>
+</div>

@@ -1,0 +1,432 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/65-0.svg" alt="图 1　锂电池背靠背 MOSFET 保护电路"></button><figcaption>图 1　锂电池背靠背 MOSFET 保护电路</figcaption></figure>
+<h2>为什么一个MOSFET不够？</h2>
+<p>MOSFET广泛应用于电源开关、锂电池保护板、电子保险丝和电源路径管理电路。</p>
+<p>但是，普通功率MOSFET并不是理想的双向断路开关。以增强型N沟道MOSFET为例，其内部存在一个寄生体二极管（Body Diode）。</p>
+<p>体二极管的阳极连接源极S，阴极连接漏极D。</p>
+<p>即使栅源电压为零、MOSFET沟道已经关断，只要体二极管受到足够的正向偏置，电流仍然可以通过。</p>
+<p>N沟道MOSFET内部结构简化示意：体二极管方向为S→D。</p>
+<p>对于锂电池保护板，系统既需要允许充电，也需要允许放电，还必须在异常情况下分别切断相应方向的电流。</p>
+<p>因此，单个普通MOSFET无法满足所有双向阻断要求。</p>
+<p>解决方案就是将两个MOSFET背靠背连接，使它们的体二极管方向相反。</p>
+<h2>背靠背MOSFET的两种结构</h2>
+<p><strong>共漏极结构（Common Drain）</strong></p>
+<p><strong>共源极结构（Common Source）</strong></p>
+<p>采用沟道等效开关和体二极管展示两种拓扑。两种结构均可实现双向阻断，但栅极驱动参考点不同。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>共漏极</th>
+<th>共源极</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>公共连接点</td>
+<td>D-D</td>
+<td>S-S</td>
+</tr>
+<tr class="even">
+<td>体二极管方向</td>
+<td>相向</td>
+<td>相背</td>
+</tr>
+<tr class="odd">
+<td>栅极驱动参考</td>
+<td>各自源极</td>
+<td>公共源极</td>
+</tr>
+<tr class="even">
+<td>双向阻断</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>应用</td>
+<td>电池保护等</td>
+<td>双向负载开关等</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本期选择共漏极低侧保护结构进行分析。</p>
+<h2>BQ2970单节锂电池保护芯片</h2>
+<p>TI推出的单节锂离子及锂聚合物电池保护芯片，具有独立充电和放电MOSFET控制输出。</p>
+<p>BQ2970系列可以监测电池电压及外部功率MOSFET两端的电压，执行过充、过放、充放电过流和负载短路等保护。不同订货型号具有不同的保护阈值、延时和恢复配置。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚名称</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>BAT</td>
+<td>电池正极电压检测及供电</td>
+</tr>
+<tr class="even">
+<td>VSS</td>
+<td>电池负极参考</td>
+</tr>
+<tr class="odd">
+<td>V−</td>
+<td>外部负极电位检测</td>
+</tr>
+<tr class="even">
+<td>COUT</td>
+<td>充电MOSFET控制</td>
+</tr>
+<tr class="odd">
+<td>DOUT</td>
+<td>放电MOSFET控制</td>
+</tr>
+<tr class="even">
+<td>NC</td>
+<td>按原厂要求处理</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>COUT对应充电控制功能CHG，DOUT对应放电控制功能DSG。原理图中应优先使用原厂正式引脚名称。</p>
+<h2>经典保护电路连接</h2>
+<p>功能级参考电路，MOSFET以等效开关表示。R1、R2、C1的具体值及NC处理方式应以所选BQ297xx订货型号的原厂典型应用电路为准。</p>
+<p>电路连接关系：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>网络</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B+</td>
+<td>电芯正极</td>
+</tr>
+<tr class="even">
+<td>B−</td>
+<td>电芯负极</td>
+</tr>
+<tr class="odd">
+<td>P+</td>
+<td>电池包输出正极，与B+连接</td>
+</tr>
+<tr class="even">
+<td>P−</td>
+<td>电池包输出负极</td>
+</tr>
+<tr class="odd">
+<td>QDSG源极</td>
+<td>B−</td>
+</tr>
+<tr class="even">
+<td>QCHG源极</td>
+<td>P−</td>
+</tr>
+<tr class="odd">
+<td>QDSG、QCHG漏极</td>
+<td>相互连接</td>
+</tr>
+<tr class="even">
+<td>DOUT</td>
+<td>QDSG栅极</td>
+</tr>
+<tr class="odd">
+<td>COUT</td>
+<td>QCHG栅极</td>
+</tr>
+<tr class="even">
+<td>VSS</td>
+<td>B−</td>
+</tr>
+<tr class="odd">
+<td>BAT</td>
+<td>经原厂推荐输入网络连接B+</td>
+</tr>
+<tr class="even">
+<td>V−</td>
+<td>经原厂推荐电阻连接P−</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>注意：B−和P−不是同一个网络。如果PCB直接将两者短接，就会旁路低侧MOSFET保护电路。</p>
+<h2>四种工作状态与电流路径</h2>
+<p>以下电流方向均指传统电流方向，而非电子运动方向。</p>
+<ul>
+<li>导通</li>
+<li>关断</li>
+</ul>
+<ul>
+<li><p>导通</p></li>
+<li><p>关断</p></li>
+<li><p>模拟放电</p></li>
+<li><p>模拟充电</p></li>
+</ul>
+<p>理想拓扑逻辑演示，不包含芯片实际保护恢复时序、漏电流、寄生电容及雪崩击穿。</p>
+<h3>状态一：正常充放电</h3>
+<p>QCHG和QDSG均导通。</p>
+<p>MOSFET导通后的沟道可以双向通流，因此正常充电和放电均可通过两个MOSFET的沟道。</p>
+<p>放电负极回路：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>P</mi><mo>−</mo></msup><mo>→</mo><msub><mi>Q</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi></mrow></msub><mo>→</mo><msub><mi>Q</mi><mrow><mi>D</mi><mi>S</mi><mi>G</mi></mrow></msub><mo>→</mo><msup><mi>B</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">
+P^-\rightarrow Q_{CHG}\rightarrow Q_{DSG}\rightarrow B^-
+</annotation></semantics></math></span></p>
+<p>充电负极回路：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>B</mi><mo>−</mo></msup><mo>→</mo><msub><mi>Q</mi><mrow><mi>D</mi><mi>S</mi><mi>G</mi></mrow></msub><mo>→</mo><msub><mi>Q</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi></mrow></msub><mo>→</mo><msup><mi>P</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">
+B^-\rightarrow Q_{DSG}\rightarrow Q_{CHG}\rightarrow P^-
+</annotation></semantics></math></span></p>
+<h3>状态二：过充保护</h3>
+<p>QCHG关断，QDSG保持导通。</p>
+<p>充电方向被QCHG阻断，而放电方向在具备足够正向压差时，可以通过QCHG的体二极管和QDSG沟道。</p>
+<p>因此，电池可以通过适当放电解除过充状态。</p>
+<h3>状态三：过放保护</h3>
+<p>QDSG关断，QCHG保持导通。</p>
+<p>放电方向被QDSG阻断，而充电方向可以在满足条件时通过QDSG的体二极管和QCHG沟道。</p>
+<p>这为电池恢复充电提供了可能的电流路径。</p>
+<p>实际深度放电恢复必须遵循电芯厂商要求，并核查保护芯片的零电压充电配置，不能认为所有深度放电电芯都可以安全恢复。</p>
+<h3>状态四：双向关断</h3>
+<p>两个MOSFET均关断。</p>
+<p>由于两个体二极管方向相反，无论外部电压从哪个方向施加，总有一个体二极管处于反向偏置状态。</p>
+<p>在器件额定电压范围内，可以阻断两个方向的主回路电流。</p>
+<h3>工作状态真值表</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>QCHG</th>
+<th>QDSG</th>
+<th>充电</th>
+<th>放电</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ON</td>
+<td>ON</td>
+<td>允许</td>
+<td>允许</td>
+</tr>
+<tr class="even">
+<td>OFF</td>
+<td>ON</td>
+<td>阻断</td>
+<td>体二极管通路</td>
+</tr>
+<tr class="odd">
+<td>ON</td>
+<td>OFF</td>
+<td>体二极管通路</td>
+<td>阻断</td>
+</tr>
+<tr class="even">
+<td>OFF</td>
+<td>OFF</td>
+<td>阻断</td>
+<td>阻断</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>此表表示功率拓扑的理想通流能力，不等同于BQ2970所有故障状态的实际输出时序表。</p>
+<h2>关键参数与计算实例</h2>
+<p>本期采用单节锂电池保护板作为教学案例。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计假设</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电芯标称电压</td>
+<td>3.7V</td>
+</tr>
+<tr class="even">
+<td>电芯充电上限示例</td>
+<td>4.2V</td>
+</tr>
+<tr class="odd">
+<td>连续工作电流</td>
+<td>5A</td>
+</tr>
+<tr class="even">
+<td>QCHG导通电阻</td>
+<td>10mΩ</td>
+</tr>
+<tr class="odd">
+<td>QDSG导通电阻</td>
+<td>10mΩ</td>
+</tr>
+<tr class="even">
+<td>体二极管正向压降示例</td>
+<td>0.7V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上参数用于计算说明，不代表某个实际MOSFET的保证规格。</p>
+<h2>MOSFET总导通电阻</h2>
+<p>两个MOSFET串联时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>R</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mi>G</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+R_{total}=R_{CHG}+R_{DSG}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>10</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>20</mn><mi>m</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{total}=10+10=20m\Omega
+</annotation></semantics></math></span></p>
+<h2>正常工作压降</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>d</mi><mi>r</mi><mi>o</mi><mi>p</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{drop}=I R_{total}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>d</mi><mi>r</mi><mi>o</mi><mi>p</mi></mrow></msub><mo>=</mo><mn>5</mn><mo>×</mo><mn>0.02</mn><mo>=</mo><mn>0.1</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{drop}=5\times0.02=0.1V
+</annotation></semantics></math></span></p>
+<p>即5A工作电流下，两个MOSFET产生100mV理论压降。</p>
+<h2>正常工作功耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{total}=I^2R_{total}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msup><mn>5</mn><mn>2</mn></msup><mo>×</mo><mn>0.02</mn></mrow><annotation encoding="application/x-tex">
+P_{total}=5^2\times0.02
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>0.5</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{total}=0.5W}
+</annotation></semantics></math></span></p>
+<p>如果两个MOSFET的导通电阻相同，每个器件的理论导通损耗为0.25W。</p>
+<p>电流增加一倍，导通损耗增加至四倍。这也是大电流BMS通常需要低导通电阻MOSFET或多个MOSFET并联的原因。</p>
+<h2>体二极管导通损耗</h2>
+<p>假设一个MOSFET关断，另一个保持导通，电流通过体二极管的正向通路。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>d</mi><mi>i</mi><mi>o</mi><mi>d</mi><mi>e</mi></mrow></msub><mo>≈</mo><mi>I</mi><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">
+P_{diode}\approx I V_F
+</annotation></semantics></math></span></p>
+<p>在5A、假设正向压降0.7V的条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>d</mi><mi>i</mi><mi>o</mi><mi>d</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>5</mn><mo>×</mo><mn>0.7</mn><mo>=</mo><mn>3.5</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{diode}=5\times0.7=3.5W
+</annotation></semantics></math></span></p>
+<p>另一个导通MOSFET的功耗为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mn>5</mn><mn>2</mn></msup><mo>×</mo><mn>0.01</mn><mo>=</mo><mn>0.25</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{MOS}=5^2\times0.01=0.25W
+</annotation></semantics></math></span></p>
+<p>因此总损耗约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>3.5</mn><mo>+</mo><mn>0.25</mn><mo>=</mo><mn>3.75</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{total}=3.5+0.25=3.75W
+</annotation></semantics></math></span></p>
+<p>相同5A电流下的理论功耗对比，实际体二极管压降取决于电流和结温。</p>
+<p>本例中，体二极管通流状态的损耗是正常导通状态的7.5倍。</p>
+<p>因此，体二极管通路通常不适合长期承担大电流，应结合保护芯片恢复逻辑及热设计进行评估。</p>
+<h2>利用MOSFET导通电阻检测过流</h2>
+<p>BQ2970系列可以通过外部MOSFET回路的压降判断过流，因此某些单节锂电池保护板并没有独立的大功率采样电阻。</p>
+<p>基本估算公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>C</mi><mi>P</mi></mrow></msub><mo>≈</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>C</mi><mi>P</mi></mrow></msub><msub><mi>R</mi><mrow><mi>p</mi><mi>a</mi><mi>t</mi><mi>h</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{OCP}\approx\frac{V_{OCP}}{R_{path}}
+</annotation></semantics></math></span></p>
+<p>假设某保护方案的放电过流检测阈值为100mV，MOSFET回路等效电阻为20mΩ。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>C</mi><mi>P</mi></mrow></msub><mo>≈</mo><mfrac><mn>0.1</mn><mn>0.02</mn></mfrac><mo>=</mo><mn>5</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{OCP}\approx\frac{0.1}{0.02}=5A
+</annotation></semantics></math></span></p>
+<p>如果温升导致等效电阻增加至30mΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>C</mi><mi>P</mi></mrow></msub><mo>≈</mo><mfrac><mn>0.1</mn><mn>0.03</mn></mfrac><mo>=</mo><mn>3.33</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{OCP}\approx\frac{0.1}{0.03}=3.33A
+</annotation></semantics></math></span></p>
+<p>这说明使用MOSFET导通电阻检测过流时，MOSFET温度、栅极驱动电压和器件公差都会影响实际保护电流。</p>
+<p>这里的100mV是独立的计算假设，并非指定BQ2970订货型号的保证阈值。该假设下5A已经达到理论过流点，因此不能直接作为前面5A连续工作案例的最终保护配置。</p>
+<h2>MOSFET选型重点</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>覆盖电池电压、外部端口异常电压及瞬态</td>
+</tr>
+<tr class="even">
+<td>VGS(max)</td>
+<td>防止栅源过压</td>
+</tr>
+<tr class="odd">
+<td>RDS(on)</td>
+<td>核查实际低栅压及高温下的保证值</td>
+</tr>
+<tr class="even">
+<td>ID</td>
+<td>结合封装、PCB铜箔和散热能力</td>
+</tr>
+<tr class="odd">
+<td>Qg</td>
+<td>与保护芯片驱动能力匹配</td>
+</tr>
+<tr class="even">
+<td>VF</td>
+<td>核查体二极管恢复通流损耗</td>
+</tr>
+<tr class="odd">
+<td>SOA</td>
+<td>验证异常关断期间的安全工作区</td>
+</tr>
+<tr class="even">
+<td>RθJA</td>
+<td>结合实际PCB布局评估结温</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>注意双MOSFET内部连接及引脚定义</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>特别注意：VGS(th)是阈值电压，不是充分导通电压。</strong></p>
+<p>单节锂电池系统的栅极驱动电压较低，应选择在实际可用VGS下具有明确导通电阻规格的MOSFET。</p>
+<h2>PCB布局参考</h2>
+<p>PCB布局概念图，非实际封装焊盘或Gerber文件。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>PCB项目</th>
+<th>设计要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B−与P−</td>
+<td>必须保持网络独立</td>
+</tr>
+<tr class="even">
+<td>功率铜箔</td>
+<td>足够宽，避免局部缩颈</td>
+</tr>
+<tr class="odd">
+<td>共漏极节点</td>
+<td>缩短功率连接路径</td>
+</tr>
+<tr class="even">
+<td>VSS检测</td>
+<td>靠近电芯负极参考点</td>
+</tr>
+<tr class="odd">
+<td>V−检测</td>
+<td>按原厂推荐位置连接P−</td>
+</tr>
+<tr class="even">
+<td>栅极走线</td>
+<td>短且远离高di/dt回路</td>
+</tr>
+<tr class="odd">
+<td>去耦电容</td>
+<td>靠近芯片供电引脚</td>
+</tr>
+<tr class="even">
+<td>MOSFET散热</td>
+<td>铜箔面积、热过孔及封装联合评估</td>
+</tr>
+<tr class="odd">
+<td>外部通信接口</td>
+<td>避免其他接地路径旁路保护MOSFET</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>尤其需要注意USB接口、调试器、示波器接地夹及其他外部接地设备，它们可能意外连接B−与P−，使低侧保护失效。</p>

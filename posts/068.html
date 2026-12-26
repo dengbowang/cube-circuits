@@ -1,0 +1,347 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/68-1.svg" alt="图 1　电源热插拔保护电路"></button><figcaption>图 1　电源热插拔保护电路</figcaption></figure>
+<h2>什么是热插拔？</h2>
+<p>热插拔（Hot Swap）是指系统保持供电时，插入或拔出电路板、电源模块或其他设备。</p>
+<p>工业控制系统、通信基站、服务器背板和模块化电源经常需要这种功能。</p>
+<p>但是，刚插入的电路板通常包含尚未充电的大容量输入电容。当电容直接接入电源时，会产生较大的瞬态充电电流。</p>
+<p>可能造成电源母线跌落、连接器触点损伤、电源保护误触发、其他模块复位，以及功率器件损坏。</p>
+<p>热插拔控制器的作用，就是在设备接入电源时管理充电电流，并在异常情况下切断供电。</p>
+<h2>LM5069芯片介绍</h2>
+<p>Texas Instruments 高侧热插拔控制器</p>
+<p>外置NMOS · 9～80V工作电压 · 可编程功率限制</p>
+<p>LM5069通过外部电流采样电阻检测负载电流，并控制高侧N沟道MOSFET的栅极。它不仅能够限制浪涌电流，还能够限制MOSFET承受的功率，并通过故障定时器管理异常状态。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数或功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作输入电压</td>
+<td>9～80V</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>VSSOP-10</td>
+</tr>
+<tr class="odd">
+<td>功率开关</td>
+<td>外置N沟道MOSFET</td>
+</tr>
+<tr class="even">
+<td>电流限制</td>
+<td>外部采样电阻设定</td>
+</tr>
+<tr class="odd">
+<td>功率限制</td>
+<td>外部PWR电阻设定</td>
+</tr>
+<tr class="even">
+<td>UVLO</td>
+<td>欠压锁定</td>
+</tr>
+<tr class="odd">
+<td>OVLO</td>
+<td>过压锁定</td>
+</tr>
+<tr class="even">
+<td>TIMER</td>
+<td>故障时间管理</td>
+</tr>
+<tr class="odd">
+<td>PGD</td>
+<td>电源正常状态指示</td>
+</tr>
+<tr class="even">
+<td>LM5069-1</td>
+<td>故障锁存型</td>
+</tr>
+<tr class="odd">
+<td>LM5069-2</td>
+<td>自动重试型</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>经典应用原理图</h2>
+<ul>
+<li>插入</li>
+<li>限流启动</li>
+<li>正常运行</li>
+<li>故障关断</li>
+</ul>
+<p>功能级原理图，省略UVLO、OVLO、PGD外围网络、负载及瞬态保护器件。体二极管阳极接S、阴极接D。</p>
+<h3>电路连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RSENSE</td>
+<td>串联于输入正极和Q1漏极之间</td>
+</tr>
+<tr class="even">
+<td>Q1漏极D</td>
+<td>接采样电阻下游</td>
+</tr>
+<tr class="odd">
+<td>Q1源极S</td>
+<td>接VOUT</td>
+</tr>
+<tr class="even">
+<td>Q1栅极G</td>
+<td>接LM5069 GATE驱动</td>
+</tr>
+<tr class="odd">
+<td>VIN</td>
+<td>接采样电阻输入端</td>
+</tr>
+<tr class="even">
+<td>SENSE</td>
+<td>接采样电阻输出端</td>
+</tr>
+<tr class="odd">
+<td>OUT</td>
+<td>接MOSFET源极及输出母线</td>
+</tr>
+<tr class="even">
+<td>COUT</td>
+<td>正极接VOUT，负极接GND</td>
+</tr>
+<tr class="odd">
+<td>RPWR</td>
+<td>PWR引脚与GND之间</td>
+</tr>
+<tr class="even">
+<td>CT</td>
+<td>TIMER引脚与GND之间</td>
+</tr>
+<tr class="odd">
+<td>UVLO、OVLO</td>
+<td>根据原厂参考设计配置输入电压检测网络</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>高侧NMOS完全导通时，栅极电压需要高于源极电压。LM5069内部提供高侧栅极驱动功能，因此不需要直接使用MCU的3.3V GPIO驱动该MOSFET。</p>
+<h2>四种工作状态</h2>
+<p><strong>状态一：电路板刚插入。</strong> 输入电压建立，控制器等待输入瞬态稳定，Q1暂时截止，避免输出电容直接连接到电源。</p>
+<p><strong>状态二：受控启动。</strong> 控制器逐渐驱动Q1，并根据采样电流和MOSFET功率调节栅极电压。输出电容缓慢充电。</p>
+<p>传统电流路径为：VIN → RSENSE → Q1漏极 → Q1源极 → COUT正极 → GND。</p>
+<p><strong>状态三：正常运行。</strong> 输出电压接近输入电压，Q1充分增强，漏源压降下降，系统进入低损耗供电状态。</p>
+<p><strong>状态四：故障保护。</strong> 当负载出现持续过流或短路时，控制器执行限流、功率限制或快速断路保护。故障处理方式取决于具体型号和故障条件。</p>
+<h2>关键参数与计算实例</h2>
+<p>本期采用24V工业电源作为教学案例。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>1000μF</td>
+</tr>
+<tr class="odd">
+<td>目标限流</td>
+<td>2A</td>
+</tr>
+<tr class="even">
+<td>电流采样电阻</td>
+<td>25mΩ</td>
+</tr>
+<tr class="odd">
+<td>MOSFET功率限制目标</td>
+<td>24W</td>
+</tr>
+<tr class="even">
+<td>正常负载电流</td>
+<td>1A</td>
+</tr>
+<tr class="odd">
+<td>假设MOSFET导通电阻</td>
+<td>20mΩ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以下计算均为理论分析，未进行SPICE仿真或硬件实测。</p>
+<h2>没有保护时的浪涌电流</h2>
+<p>假设电源、连接器、PCB走线和电容ESR构成的总等效串联电阻为0.1Ω，忽略寄生电感及电源限流。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>i</mi><mi>n</mi><mi>r</mi><mi>u</mi><mi>s</mi><mi>h</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>R</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{inrush}=\frac{V_{IN}}{R_{total}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>i</mi><mi>n</mi><mi>r</mi><mi>u</mi><mi>s</mi><mi>h</mi></mrow></msub><mo>=</mo><mfrac><mn>24</mn><mn>0.1</mn></mfrac><mo>=</mo><mn>240</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{inrush}=\frac{24}{0.1}=240A
+</annotation></semantics></math></span></p>
+<p>240A只是理想电阻模型的初始电流估算，并非实际测量结果。实际浪涌还受到电源动态响应、寄生电感及连接器接触过程影响。</p>
+<h2>电流采样电阻计算</h2>
+<p>以LM5069典型50mV电流检测阈值计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><msub><mi>I</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+R_{SENSE}=\frac{V_{SENSE}}{I_{LIMIT}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mfrac><mn>0.05</mn><mn>2</mn></mfrac><mo>=</mo><mn>0.025</mn><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{SENSE}=\frac{0.05}{2}=0.025\Omega
+</annotation></semantics></math></span></p>
+<p>因此可初步选择25mΩ采样电阻。</p>
+<p>限流状态下的电阻功耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi><mo>=</mo><msup><mn>2</mn><mn>2</mn></msup><mo>×</mo><mn>0.025</mn><mo>=</mo><mn>0.1</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=I^2R=2^2\times0.025=0.1W
+</annotation></semantics></math></span></p>
+<p>实际选型可从0.5W、1%精度、低温漂的电流采样电阻开始，并结合故障脉冲和温升验证。</p>
+<h2>恒流启动时间</h2>
+<p>电容充电关系：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mi>C</mi><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_C=C\frac{dV}{dt}
+</annotation></semantics></math></span></p>
+<p>如果整个启动过程保持2A恒流，且后级负载尚未启动：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><msub><mi>I</mi><mi>C</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{C_{OUT}V_{IN}}{I_C}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>0.001</mn><mo>×</mo><mn>24</mn></mrow><mn>2</mn></mfrac><mo>=</mo><mn>12</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t=\frac{0.001\times24}{2}=12ms
+</annotation></semantics></math></span></p>
+<p>但LM5069还具有功率限制功能，因此不能直接把12ms当作实际启动时间。</p>
+<h2>MOSFET启动功率</h2>
+<p>启动初期，输出电压接近0V。</p>
+<p>如果直接按照2A恒流充电：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>≈</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">
+P_Q\approx(V_{IN}-V_{OUT})I
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>Q</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>24</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>48</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{Q,peak}\approx24\times2=48W
+</annotation></semantics></math></span></p>
+<p>即使正常运行时MOSFET只有几十毫瓦的导通损耗，启动期间也可能承受数十瓦的瞬时功率。</p>
+<p>这正是热插拔设计必须核查MOSFET SOA的原因。</p>
+<h2>恒功率限制启动</h2>
+<p>假设控制器将MOSFET功率限制在24W，忽略采样电阻压降。</p>
+<p>初始充电电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>s</mi><mi>t</mi><mi>a</mi><mi>r</mi><mi>t</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>P</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mn>24</mn><mn>24</mn></mfrac><mo>=</mo><mn>1</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{start}=\frac{P_{LIMIT}}{V_{IN}}=\frac{24}{24}=1A
+</annotation></semantics></math></span></p>
+<p>随着输出电压上升，MOSFET漏源电压下降，允许的充电电流逐渐增加。</p>
+<p>达到2A限流值时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mn>24</mn><mn>2</mn></mfrac><mo>=</mo><mn>12</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DS}=\frac{24}{2}=12V
+</annotation></semantics></math></span></p>
+<p>此时输出电压约为12V，控制器由恒功率限制过渡到恒流限制。</p>
+<p>恒功率阶段时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>=</mo><mfrac><mi>C</mi><msub><mi>P</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi><mi>I</mi><mi>T</mi></mrow></msub></mfrac><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>V</mi><mi>x</mi></msub><mo>−</mo><mfrac><msubsup><mi>V</mi><mi>x</mi><mn>2</mn></msubsup><mn>2</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t_1=\frac{C}{P_{LIMIT}}
+\left(V_{IN}V_x-\frac{V_x^2}{2}\right)
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>=</mo><mn>9</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t_1=9ms
+</annotation></semantics></math></span></p>
+<p>剩余恒流充电时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mi>C</mi><mrow><mo form="prefix" stretchy="true">(</mo><mn>24</mn><mo>−</mo><mn>12</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mn>2</mn></mfrac><mo>=</mo><mn>6</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t_2=\frac{C(24-12)}{2}=6ms
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mi>s</mi><mi>t</mi><mi>a</mi><mi>r</mi><mi>t</mi></mrow></msub><mo>≈</mo><mn>15</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{start}\approx15ms}
+</annotation></semantics></math></span></p>
+<p>这是忽略控制环路延迟、采样电阻压降和负载电流的分段理论模型。</p>
+<h2>PWR功率设定电阻</h2>
+<p>参考TI LM5069数据手册中的功率限制设计公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>W</mi><mi>R</mi></mrow></msub><mo>=</mo><mn>1.30</mn><mo>×</mo><msup><mn>10</mn><mn>5</mn></msup><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mrow><mi>S</mi><mi>N</mi><mi>S</mi></mrow></msub><msub><mi>P</mi><mrow><mi>L</mi><mi>I</mi><mi>M</mi></mrow></msub><mo>−</mo><mn>0.00118</mn><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_{PWR}=1.30\times10^5
+(R_{SNS}P_{LIM}-0.00118V_{DS})
+</annotation></semantics></math></span></p>
+<p>按启动初始漏源电压24V计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>W</mi><mi>R</mi></mrow></msub><mo>=</mo><mn>130000</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>0.025</mn><mo>×</mo><mn>24</mn><mo>−</mo><mn>0.00118</mn><mo>×</mo><mn>24</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_{PWR}=130000(0.025\times24-0.00118\times24)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>W</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>74.32</mn><mi>k</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{PWR}\approx74.32k\Omega
+</annotation></semantics></math></span></p>
+<p>可初步考虑74.3kΩ标称阻值，实际设计需结合输入电压范围、功率限制精度和MOSFET SOA重新核算。真实功率限制并非完全理想的恒功率曲线。</p>
+<h3>MOSFET瞬时功率</h3>
+<p>理想空载启动模型。启动完成后电容充电电流降为零；正常负载电流另行计算。横轴从受控充电开始计时，不包含插入等待时间。</p>
+<p>三个波形需要重点观察：前9ms为近似恒功率阶段，9～15ms为恒流阶段，15ms后输出电容充电完成。</p>
+<h2>MOSFET为什么容易在启动时损坏？</h2>
+<p>热插拔电路中的MOSFET与普通PWM开关电路中的MOSFET存在重要区别。</p>
+<p>启动过程中，MOSFET同时承受较高的漏源电压和漏极电流，处于线性工作状态。</p>
+<p>因此，仅检查VDS耐压、最大漏极电流和RDS(on)远远不够，还必须检查安全工作区（SOA）。</p>
+<p>SOA概念示意图，并非任何具体MOSFET的数据手册曲线，不能用于实际器件选型。</p>
+<p>本期理想启动条件下，MOSFET耗散能量近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>Q</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msubsup><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">
+E_Q=\frac12 CV_{IN}^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>Q</mi></msub><mo>=</mo><mn>0.5</mn><mo>×</mo><mn>0.001</mn><mo>×</mo><msup><mn>24</mn><mn>2</mn></msup><mo>=</mo><mn>0.288</mn><mi>J</mi></mrow><annotation encoding="application/x-tex">
+E_Q=0.5\times0.001\times24^2=0.288J
+</annotation></semantics></math></span></p>
+<p>功率限制可以降低瞬时功率，但不意味着电容充电过程中需要耗散的总能量也会同比降低。</p>
+<p>实际设计应核查完整的VDS、ID、持续时间轨迹，以及初始结温、重复启动和短路故障条件。</p>
+<h3>初步BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>建议规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>热插拔控制器</td>
+<td>LM5069-1或LM5069-2</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>功率NMOS</td>
+<td>初步考虑60～80V等级，重点核查线性SOA</td>
+</tr>
+<tr class="odd">
+<td>RSENSE</td>
+<td>采样电阻</td>
+<td>25mΩ，1%，0.5W起</td>
+</tr>
+<tr class="even">
+<td>RPWR</td>
+<td>功率设定电阻</td>
+<td>74.3kΩ教学计算值</td>
+</tr>
+<tr class="odd">
+<td>CT</td>
+<td>故障定时电容</td>
+<td>根据最坏启动时间及SOA确定</td>
+</tr>
+<tr class="even">
+<td>COUT</td>
+<td>输出电容</td>
+<td>1000μF，50V教学选型</td>
+</tr>
+<tr class="odd">
+<td>TVS</td>
+<td>输入瞬态保护</td>
+<td>根据最高输入电压及钳位电压确定</td>
+</tr>
+<tr class="even">
+<td>RUV、ROV</td>
+<td>电压检测网络</td>
+<td>按系统欠压、过压阈值计算</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>该BOM是设计起点，不是已经完成验证的生产BOM。尤其是Q1和CT尚未确定具体订货型号与最终参数。</p>
+<h3>PCB布局建议</h3>
+<p>PCB设计重点是采样电阻的Kelvin连接。VIN和SENSE检测线应分别从采样电阻两端独立引出，避免将功率铜箔压降引入检测回路。</p>
+<p>MOSFET功率铜箔需要结合持续电流、瞬态热阻和散热条件设计。栅极驱动走线应尽量短，避免与高干扰节点长距离平行。</p>
+<p>输入TVS应靠近连接器，缩小瞬态电流回路。还需要评估带电拔出时线路寄生电感造成的电压尖峰。</p>
+<h3>热插拔原理图审核</h3>
+<p>特别注意，单颗高侧NMOS并不能实现完整的双向电流阻断。其体二极管可能在输出电压高于输入电压时形成反向供电路径。需要反向阻断功能时，应另行设计相应保护拓扑。</p>

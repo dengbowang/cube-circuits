@@ -1,0 +1,510 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/57-0.svg" alt="图 1　锂电池过充过放保护电路"></button><figcaption>图 1　锂电池过充过放保护电路</figcaption></figure>
+<h2>为什么锂电池需要保护电路？</h2>
+<p>单节锂离子电池虽然体积小、能量密度高，但对充电电压、放电电压和工作电流都有严格要求。</p>
+<p>过度充电可能导致电芯内部发生异常化学反应；过度放电可能造成不可逆的容量损失；输出短路则可能产生很大的电流和热量。</p>
+<p>因此，锂电池系统通常需要充电管理和电池保护两类电路。</p>
+<p>功能关系示意图，并非完整系统接线图。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>充电管理芯片</th>
+<th>电池保护芯片</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>典型型号</td>
+<td>TP4056、BQ25606</td>
+<td>DW01A</td>
+</tr>
+<tr class="even">
+<td>恒流恒压充电</td>
+<td>支持</td>
+<td>不负责</td>
+</tr>
+<tr class="odd">
+<td>充电终止</td>
+<td>支持</td>
+<td>不负责正常终止</td>
+</tr>
+<tr class="even">
+<td>过充保护</td>
+<td>视型号而定</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>过放保护</td>
+<td>视型号而定</td>
+<td>支持</td>
+</tr>
+<tr class="even">
+<td>放电过流保护</td>
+<td>视型号而定</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>主要作用</td>
+<td>正常充电控制</td>
+<td>异常状态保护</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>保护芯片是电池的最后一道电子防线之一，而不是正常充电控制器。</strong></p>
+<h2>DW01A芯片介绍</h2>
+<p>DW01A是一款单节锂离子及锂聚合物电池保护芯片，通过监测电芯电压和外部MOS管导通路径上的压降，控制充电与放电通路。</p>
+<p>单节锂电池保护控制芯片，SOT-23-6封装，分别通过OD和OC控制放电MOS管与充电MOS管。</p>
+<p>双N沟道MOSFET，用于构成双向电流控制通路。不同厂家8205A的封装、引脚及导通电阻需要分别核查。</p>
+<h3>DW01A-G关键保护参数</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>最小值</th>
+<th>典型值</th>
+<th>最大值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>过充检测电压</td>
+<td>4.25V</td>
+<td>4.30V</td>
+<td>4.35V</td>
+</tr>
+<tr class="even">
+<td>过充释放电压</td>
+<td>4.05V</td>
+<td>4.10V</td>
+<td>4.15V</td>
+</tr>
+<tr class="odd">
+<td>过放检测电压</td>
+<td>2.30V</td>
+<td>2.40V</td>
+<td>2.50V</td>
+</tr>
+<tr class="even">
+<td>过放释放电压</td>
+<td>2.90V</td>
+<td>3.00V</td>
+<td>3.10V</td>
+</tr>
+<tr class="odd">
+<td>放电过流检测电压</td>
+<td>120mV</td>
+<td>150mV</td>
+<td>180mV</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>数据依据富晶DW01A-G原厂产品规格。</p>
+<p>注意：4.30V是异常过充保护阈值，并不是普通4.2V锂电池的正常充电目标。2.40V同样不是推荐的日常放电截止电压。</p>
+<h2>DW01A + 双NMOS保护电路</h2>
+<p>功能连接示意。双MOS管采用共漏极结构，实际EDA绘图及投板应以原厂典型应用图和具体MOS管封装定义为准。</p>
+<h3>正确的网络连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B+</td>
+<td>电芯正极</td>
+</tr>
+<tr class="even">
+<td>B−</td>
+<td>电芯负极</td>
+</tr>
+<tr class="odd">
+<td>P+</td>
+<td>外部充放电正极，与B+相连</td>
+</tr>
+<tr class="even">
+<td>P−</td>
+<td>外部充放电负极</td>
+</tr>
+<tr class="odd">
+<td>DW01A VCC</td>
+<td>通过R1连接B+</td>
+</tr>
+<tr class="even">
+<td>DW01A GND</td>
+<td>连接B−</td>
+</tr>
+<tr class="odd">
+<td>DW01A TD</td>
+<td>按典型应用连接B−</td>
+</tr>
+<tr class="even">
+<td>DW01A CS</td>
+<td>通过R2连接P−</td>
+</tr>
+<tr class="odd">
+<td>DW01A OD</td>
+<td>连接放电MOS管QD的栅极</td>
+</tr>
+<tr class="even">
+<td>DW01A OC</td>
+<td>连接充电MOS管QC的栅极</td>
+</tr>
+<tr class="odd">
+<td>QD源极</td>
+<td>B−</td>
+</tr>
+<tr class="even">
+<td>QC源极</td>
+<td>P−</td>
+</tr>
+<tr class="odd">
+<td>两个MOS管漏极</td>
+<td>相互连接</td>
+</tr>
+<tr class="even">
+<td>C1</td>
+<td>VCC与B−之间</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>R1、R2及C1采用原厂推荐范围内的教学参数。</p>
+<h3>DW01A引脚定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚编号</th>
+<th>名称</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>OD</td>
+<td>放电MOS管控制</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>CS</td>
+<td>电流及充电器检测</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>OC</td>
+<td>充电MOS管控制</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>TD</td>
+<td>测试及延时相关引脚</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>VCC</td>
+<td>电芯电压检测与供电</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>GND</td>
+<td>电芯负极参考地</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>为什么必须使用两个MOS管？</h2>
+<p>普通NMOS内部存在寄生体二极管。</p>
+<p>对于NMOS，体二极管的阳极连接源极，阴极连接漏极。因此，即使MOS管栅极关闭，体二极管仍可能允许某一方向的电流通过。</p>
+<h3>单MOS与背靠背MOS结构对比</h3>
+<p>开关等效模型，省略栅极驱动。两个体二极管的阴极在共漏极节点相连。</p>
+<p>背靠背连接能够分别控制充电与放电，并在两个MOS管均关断时阻断双向电流（忽略漏电及击穿）。</p>
+<p>这就是DW01A需要两个独立控制输出的原因。</p>
+<h2>四种工作状态及动态电流路径</h2>
+<p>教学等效演示，不包含全部恢复逻辑、延时及异常电压条件。</p>
+<h3>状态一：正常充放电</h3>
+<p>当电芯电压处于正常范围，且没有检测到异常电流时，QD与QC均导通。</p>
+<p>充电时的常规电流路径：</p>
+<p>充电器正极 → P+ → B+ → 电芯 → B− → QD → QC → P− → 充电器负极。</p>
+<p>放电时的常规电流路径：</p>
+<p>B+ → P+ → 负载 → P− → QC → QD → B−。</p>
+<h3>状态二：过充保护</h3>
+<p>当电芯电压超过过充检测阈值并满足检测延时，DW01A关闭QC。</p>
+<p>充电方向被阻断，但放电方向仍存在经过QC体二极管的通路。在满足释放条件后，芯片可以恢复正常工作。</p>
+<h3>状态三：过放保护</h3>
+<p>当电芯电压低于过放检测阈值并满足检测延时，DW01A关闭QD。</p>
+<p>放电方向被阻断。连接合适的充电器后，在电芯允许恢复充电且满足芯片检测条件时，仍可建立恢复充电通路。</p>
+<h3>状态四：放电过流与短路保护</h3>
+<p>DW01A通过CS检测P−相对于B−的电压。</p>
+<p>正常放电时，该电压主要由两个MOS管及相关导电路径的电阻产生。</p>
+<p>当检测电压超过相应阈值并持续达到规定延时，芯片关闭QD，阻断放电。短路检测采用另一档阈值及更短的响应延时。</p>
+<h2>放电过流保护电流</h2>
+<p>DW01A通常不需要独立的大功率采样电阻，而是利用外部MOS管的导通电阻进行过流检测。</p>
+<p>近似关系：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>D</mi><mi>I</mi><mi>S</mi></mrow></msub><mo>×</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>A</mi><mi>T</mi><mi>H</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{CS}=I_{DIS}\times R_{PATH}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>C</mi><mi>P</mi></mrow></msub><mo>≈</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>I</mi><mi>P</mi></mrow></msub><mrow><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>,</mo><mi>Q</mi><mi>D</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>,</mo><mi>Q</mi><mi>C</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>C</mi><mi>B</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{OCP}\approx
+\frac{V_{OIP}}
+{R_{DS(on),QD}+R_{DS(on),QC}+R_{PCB}}
+</annotation></semantics></math></span></p>
+<p>假设以下教学条件：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>假设值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>过流检测电压</td>
+<td>150mV</td>
+</tr>
+<tr class="even">
+<td>QD导通电阻</td>
+<td>25mΩ</td>
+</tr>
+<tr class="odd">
+<td>QC导通电阻</td>
+<td>25mΩ</td>
+</tr>
+<tr class="even">
+<td>检测范围内PCB等附加电阻</td>
+<td>5mΩ</td>
+</tr>
+<tr class="odd">
+<td>总检测路径电阻</td>
+<td>55mΩ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>代入计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>C</mi><mi>P</mi></mrow></msub><mo>≈</mo><mfrac><mn>0.15</mn><mn>0.055</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{OCP}\approx\frac{0.15}{0.055}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>C</mi><mi>P</mi></mrow></msub><mo>≈</mo><mn>2.73</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{OCP}\approx2.73A}
+</annotation></semantics></math></span></p>
+<p>这里的25mΩ为教学假设，并非未经条件限定的FS8205A原厂保证值。</p>
+<p>原厂设计指南同样指出，过流阈值与外部MOS管导通电阻有关，而导通电阻会受到温度及栅源电压影响。</p>
+<h2>MOS管导通损耗</h2>
+<p>假设两个MOS管的导通电阻均为25mΩ，放电电流为2A。</p>
+<p>单个MOS管的导通损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_Q=I^2R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>=</mo><msup><mn>2</mn><mn>2</mn></msup><mo>×</mo><mn>0.025</mn><mo>=</mo><mn>0.1</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_Q=2^2\times0.025=0.1W
+</annotation></semantics></math></span></p>
+<p>两个MOS管的总导通损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>T</mi><mi>O</mi><mi>T</mi><mi>A</mi><mi>L</mi></mrow></msub><mo>=</mo><mn>0.2</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{TOTAL}=0.2W
+</annotation></semantics></math></span></p>
+<p>如果考虑5mΩ附加路径电阻，整个检测路径的导通损耗约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>P</mi><mi>A</mi><mi>T</mi><mi>H</mi></mrow></msub><mo>=</mo><msup><mn>2</mn><mn>2</mn></msup><mo>×</mo><mn>0.055</mn><mo>=</mo><mn>0.22</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{PATH}=2^2\times0.055=0.22W
+</annotation></semantics></math></span></p>
+<h3>放电电流与双MOS导通损耗</h3>
+<p>假设双MOS总导通电阻恒定为50mΩ。曲线为数学计算，不代表保护板能够持续工作至4A。</p>
+<h2>过流保护阈值为什么不准确？</h2>
+<p>即使MOS管电阻固定为55mΩ，仅考虑DW01A的检测电压误差：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>M</mi><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>120</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>55</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>2.18</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{MIN}=\frac{120mV}{55m\Omega}=2.18A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>180</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>55</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>3.27</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{MAX}=\frac{180mV}{55m\Omega}=3.27A
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>检测电压</th>
+<th>理论保护电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>120mV</td>
+<td>2.18A</td>
+</tr>
+<tr class="even">
+<td>150mV</td>
+<td>2.73A</td>
+</tr>
+<tr class="odd">
+<td>180mV</td>
+<td>3.27A</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际还要考虑MOS管批次差异、结温、栅源电压及PCB电阻变化，因此不能将DW01A保护电路作为精密恒流控制器。</p>
+<h3>过充保护与释放逻辑</h3>
+<p>过充后通过电芯电压下降达到释放阈值的示意过程。实际恢复还可能与负载连接及芯片内部检测条件有关，横轴未按真实时间比例绘制。</p>
+<h2>元器件选型及参考BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>参考参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>电池保护IC</td>
+<td>Fortune DW01A-G</td>
+</tr>
+<tr class="even">
+<td>U2</td>
+<td>双NMOS</td>
+<td>FS8205A或经验证的等效器件</td>
+</tr>
+<tr class="odd">
+<td>R1</td>
+<td>电源滤波电阻</td>
+<td>100Ω</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>CS检测保护电阻</td>
+<td>1kΩ</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>电源滤波电容</td>
+<td>100nF / 16V X7R</td>
+</tr>
+<tr class="even">
+<td>BAT1</td>
+<td>单节锂离子电池</td>
+<td>按实际电芯规格</td>
+</tr>
+<tr class="odd">
+<td>B+、B−</td>
+<td>电芯连接端</td>
+<td>满足电流及机械可靠性要求</td>
+</tr>
+<tr class="even">
+<td>P+、P−</td>
+<td>充放电端</td>
+<td>满足电流及机械可靠性要求</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>MOS管选型关键参数</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>满足电压及异常瞬态应力要求</td>
+</tr>
+<tr class="even">
+<td>VGS</td>
+<td>核查实际栅极驱动及最大允许值</td>
+</tr>
+<tr class="odd">
+<td>RDS(on)</td>
+<td>重点核查低栅源电压下的规格</td>
+</tr>
+<tr class="even">
+<td>ID</td>
+<td>结合封装、PCB散热和温升评估</td>
+</tr>
+<tr class="odd">
+<td>体二极管</td>
+<td>核查正向压降及恢复期间的电流能力</td>
+</tr>
+<tr class="even">
+<td>封装引脚</td>
+<td>不同厂家的8205A不可盲目替换</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="eq">尤其需要注意：电池电压降低时，MOS管实际栅源驱动电压也可能降低，因此不能直接采用数据手册中VGS=10V条件下的导通电阻进行设计。</p>
+<h3>锂电池保护板布局概念</h3>
+<p>布局概念图，不是真实焊盘排列、Gerber或可直接生产的PCB。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>Layout要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B+至P+</td>
+<td>使用足够宽的低阻抗铜箔</td>
+</tr>
+<tr class="even">
+<td>B−至P−</td>
+<td>必须经过保护MOS管</td>
+</tr>
+<tr class="odd">
+<td>VCC滤波</td>
+<td>R1与C1靠近DW01A</td>
+</tr>
+<tr class="even">
+<td>CS检测</td>
+<td>独立引出检测线，避免不受控的功率路径压降</td>
+</tr>
+<tr class="odd">
+<td>GND参考</td>
+<td>接电芯负极B−</td>
+</tr>
+<tr class="even">
+<td>OD、OC</td>
+<td>走线尽量短，避免外部干扰</td>
+</tr>
+<tr class="odd">
+<td>MOS管散热</td>
+<td>根据持续电流及温升配置铜箔</td>
+</tr>
+<tr class="even">
+<td>电池连接焊盘</td>
+<td>考虑机械强度、焊接可靠性</td>
+</tr>
+<tr class="odd">
+<td>测试点</td>
+<td>建议预留B+、B−、P−、OD、OC、CS</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>最容易犯的错误：将B−和P−作为同一个GND网络直接铺铜。</strong></p>
+<p>这样可能直接旁路保护MOS管，使过充、过放及过流切断功能失效。</p>
+<h2>工程避坑及应用场景</h2>
+<p>该电路适用于经过电芯和保护参数匹配的单节锂电池组、便携式电子设备、无线传感器、小型物联网终端及可充电仪器仪表。</p>
+<p>工程设计时需要特别注意：</p>
+<ul>
+<li>DW01A不能替代TP4056等恒流恒压充电芯片。</li>
+<li>不能把4.30V作为普通4.2V锂电池的充电设定值。</li>
+<li>不能把2.40V作为所有锂电池的正常放电截止电压。</li>
+<li>不能直接短接B−与P−。</li>
+<li>不要混淆OD与OC控制对象。</li>
+<li>不要将8205A的体二极管画成同方向串联。</li>
+<li>不能仅凭MOS管标称最大电流确定保护板持续放电能力。</li>
+<li>DW01A不等于完整的电池管理系统，温度保护、熔断保护及其他安全措施需要根据产品要求配置。</li>
+<li>不应直接用真实锂电池进行故意过充、深度过放或短路试验。保护功能验证应优先采用限流电源、电池模拟器及受控测试设备。</li>
+</ul>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/57-1.svg" alt="图 2　锂电池过充过放保护电路"></button><figcaption>图 2　锂电池过充过放保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/57-2.svg" alt="图 3　锂电池过充过放保护电路"></button><figcaption>图 3　锂电池过充过放保护电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/57-3.svg" alt="图 4　锂电池过充过放保护电路"></button><figcaption>图 4　锂电池过充过放保护电路</figcaption></figure>
+</div>

@@ -1,0 +1,520 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/34-0.svg" alt="图 1　SEPIC升降压电路"></button><figcaption>图 1　SEPIC升降压电路</figcaption></figure>
+<h2>什么是SEPIC电路？</h2>
+<p>SEPIC全称为Single-Ended Primary-Inductor Converter，即单端初级电感转换器。</p>
+<p>它是一种非隔离、非反相的DC-DC升降压拓扑，能够在输入电压高于、低于或等于输出电压时，通过调整开关占空比实现稳压。</p>
+<p>与上一期四开关Buck-Boost不同，经典非同步SEPIC只需要一个主动功率开关，但需要两个电感、一个能量传输电容和一个整流二极管。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电路拓扑</th>
+<th>功率MOS管</th>
+<th>电感</th>
+<th>输出极性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Buck</td>
+<td>1</td>
+<td>1</td>
+<td>正</td>
+</tr>
+<tr class="even">
+<td>Boost</td>
+<td>1</td>
+<td>1</td>
+<td>正</td>
+</tr>
+<tr class="odd">
+<td>反相Buck-Boost</td>
+<td>1</td>
+<td>1</td>
+<td>负</td>
+</tr>
+<tr class="even">
+<td>四开关Buck-Boost</td>
+<td>4</td>
+<td>1</td>
+<td>正</td>
+</tr>
+<tr class="odd">
+<td>SEPIC</td>
+<td>1</td>
+<td>2</td>
+<td>正</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>表格中的Buck和Boost采用经典非同步拓扑。</p>
+<p>SEPIC的两个电感可以使用独立电感，也可以采用合适的耦合电感，以优化体积及纹波特性。</p>
+<h2>标准SEPIC原理图</h2>
+<ul>
+<li>MOS管导通</li>
+<li>MOS管关断</li>
+</ul>
+<h2>正确的电气连接</h2>
+<p>定义A为MOSFET漏极开关节点，B为耦合电容右侧节点。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L1</td>
+<td>VIN与节点A之间</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>NMOS漏极接A，源极接GND</td>
+</tr>
+<tr class="odd">
+<td>Cs</td>
+<td>节点A与节点B之间</td>
+</tr>
+<tr class="even">
+<td>L2</td>
+<td>节点B与GND之间</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>阳极接B，阴极接VOUT</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>PWM控制器</td>
+<td>驱动Q1栅极</td>
+</tr>
+<tr class="even">
+<td>FB反馈网络</td>
+<td>检测输出电压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本例采用两个独立电感，不考虑互感。</p>
+<p>特别注意：<strong>L2的正常CCM电流参考方向为GND流向节点B。</strong> 不能因为L2竖直连接，就默认电流从上向下流动。</p>
+<h2>MOSFET导通阶段</h2>
+<p>当Q1导通时，节点A近似为0V。</p>
+<p>稳态下，耦合电容Cs的平均电压近似等于输入电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{Cs}\approx V_{IN}
+</annotation></semantics></math></span></p>
+<p>以A端为正参考端，因此节点B的电压近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>B</mi></msub><mo>≈</mo><mi>−</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_B\approx -V_{IN}
+</annotation></semantics></math></span></p>
+<p>此时D1反向截止。</p>
+<p>主要电流路径如下：</p>
+<ul>
+<li>L1储能：VIN → L1 → Q1 → GND。</li>
+<li>L2储能：GND → L2 → Cs → Q1 → GND。</li>
+<li>输出供电：Cout → RL → GND → Cout。</li>
+</ul>
+<p>两个电感的电流均逐渐上升。</p>
+<p>MOSFET承担的电流为两个电感电流之和：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>Q</mi></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_Q=I_{L1}+I_{L2}
+</annotation></semantics></math></span></p>
+<h2>MOSFET关断阶段</h2>
+<p>当Q1关断时，两个电感的电流不能突然改变。</p>
+<p>节点B电压升高，D1正向导通。</p>
+<p>主要电流路径为：</p>
+<ul>
+<li>VIN → L1 → Cs → D1 → 输出端 → GND。</li>
+<li>GND → L2 → D1 → 输出端 → GND。</li>
+</ul>
+<p>两个电感向输出端传递能量，电感电流逐渐下降。</p>
+<p>忽略二极管压降时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>B</mi></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_B\approx V_{OUT}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>A</mi></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_A\approx V_{IN}+V_{OUT}
+</annotation></semantics></math></span></p>
+<p>因此，SEPIC的MOSFET耐压不能只按照输入电压选择，还必须考虑输出电压。</p>
+<h2>理论开关波形</h2>
+<p>以6V输入、12V输出的理想CCM工作点为例，占空比约66.7%。波形为理论示意，未包含寄生振铃、二极管压降和开关瞬态，不是实测波形。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>6–24V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>12V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>1A</td>
+</tr>
+<tr class="even">
+<td>输出功率</td>
+<td>12W</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>300kHz</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>47μH</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>47μH</td>
+</tr>
+<tr class="even">
+<td>Cs有效容量</td>
+<td>22μF</td>
+</tr>
+<tr class="odd">
+<td>Cout有效容量</td>
+<td>100μF</td>
+</tr>
+<tr class="even">
+<td>二极管压降假设</td>
+<td>0.4V</td>
+</tr>
+<tr class="odd">
+<td>效率估算假设</td>
+<td>85%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上为教学设计参数，不是已经验证的LM3478量产方案。</p>
+<h2>占空比计算</h2>
+<p>在理想连续导通模式下，根据电感伏秒平衡：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+V_{IN}D-V_{OUT}(1-D)=0
+</annotation></semantics></math></span></p>
+<p>得到SEPIC的电压转换关系：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mi>D</mi><mrow><mn>1</mn><mo>−</mo><mi>D</mi></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\frac{V_{OUT}}{V_{IN}}=\frac{D}{1-D}}
+</annotation></semantics></math></span></p>
+<p>整理得：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{V_{OUT}}{V_{IN}+V_{OUT}}
+</annotation></semantics></math></span></p>
+<p>考虑整流二极管正向压降的近似公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>≈</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mi>F</mi></msub></mrow><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mi>F</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D\approx
+\frac{V_{OUT}+V_F}
+{V_{IN}+V_{OUT}+V_F}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>输出电压</th>
+<th>理想占空比</th>
+<th>工作效果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>6V</td>
+<td>12V</td>
+<td>66.67%</td>
+<td>升压</td>
+</tr>
+<tr class="even">
+<td>9V</td>
+<td>12V</td>
+<td>57.14%</td>
+<td>升压</td>
+</tr>
+<tr class="odd">
+<td>12V</td>
+<td>12V</td>
+<td>50.00%</td>
+<td>等压</td>
+</tr>
+<tr class="even">
+<td>18V</td>
+<td>12V</td>
+<td>40.00%</td>
+<td>降压</td>
+</tr>
+<tr class="odd">
+<td>24V</td>
+<td>12V</td>
+<td>33.33%</td>
+<td>降压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>固定12V输出的理想CCM占空比计算曲线。</p>
+<p>SEPIC不需要像四开关Buck-Boost那样切换左右半桥工作模式，而是通过同一功率拓扑连续调整占空比。</p>
+<h2>电感平均电流</h2>
+<p>理想条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L1,avg}=I_{IN}
+=\frac{V_{OUT}I_{OUT}}{V_{IN}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_{L2,avg}=I_{OUT}
+</annotation></semantics></math></span></p>
+<p>以6V输入为例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>12</mn><mo>×</mo><mn>1</mn></mrow><mn>6</mn></mfrac><mo>=</mo><mn>2</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L1,avg}=\frac{12\times1}{6}=2A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L2,avg}=1A
+</annotation></semantics></math></span></p>
+<p>若假设实际效率为85%，则平均输入电流估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><mfrac><mn>12</mn><mrow><mn>6</mn><mo>×</mo><mn>0.85</mn></mrow></mfrac><mo>=</mo><mn>2.353</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{IN}\approx\frac{12}{6\times0.85}
+=2.353A
+</annotation></semantics></math></span></p>
+<p>2A是理想无损模型结果，2.353A是基于假设效率的工程估算，不能将后者称为实测数据。</p>
+<h2>电感纹波与峰值电流</h2>
+<p>对于两个独立且电感值相同的电感：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>=</mo><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_{L1}=\Delta I_{L2}
+=\frac{V_{IN}D}{Lf_s}
+</annotation></semantics></math></span></p>
+<p>在6V输入条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>6</mn><mo>×</mo><mn>0.6667</mn></mrow><mrow><mn>47</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>300000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{6\times0.6667}
+{47\times10^{-6}\times300000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.284</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.284A}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>+</mo><mn>0.142</mn><mo>=</mo><mn>2.142</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L1,peak}=2+0.142=2.142A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>+</mo><mn>0.142</mn><mo>=</mo><mn>1.142</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L2,peak}=1+0.142=1.142A
+</annotation></semantics></math></span></p>
+<p>MOSFET峰值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>Q</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_{Q,peak}=I_{L1,peak}+I_{L2,peak}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>Q</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>3.284</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{Q,peak}\approx3.284A}
+</annotation></semantics></math></span></p>
+<p>虽然输出只有1A，但MOSFET峰值电流已经超过3A。</p>
+<p>这正是SEPIC设计中容易忽略的器件电流应力问题。</p>
+<h2>MOSFET与二极管耐压</h2>
+<p>理想MOSFET关断电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{DS}\approx V_{IN}+V_{OUT}
+</annotation></semantics></math></span></p>
+<p>当输入达到24V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>24</mn><mo>+</mo><mn>12</mn><mo>=</mo><mn>36</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DS}\approx24+12=36V
+</annotation></semantics></math></span></p>
+<p>考虑假设的二极管压降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>36.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DS}\approx36.4V
+</annotation></semantics></math></span></p>
+<p>D1的理想反向电压也约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>R</mi><mo>,</mo><mi>D</mi><mn>1</mn></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{R,D1}\approx V_{IN}+V_{OUT}
+</annotation></semantics></math></span></p>
+<p>因此，可以初步考虑60V等级的MOSFET和整流二极管，但仍需校核实际输入浪涌、开关振铃和温度条件。</p>
+<h2>耦合电容Cs计算</h2>
+<p>SEPIC的关键器件是串联能量传输电容Cs。</p>
+<p>它不仅承担直流隔断作用，还需要承受较大的交流电流。</p>
+<p>忽略电感纹波时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msqrt><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></msqrt></mrow><annotation encoding="application/x-tex">
+I_{Cs,RMS}\approx I_{OUT}
+\sqrt{\frac{V_{OUT}}{V_{IN}}}
+</annotation></semantics></math></span></p>
+<p>6V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>1</mn><mo>×</mo><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">
+I_{Cs,RMS}\approx1\times\sqrt{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>1.414</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{Cs,RMS}\approx1.414A}
+</annotation></semantics></math></span></p>
+<p>耦合电容的电压纹波近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi></mrow><mrow><msub><mi>C</mi><mi>s</mi></msub><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cs}\approx
+\frac{I_{OUT}D}{C_sf_s}
+</annotation></semantics></math></span></p>
+<p>代入22μF有效容量：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><mn>101</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cs}\approx101mV
+</annotation></semantics></math></span></p>
+<p>因此，Cs不能只根据标称容量选型，还必须考虑交流电流能力、ESR、耐压、温升以及陶瓷电容的直流偏压效应。</p>
+<h2>输出电压纹波</h2>
+<p>Q1导通期间，主要由Cout向负载供电。</p>
+<p>忽略ESR及ESL时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi></mrow><mrow><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\approx
+\frac{I_{OUT}D}{C_{OUT}f_s}
+</annotation></semantics></math></span></p>
+<p>6V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mfrac><mrow><mn>1</mn><mo>×</mo><mn>0.6667</mn></mrow><mrow><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>300000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\approx
+\frac{1\times0.6667}
+{100\times10^{-6}\times300000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>22.2</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{OUT}\approx22.2mV}
+</annotation></semantics></math></span></p>
+<p>实际输出纹波还会受到电容ESR、PCB寄生参数及控制环路影响。</p>
+<h2>实际应用芯片：LM3478</h2>
+<p>德州仪器推出的外置低端NMOS开关电源控制器，支持Boost、SEPIC及Flyback等拓扑。</p>
+<p>LM3478适合用于学习SEPIC的实际控制电路。TI提供了专门的SEPIC设计应用笔记、计算工具和仿真模型。</p>
+<h3>教学BOM与选型方向</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步选型建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>PWM控制器</td>
+<td>LM3478</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>N沟道MOSFET</td>
+<td>60V等级，低导通电阻</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>肖特基二极管</td>
+<td>初步考虑60V/5A等级</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>独立功率电感</td>
+<td>47μH，初步考虑4A饱和电流等级</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>独立功率电感</td>
+<td>47μH，初步考虑2.5A饱和电流等级</td>
+</tr>
+<tr class="even">
+<td>Cs</td>
+<td>能量传输电容</td>
+<td>50V等级，有效容量22μF</td>
+</tr>
+<tr class="odd">
+<td>Cin</td>
+<td>输入滤波电容</td>
+<td>50V等级</td>
+</tr>
+<tr class="even">
+<td>Cout</td>
+<td>输出滤波电容</td>
+<td>25V等级，有效容量100μF</td>
+</tr>
+<tr class="odd">
+<td>Rsense</td>
+<td>电流检测电阻</td>
+<td>根据限流阈值及斜坡补偿计算</td>
+</tr>
+<tr class="even">
+<td>RFB</td>
+<td>反馈电阻</td>
+<td>根据芯片反馈基准计算</td>
+</tr>
+<tr class="odd">
+<td>COMP</td>
+<td>环路补偿网络</td>
+<td>根据功率级模型设计</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上仅为初步选型方向，实际设计必须校核限流、热性能、磁芯饱和、环路稳定性和EMC。</p>
+<h3>典型应用场景</h3>
+<p>SEPIC适用于电池供电设备、便携式仪器、LED驱动、汽车电子及中小功率宽输入电源。</p>
+<p>例如一块工业控制板需要稳定12V辅助电源，而输入电压可能在6–24V之间变化，就可以考虑SEPIC方案。</p>
+<p>但在大电流、高功率应用中，也应比较四开关同步Buck-Boost的效率、成本和散热表现。</p>
+<h2>高频换流回路</h2>
+<p>PCB布局概念图。重点缩小Q1、Cs、D1及输出电容构成的高频换流回路，不是可生产PCB文件。</p>
+<h2>常见设计错误</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>可能后果</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cs只看标称容量</td>
+<td>发热、纹波过大</td>
+<td>校核有效容量和RMS电流</td>
+</tr>
+<tr class="even">
+<td>MOS管耐压只按VIN选</td>
+<td>MOS管过压损坏</td>
+<td>考虑VIN+VOUT及尖峰</td>
+</tr>
+<tr class="odd">
+<td>MOS管电流只按输出电流选</td>
+<td>过流、温升过高</td>
+<td>计算两个电感电流之和</td>
+</tr>
+<tr class="even">
+<td>D1方向画反</td>
+<td>无法正常输出</td>
+<td>阳极接B，阴极接VOUT</td>
+</tr>
+<tr class="odd">
+<td>L2电流方向理解错误</td>
+<td>原理分析错误</td>
+<td>正向CCM参考方向为GND到B</td>
+</tr>
+<tr class="even">
+<td>开关节点铜皮过大</td>
+<td>EMI增加</td>
+<td>A、B节点保持紧凑</td>
+</tr>
+<tr class="odd">
+<td>忽略环路补偿</td>
+<td>输出振荡</td>
+<td>考虑右半平面零点及谐振</td>
+</tr>
+<tr class="even">
+<td>随意替换耦合电感</td>
+<td>电流纹波异常</td>
+<td>核对同名端、互感和磁芯参数</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>两个必须理解的工程知识点</h2>
+<p><strong>SEPIC不是隔离电源。</strong> 虽然串联电容阻断了输入到输出的直接直流供电路径，但输入输出仍然共地，不具有安全电气隔离能力。</p>
+<p><strong>耦合电感不能直接套用独立电感模型。</strong> 当两个绕组存在磁耦合时，互感、漏感、同名端方向都会影响电路行为。ADI的技术文章专门讨论了SEPIC耦合电感建模及仿真误差问题。</p>
+<p>本期核心结论：SEPIC利用两个电感、一个能量传输电容及一个功率开关实现同极性升降压。其优势是拓扑灵活，设计重点则是开关电流应力、耦合电容交流电流能力和环路稳定性。</p>

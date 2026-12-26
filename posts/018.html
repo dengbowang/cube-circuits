@@ -1,0 +1,209 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/18.svg" alt="PMOS高端电源开关电路 · 补绘示意图"></button><figcaption>PMOS高端电源开关电路 · 补绘示意图</figcaption></figure>
+<h2>为什么需要高端电源开关？</h2>
+<p>在电子产品设计中，经常需要通过单片机控制传感器、无线通信模块、显示屏及其他外设的供电。</p>
+<p>单片机GPIO的输出电流有限，通常不能直接承担这些模块的供电电流。</p>
+<p>因此，可以使用P沟道增强型MOSFET构成高端电源开关，通过小功率控制信号控制较大的负载电流。</p>
+<p>高端开关位于正电源与负载之间，负载始终保持公共地参考。</p>
+<h2>PMOS的工作原理</h2>
+<p>P沟道MOSFET具有栅极G、源极S和漏极D三个主要电极。</p>
+<p>决定MOSFET导通状态的重要参数是栅源电压：</p>
+<p class="eq">VGS = VG − VS</p>
+<p>当VGS接近0V时，增强型PMOS正常处于关断状态。</p>
+<p>当VGS为足够大的负电压时，PMOS可以进入低导通电阻状态。</p>
+<p>需要注意，栅源阈值电压VGS(th)仅代表指定小电流测试条件下的导通起点，并不是充分导通所需的驱动电压。</p>
+<h2>核心器件AO3401A</h2>
+<p>AO3401A是Alpha &amp; Omega Semiconductor生产的P沟道MOSFET，采用SOT-23封装。</p>
+<p>根据原厂资料：</p>
+<ul>
+<li>漏源电压额定值：−30V。</li>
+<li>栅源电压绝对最大额定值：±12V。</li>
+<li>连续漏极电流额定值：−4A，受规定测试条件和散热条件限制。</li>
+<li>栅源阈值电压：−0.5V至−1.3V。</li>
+<li>VGS = −10V时，最大导通电阻50mΩ。</li>
+<li>VGS = −4.5V时，最大导通电阻60mΩ。</li>
+<li>VGS = −2.5V时，最大导通电阻85mΩ。</li>
+<li>VGS = −4.5V对应的典型总栅极电荷为7nC。</li>
+</ul>
+<p>实际选型应依据导通电阻的保证条件，而不是仅看阈值电压或最大额定电流。</p>
+<h2>经典参考电路</h2>
+<p>设计目标：</p>
+<p>使用3.3V MCU GPIO控制5V电源，为约500mA负载供电。</p>
+<p>器件配置：</p>
+<p>Q1：AO3401A，P沟道MOSFET。</p>
+<p>Q2：2N3904，NPN三极管。</p>
+<p>R1：4.7kΩ，NPN基极限流电阻。</p>
+<p>R2：100kΩ，NPN基极下拉电阻。</p>
+<p>R3：100Ω，PMOS栅极串联电阻。</p>
+<p>R4：10kΩ，PMOS栅源上拉电阻。</p>
+<p>RL：10Ω、5W，理论计算用电阻性负载。</p>
+<p>电路连接：</p>
+<ul>
+<li>Q1源极S连接+5V输入电源。</li>
+<li>Q1漏极D连接负载电源输出VOUT。</li>
+<li>RL连接VOUT与GND。</li>
+<li>R4连接Q1栅极G与源极S。</li>
+<li>Q1栅极通过R3连接Q2集电极C。</li>
+<li>Q2发射极E连接GND。</li>
+<li>GPIO通过R1连接Q2基极B。</li>
+<li>R2连接Q2基极与GND。</li>
+<li>MCU与负载电源共地。</li>
+</ul>
+<p>PMOS内部体二极管的阳极位于漏极D，阴极位于源极S。</p>
+<p>正常供电方向为源极到漏极，关断时体二极管对正常输入供电方向反向偏置。</p>
+<h2>GPIO为低电平或高阻态</h2>
+<p>Q2在基极下拉电阻作用下截止。</p>
+<p>R4将PMOS栅极拉到源极电位。</p>
+<p class="eq">VG ≈ 5V</p>
+<p class="eq">VS = 5V</p>
+<p class="eq">VGS ≈ 0V</p>
+<p>因此Q1正常关断。</p>
+<p>对于本例纯电阻性负载，输出电压最终接近0V。</p>
+<p>这也是电路在单片机复位期间实现默认关断的基本原理。</p>
+<h2>GPIO为高电平</h2>
+<p>GPIO通过R1提供NPN基极驱动电流，使Q2导通。</p>
+<p>假设Q2饱和压降为0.2V，R3与R4构成稳态栅极驱动回路。</p>
+<p>驱动支路电流：</p>
+<p class="eq">IR4 = (5 − 0.2) / (10000 + 100)</p>
+<p class="eq">IR4 ≈ 0.475mA</p>
+<p>PMOS栅极电压：</p>
+<p class="eq">VG ≈ 0.2 + 0.475mA × 100Ω</p>
+<p class="eq">VG ≈ 0.248V</p>
+<p>栅源电压：</p>
+<p class="eq">VGS ≈ 0.248 − 5 = −4.752V</p>
+<p>此时PMOS获得足够的负栅源驱动电压，可按原厂−4.5V驱动条件下的导通电阻进行初步估算。</p>
+<p>正常负载电流路径：</p>
+<p>+5V → Q1源极S → Q1沟道 → Q1漏极D → RL → GND。</p>
+<p>驱动支路电流路径：</p>
+<p>+5V → R4 → R3 → Q2集电极 → Q2发射极 → GND。</p>
+<p>MOSFET栅极在稳态下仅有很小的漏电流，但本电路的上拉电阻与NPN驱动级仍会消耗静态电流。</p>
+<h2>NPN驱动级计算</h2>
+<p>假设GPIO高电平为3.3V，Q2基极发射极电压为0.8V。</p>
+<p>GPIO输出电流：</p>
+<p class="eq">IGPIO = (3.3 − 0.8) / 4700 ≈ 0.532mA</p>
+<p>下拉电阻电流：</p>
+<p class="eq">IR2 = 0.8 / 100000 = 0.008mA</p>
+<p>Q2基极电流：</p>
+<p class="eq">IB ≈ 0.524mA</p>
+<p>稳态集电极电流约为0.475mA。</p>
+<p>本例具有较充分的稳态基极驱动余量，但栅极充放电瞬间的电流与Q2饱和存储时间仍需单独分析。</p>
+<h2>MOSFET导通压降与功耗</h2>
+<p>假设负载电流为500mA，导通电阻取60mΩ。</p>
+<p>导通压降：</p>
+<p class="eq">Vdrop = I × RDS(on)</p>
+<p class="eq">Vdrop = 0.5 × 0.06 = 0.03V</p>
+<p>即30mV。</p>
+<p>输出电压：</p>
+<p class="eq">VOUT ≈ 5 − 0.03 = 4.97V</p>
+<p>MOSFET导通损耗：</p>
+<p class="eq">P = I² × RDS(on)</p>
+<p class="eq">P = 0.5² × 0.06 = 0.015W</p>
+<p>即15mW。</p>
+<p>如果采用本例10Ω电阻负载，考虑MOSFET导通电阻后，实际理论电流约为497mA，负载电阻功耗约为2.47W，因此建议使用5W功率电阻，并注意散热。</p>
+<p>以上为基于指定导通电阻的理论计算，不是全温度范围内的最大损耗保证。</p>
+<h2>栅极电阻与开关速度</h2>
+<p>R3用于限制栅极瞬态充放电电流，并有助于抑制振铃。</p>
+<p>R4负责在驱动级截止时将栅极恢复到源极电位。</p>
+<p>MOSFET具有非线性寄生电容，实际开关过程受到栅极电荷、米勒平台、驱动阻抗及负载特性的共同影响。</p>
+<p>不能直接使用固定输入电容乘以电阻，得出精确的开关时间。</p>
+<p>本例采用电阻上拉关断，适合低频模块电源控制，不建议未经验证直接用于高频PWM。</p>
+<h2>电源浪涌与反向供电</h2>
+<p>如果负载端具有较大的输入电容，开通时可能产生较大的浪涌电流。</p>
+<p>电容充电电流近似满足：</p>
+<p class="eq">I = C × dV/dt</p>
+<p>例如100μF电容在1ms内从0V充电至5V，平均充电电流约为0.5A，尚未计入负载自身电流。</p>
+<p>实际峰值电流取决于电源阻抗、MOSFET动态特性、电容ESR和开通速度。</p>
+<p>需要检查MOSFET安全工作区、电源限流及电压跌落。</p>
+<p>此外，单颗PMOS的体二极管可能允许输出端向输入端反向供电。</p>
+<p>如果系统需要双向电流阻断，应考虑背靠背MOSFET或具备反向电流阻断功能的专用负载开关芯片。</p>
+<h2>PCB设计注意事项</h2>
+<ul>
+<li>R4尽量靠近Q1栅极和源极。</li>
+<li>R3靠近MOSFET栅极放置。</li>
+<li>栅极走线尽量短，避免靠近高噪声开关节点。</li>
+<li>输入及输出功率走线按负载电流和允许温升设计。</li>
+<li>合理利用铜箔散热，并依据实际PCB条件检查热阻。</li>
+<li>核对具体订货型号的封装引脚定义。</li>
+<li>检查负载通信接口是否存在关断后反向供电。</li>
+<li>对较高输入电压系统，应检查栅源电压是否超过绝对最大额定值，必要时增加栅源钳位保护。</li>
+</ul>
+<p>例如12V电源存在容差和瞬态时，不能直接照搬本例的栅极下拉驱动方式，因为AO3401A的栅源电压绝对最大额定值为±12V。</p>
+<h2>工程结论</h2>
+<p>PMOS高端开关适合低压、小功率模块的电源通断控制。</p>
+<p>设计时应重点关注：</p>
+<p>栅源驱动电压、导通电阻、静态驱动功耗、上电浪涌、体二极管方向、反向供电和PCB散热。</p>
+<p>本文的器件规格来自原厂资料；电路工作点、功耗和浪涌示例均为理论计算或明确的设计假设，未进行SPICE仿真或硬件实测。</p>
+<p>原厂参考资料：</p>
+<p>https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf</p>
+<p>https://www.aosmd.com/zh/products/mosfets/p-channel-mosfets-8v-60v/ao3401a</p>
+<ul>
+<li>GPIO低电平</li>
+<li>GPIO高电平</li>
+</ul>
+<h2>AO3401A关键参数</h2>
+<p>已查阅AOS原厂AO3401A数据手册及产品资料，以下参数采用2023年12月Rev 3.1版本所列规格。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+<th>设计意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>−30V</td>
+<td>漏源耐压</td>
+</tr>
+<tr class="even">
+<td>VGS(max)</td>
+<td>±12V</td>
+<td>栅源绝对最大额定值</td>
+</tr>
+<tr class="odd">
+<td>ID</td>
+<td>−4A</td>
+<td>规定条件下额定电流</td>
+</tr>
+<tr class="even">
+<td>VGS(th)</td>
+<td>−0.5～−1.3V</td>
+<td>阈值电压</td>
+</tr>
+<tr class="odd">
+<td>RDS(on) @ −10V</td>
+<td>≤50mΩ</td>
+<td>导通电阻</td>
+</tr>
+<tr class="even">
+<td>RDS(on) @ −4.5V</td>
+<td>≤60mΩ</td>
+<td>本期计算依据</td>
+</tr>
+<tr class="odd">
+<td>RDS(on) @ −2.5V</td>
+<td>≤85mΩ</td>
+<td>低压驱动参考</td>
+</tr>
+<tr class="even">
+<td>Qg @ −4.5V</td>
+<td>7nC典型值</td>
+<td>栅极驱动参考</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>SOT-23</td>
+<td>小型贴片封装</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>不同栅源驱动电压下的最大导通电阻</strong></p>
+<p>原厂规定测试条件下的最大值。不同温度及工作条件下的实际导通电阻会变化。</p>
+<p><strong>工程重点：不要把VGS(th)当作MOSFET的充分导通电压。</strong></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>d</mi><mi>r</mi><mi>o</mi><mi>p</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mi>D</mi></msub><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{drop}=I_D R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>c</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow></msub><mo>=</mo><msubsup><mi>I</mi><mi>D</mi><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{cond}=I_D^2R_{DS(on)}
+</annotation></semantics></math></span></p>

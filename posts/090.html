@@ -1,0 +1,460 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/90-0.svg" alt="图 1　电源PGOOD信号检测电路"></button><figcaption>图 1　电源PGOOD信号检测电路</figcaption></figure>
+<h2>什么是PGOOD信号？</h2>
+<p>PGOOD（Power Good），也称PG，是电源管理芯片用于指示输出电源状态的一种信号。</p>
+<p>在DC-DC转换器、LDO及PMIC中，芯片可以通过内部检测电路判断输出电压是否满足规定条件，并通过PGOOD引脚向外部控制器提供状态信息。</p>
+<p>常见用途包括MCU电源状态检测、多路电源启动时序控制、系统复位管理和电源故障检测。</p>
+<p><strong>电源有输出，不代表电源已经满足正常工作条件。</strong></p>
+<p>例如，标称3.3V的电源在启动过程中可能只有2V，此时部分数字器件可能已经出现异常工作，但电源尚未达到预期电压。</p>
+<p>PGOOD信号可以帮助系统识别这种状态。</p>
+<h2>核心元器件：TPS62160</h2>
+<p>TPS62160是TI推出的一款同步Buck降压转换器，具有独立的EN使能引脚和开漏PG输出，适用于电源状态监控及电源时序控制。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>芯片型号</td>
+<td>TPS62160</td>
+</tr>
+<tr class="even">
+<td>输入电压范围</td>
+<td>3～17V</td>
+</tr>
+<tr class="odd">
+<td>额定输出电流</td>
+<td>1A</td>
+</tr>
+<tr class="even">
+<td>可调输出电压</td>
+<td>0.9～6V</td>
+</tr>
+<tr class="odd">
+<td>电源拓扑</td>
+<td>同步Buck</td>
+</tr>
+<tr class="even">
+<td>PG输出类型</td>
+<td>开漏输出</td>
+</tr>
+<tr class="odd">
+<td>PG上升门限典型值</td>
+<td>95%</td>
+</tr>
+<tr class="even">
+<td>PG下降门限典型值</td>
+<td>90%</td>
+</tr>
+<tr class="odd">
+<td>PG上升门限范围</td>
+<td>92%～98%</td>
+</tr>
+<tr class="even">
+<td>PG下降门限范围</td>
+<td>87%～93%</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上PG门限来自原厂数据手册，百分比相对于设定输出电压。</p>
+<h2>经典PGOOD检测原理图</h2>
+<p>教学功能原理图。VIO为独立且已经建立的MCU逻辑电源；省略完整EN配置及部分外围连接，不可直接用于量产投板。</p>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>5V输入电源</td>
+</tr>
+<tr class="even">
+<td>CIN</td>
+<td>输入电源与GND之间</td>
+</tr>
+<tr class="odd">
+<td>SW</td>
+<td>连接输出电感L1</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>SW与VOUT之间</td>
+</tr>
+<tr class="odd">
+<td>COUT</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>VOUT与FB之间</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>FB与GND之间</td>
+</tr>
+<tr class="even">
+<td>PG</td>
+<td>连接MCU的GPIO输入</td>
+</tr>
+<tr class="odd">
+<td>RPU</td>
+<td>10kΩ，连接PG与独立3.3V逻辑电源</td>
+</tr>
+<tr class="even">
+<td>EN</td>
+<td>按原厂要求配置使能</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>电源芯片与MCU共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>这里采用独立逻辑电源，是为了让MCU能够在被监控的3.3V电源尚未建立时读取PG状态。</p>
+<p>实际设计还需要检查电源芯片未供电时的PG行为，以及MCU未供电时的I/O反向灌电风险。</p>
+<h2>PGOOD开漏输出工作原理</h2>
+<ul>
+<li>电源未正常</li>
+<li>电源正常 原版控件的选中状态不随文档导出。</li>
+</ul>
+<p>PG引脚并不会主动输出3.3V。它只能通过内部下拉结构将信号拉低，或者释放为高阻态。</p>
+<p>因此，使用开漏PG输出时，必须提供适当的上拉路径。</p>
+<h2>PG上升门限</h2>
+<p>假设TPS62160的标称输出电压为3.3V，采用95%典型上升门限。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>G</mi><mo>,</mo><mi>R</mi><mi>I</mi><mi>S</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>×</mo><mn>95</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+V_{PG,RISING}=V_{OUT}\times95\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>3.3</mn><mo>×</mo><mn>0.95</mn></mrow><annotation encoding="application/x-tex">
+=3.3\times0.95
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>G</mi><mo>,</mo><mi>R</mi><mi>I</mi><mi>S</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>3.135</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{PG,RISING}=3.135V}
+</annotation></semantics></math></span></p>
+<p>输出电压上升至典型门限附近时，在芯片其他工作条件满足的情况下，PG释放。</p>
+<h2>PG下降门限</h2>
+<p>采用90%典型下降门限：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>G</mi><mo>,</mo><mi>F</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>3.3</mn><mo>×</mo><mn>0.90</mn></mrow><annotation encoding="application/x-tex">
+V_{PG,FALLING}=3.3\times0.90
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>G</mi><mo>,</mo><mi>F</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>2.970</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{PG,FALLING}=2.970V}
+</annotation></semantics></math></span></p>
+<p>输出电压下降至该典型门限附近时，PG重新被拉低。</p>
+<h2>迟滞电压</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>P</mi><mi>G</mi><mo>,</mo><mi>R</mi><mi>I</mi><mi>S</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>P</mi><mi>G</mi><mo>,</mo><mi>F</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>I</mi><mi>N</mi><mi>G</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{HYS}=V_{PG,RISING}-V_{PG,FALLING}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>3.135</mn><mo>−</mo><mn>2.970</mn></mrow><annotation encoding="application/x-tex">
+=3.135-2.970
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>165</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{HYS}=165mV}
+</annotation></semantics></math></span></p>
+<p>迟滞可以减少电源电压在检测门限附近轻微波动时引起的PG反复切换。</p>
+<h2>门限容差分析</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>最小值</th>
+<th>典型值</th>
+<th>最大值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>上升门限比例</td>
+<td>92%</td>
+<td>95%</td>
+<td>98%</td>
+</tr>
+<tr class="even">
+<td>上升门限电压</td>
+<td>3.036V</td>
+<td>3.135V</td>
+<td>3.234V</td>
+</tr>
+<tr class="odd">
+<td>下降门限比例</td>
+<td>87%</td>
+<td>90%</td>
+<td>93%</td>
+</tr>
+<tr class="even">
+<td>下降门限电压</td>
+<td>2.871V</td>
+<td>2.970V</td>
+<td>3.069V</td>
+</tr>
+</tbody>
+</table></div>
+<p>上述电压根据原厂门限比例及标称3.3V计算，未叠加反馈电阻、参考电压和输出设定误差。</p>
+<p>165mV是根据两个典型门限计算得到的典型迟滞，不是保证的最小迟滞。</p>
+<h2>动态PGOOD时序波形</h2>
+<p>理论时序示意，忽略内部传播延迟。为突出迟滞区间，电压纵轴采用非严格比例绘制，不是仿真或实测波形。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>工作阶段</th>
+<th>输出电压变化</th>
+<th>PG状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>启动初期</td>
+<td>尚未达到上升门限</td>
+<td>LOW，需满足PG有效工作条件</td>
+</tr>
+<tr class="even">
+<td>启动完成</td>
+<td>超过典型95%门限</td>
+<td>释放，由外部上拉为HIGH</td>
+</tr>
+<tr class="odd">
+<td>正常运行</td>
+<td>电压保持稳定</td>
+<td>HIGH</td>
+</tr>
+<tr class="even">
+<td>轻微跌落</td>
+<td>处于迟滞区间</td>
+<td>保持先前状态</td>
+</tr>
+<tr class="odd">
+<td>欠压故障</td>
+<td>跌破下降门限</td>
+<td>LOW</td>
+</tr>
+<tr class="even">
+<td>故障恢复</td>
+<td>重新超过上升门限</td>
+<td>HIGH</td>
+</tr>
+</tbody>
+</table></div>
+<h2>上拉电阻如何选型？</h2>
+<p>PGOOD上拉电阻需要同时考虑低电平灌电流、上升时间、输入漏电流和逻辑门限。</p>
+<h2>低电平灌电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub></mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PG}=\frac{V_{PU}-V_{OL}}{R_{PU}}
+</annotation></semantics></math></span></p>
+<p>假设上拉电压为3.3V，上拉电阻为10kΩ，忽略VOL：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>≈</mo><mfrac><mn>3.3</mn><mn>10000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PG}\approx\frac{3.3}{10000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>≈</mo><mn>330</mn><mi>μ</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{PG}\approx330\mu A}
+</annotation></semantics></math></span></p>
+<h2>上升时间</h2>
+<p>假设PG节点总电容为100pF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><msub><mi>C</mi><mrow><mi>N</mi><mi>O</mi><mi>D</mi><mi>E</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+\tau=R_{PU}C_{NODE}
+</annotation></semantics></math></span></p>
+<p>10%～90%上升时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2.197</mn><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><msub><mi>C</mi><mrow><mi>N</mi><mi>O</mi><mi>D</mi><mi>E</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+t_r\approx2.197R_{PU}C_{NODE}
+</annotation></semantics></math></span></p>
+<p>代入10kΩ和100pF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2.2</mn><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_r\approx2.2\mu s}
+</annotation></semantics></math></span></p>
+<h2>不同上拉电阻对比</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>上拉电阻</th>
+<th>理论灌电流</th>
+<th>理论上升时间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1kΩ</td>
+<td>3.3mA</td>
+<td>0.22μs</td>
+</tr>
+<tr class="even">
+<td>4.7kΩ</td>
+<td>702μA</td>
+<td>1.03μs</td>
+</tr>
+<tr class="odd">
+<td>10kΩ</td>
+<td>330μA</td>
+<td>2.20μs</td>
+</tr>
+<tr class="even">
+<td>47kΩ</td>
+<td>70.2μA</td>
+<td>10.33μs</td>
+</tr>
+<tr class="odd">
+<td>100kΩ</td>
+<td>33μA</td>
+<td>21.97μs</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="data-chart" data-chart="{" charttype":"bar","xkey":"r","series":[{"datakey":"t","label":"理论上升时间","valuesuffix":" μs"}],"data":[{"r":"1kΩ","t":0.22},{"r":"4.7kΩ","t":1.03},{"r":"10kΩ","t":2.2},{"r":"47kΩ","t":><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>r</th><th>理论上升时间</th></tr></thead><tbody><tr><td>1kΩ</td><td>0.22 μs</td></tr><tr><td>4.7kΩ</td><td>1.03 μs</td></tr><tr><td>10kΩ</td><td>2.2 μs</td></tr><tr><td>47kΩ</td><td>10.33 μs</td></tr><tr><td>100kΩ</td><td>21.97 μs</td></tr></tbody></table></div></details></figure>
+<p>上拉电阻越小，信号上升通常越快，但低电平灌电流越大。上拉电阻越大，静态功耗越低，但节点更容易受到漏电和干扰影响。</p>
+<p>表格仅用于理论对比，不代表所有阻值均满足TPS62160的PG输出规格。</p>
+<h2>PGOOD、EN与RESET的区别</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>信号</th>
+<th>类型</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>EN</td>
+<td>输入</td>
+<td>控制电源是否启动</td>
+</tr>
+<tr class="even">
+<td>PGOOD</td>
+<td>输出</td>
+<td>指示电源是否满足检测条件</td>
+</tr>
+<tr class="odd">
+<td>RESET</td>
+<td>通常为输出</td>
+<td>控制系统复位状态</td>
+</tr>
+<tr class="even">
+<td>FAULT</td>
+<td>通常为输出</td>
+<td>指示规定的故障状态</td>
+</tr>
+<tr class="odd">
+<td>SS</td>
+<td>启动控制端</td>
+<td>设置或控制软启动过程</td>
+</tr>
+</tbody>
+</table></div>
+<p>PGOOD通常是状态反馈信号，而EN是控制信号。两者配合，可以构成电源管理闭环。</p>
+<p>需要注意，PGOOD为高电平并不一定代表输出纹波、负载能力、过压状态和所有电气指标均符合要求，具体检测条件取决于芯片设计。</p>
+<h2>典型应用场景</h2>
+<p>确认各路供电建立状态。</p>
+<p>读取PG信号并处理异常。</p>
+<p>供电状态监控与故障上报。</p>
+<p>PG与EN配合实现级联启动。</p>
+<h2>PCB设计注意事项</h2>
+<p>PCB功能布局示意，非真实封装和生产文件。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PG走线</td>
+<td>远离SW高dv/dt节点</td>
+</tr>
+<tr class="even">
+<td>上拉电阻</td>
+<td>靠近信号接收端或按系统拓扑布局</td>
+</tr>
+<tr class="odd">
+<td>参考地</td>
+<td>保持连续、低阻抗</td>
+</tr>
+<tr class="even">
+<td>FB反馈网络</td>
+<td>远离电感和开关节点</td>
+</tr>
+<tr class="odd">
+<td>PG测试点</td>
+<td>预留测试焊盘</td>
+</tr>
+<tr class="even">
+<td>GPIO配置</td>
+<td>配置为输入，避免推挽输出冲突</td>
+</tr>
+<tr class="odd">
+<td>电压域</td>
+<td>核对MCU输入耐压及逻辑门限</td>
+</tr>
+<tr class="even">
+<td>信号滤波</td>
+<td>根据实际干扰与允许响应时间设计</td>
+</tr>
+<tr class="odd">
+<td>电源时序</td>
+<td>检查未供电状态下的信号有效性</td>
+</tr>
+<tr class="even">
+<td>故障检测</td>
+<td>必要时配合ADC或独立电压监控芯片</td>
+</tr>
+</tbody>
+</table></div>
+<h2>常见工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>错误设计</th>
+<th>可能后果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PG没有上拉路径</td>
+<td>高电平不确定</td>
+</tr>
+<tr class="even">
+<td>上拉电压超过GPIO耐压</td>
+<td>MCU输入可能损坏</td>
+</tr>
+<tr class="odd">
+<td>上拉电阻过小</td>
+<td>PG灌电流过大</td>
+</tr>
+<tr class="even">
+<td>上拉电阻过大</td>
+<td>上升缓慢、抗干扰能力下降</td>
+</tr>
+<tr class="odd">
+<td>PG直接连接LED而无限流</td>
+<td>输出过载</td>
+</tr>
+<tr class="even">
+<td>PG走线紧邻SW</td>
+<td>高频干扰导致误判</td>
+</tr>
+<tr class="odd">
+<td>MCU未供电时PG仍被上拉</td>
+<td>可能发生反向灌电</td>
+</tr>
+<tr class="even">
+<td>将PG高电平视为全部指标正常</td>
+<td>无法识别部分电源故障</td>
+</tr>
+<tr class="odd">
+<td>忽略门限容差</td>
+<td>电源状态判断不准确</td>
+</tr>
+<tr class="even">
+<td>将PG配置成MCU推挽输出</td>
+<td>可能发生输出冲突</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>工程结论：PGOOD是电源状态指示信号，不是高精度电压测量信号，也不能替代完整的电源保护电路。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/90-1.svg" alt="图 2　电源PGOOD信号检测电路"></button><figcaption>图 2　电源PGOOD信号检测电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/90-2.svg" alt="图 3　电源PGOOD信号检测电路"></button><figcaption>图 3　电源PGOOD信号检测电路</figcaption></figure>
+</div>

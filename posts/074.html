@@ -1,0 +1,381 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/74-0.svg" alt="图 1　电源过压保护电路（OVP）"></button><figcaption>图 1　电源过压保护电路（OVP）</figcaption></figure>
+<h2>什么是OVP过压保护？</h2>
+<p>OVP（Over Voltage Protection），即过压保护，是指当被监控电压超过预设安全阈值时，通过关闭电源转换器、切断供电路径或限制电压等方式，降低后级电路受到损坏的风险。</p>
+<p>在实际硬件产品中，过压可能来源于电源适配器误接、反馈网络失效、工业电源波动、感性负载产生的瞬态尖峰等。</p>
+<p>不同保护电路的功能并不相同。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>保护方式</th>
+<th>英文缩写</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>欠压锁定</td>
+<td>UVLO</td>
+<td>电压过低时停止工作</td>
+</tr>
+<tr class="even">
+<td>过压保护</td>
+<td>OVP</td>
+<td>电压过高时实施保护</td>
+</tr>
+<tr class="odd">
+<td>过流保护</td>
+<td>OCP</td>
+<td>限制异常电流</td>
+</tr>
+<tr class="even">
+<td>过温保护</td>
+<td>OTP</td>
+<td>温度异常时实施保护</td>
+</tr>
+<tr class="odd">
+<td>瞬态电压抑制</td>
+<td>TVS</td>
+<td>钳位瞬态电压尖峰</td>
+</tr>
+</tbody>
+</table></div>
+<p>本期重点讲解<strong>电压检测芯片控制DC-DC使能引脚的过压关断方案</strong>，而不是直接钳位输入电压。</p>
+<h2>TPS3700芯片特性</h2>
+<p>TPS3700是TI推出的一款双通道电压检测器，内部包含两个比较器及电压基准，可以分别实现欠压与过压检测。</p>
+<p>本期使用其中的过压检测通道INB−与OUTB。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>特性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作电源范围</td>
+<td>1.8～18V</td>
+</tr>
+<tr class="even">
+<td>内部上升检测阈值</td>
+<td>400mV，典型值</td>
+</tr>
+<tr class="odd">
+<td>内部下降检测阈值</td>
+<td>394.5mV，典型值</td>
+</tr>
+<tr class="even">
+<td>内部迟滞</td>
+<td>5.5mV，典型值</td>
+</tr>
+<tr class="odd">
+<td>输出结构</td>
+<td>开漏输出</td>
+</tr>
+<tr class="even">
+<td>典型静态电流</td>
+<td>5.5μA（特定供电条件）</td>
+</tr>
+<tr class="odd">
+<td>工作温度范围</td>
+<td>−40～125℃</td>
+</tr>
+</tbody>
+</table></div>
+<p>当INB−电压超过上升检测阈值时，OUTB主动拉低；当检测电压下降至恢复阈值以下时，OUTB释放，由外部电阻上拉。</p>
+<h2>经典应用电路</h2>
+<p>设计一个标称12V输入、5V输出的电源系统，要求输入电压升高至约15V时关闭后级DC-DC。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 10 to 17</p>
+<p><strong>Step:</strong> 0.05</p>
+</blockquote>
+<h3>电气连接表</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1 VDD</td>
+<td>VIN</td>
+</tr>
+<tr class="even">
+<td>U1 GND</td>
+<td>公共地</td>
+</tr>
+<tr class="odd">
+<td>R1 365kΩ</td>
+<td>VIN与INB−之间</td>
+</tr>
+<tr class="even">
+<td>R2 10kΩ</td>
+<td>INB−与GND之间</td>
+</tr>
+<tr class="odd">
+<td>OUTB</td>
+<td>后级DC-DC高有效EN</td>
+</tr>
+<tr class="even">
+<td>R3 10kΩ</td>
+<td>OUTB与独立3.3V上拉电源之间</td>
+</tr>
+<tr class="odd">
+<td>C1 100nF</td>
+<td>VDD与GND之间</td>
+</tr>
+<tr class="even">
+<td>INA+</td>
+<td>未使用时接GND</td>
+</tr>
+<tr class="odd">
+<td>OUTA</td>
+<td>未使用时悬空</td>
+</tr>
+<tr class="even">
+<td>U2 VIN</td>
+<td>输入电源</td>
+</tr>
+<tr class="odd">
+<td>U2 GND</td>
+<td>公共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>独立上拉电源必须在后级DC-DC关闭时仍然有效，并满足EN接口的电压要求。</p>
+<h3>状态一：正常供电</h3>
+<p class="eq">当VIN=12V时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mn>12</mn><mo>×</mo><mfrac><mn>10</mn><mrow><mn>365</mn><mo>+</mo><mn>10</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=12\times\frac{10}{365+10}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mn>0.32</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=0.32V
+</annotation></semantics></math></span></p>
+<p>检测电压低于内部比较阈值，OUTB处于高阻态。</p>
+<p>R3将EN拉高，后级转换器正常工作。</p>
+<p>主功率电流路径：</p>
+<p><strong>VIN → DC-DC → 负载 → GND。</strong></p>
+<p>检测电流路径：</p>
+<p><strong>VIN → R1 → R2 → GND。</strong></p>
+<h3>状态二：输入过压</h3>
+<p>当VIN升高至16V时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><mfrac><mn>16</mn><mn>37.5</mn></mfrac><mo>=</mo><mn>0.4267</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=\frac{16}{37.5}
+=0.4267V
+</annotation></semantics></math></span></p>
+<p>检测电压超过400mV，OUTB内部开漏晶体管导通，将EN拉低。</p>
+<p>控制电流路径：</p>
+<p><strong>3.3V上拉电源 → R3 → OUTB内部晶体管 → GND。</strong></p>
+<p>后级DC-DC停止正常开关工作，输出电压随后根据负载和输出电容等条件下降。</p>
+<h3>状态三：电压恢复</h3>
+<p>当VIN从16V下降时，并不是刚低于15V就立即恢复工作。</p>
+<p>由于芯片内部存在迟滞，必须下降至约14.794V，OUTB才会释放。</p>
+<p>这样能够减少输入电压在保护阈值附近波动时产生的反复启停。</p>
+<h2>过压阈值设计</h2>
+<p>电阻分压公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mi>S</mi><mi>E</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{SENSE}=V_{IN}\frac{R_2}{R_1+R_2}
+</annotation></semantics></math></span></p>
+<p>过压触发阈值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>P</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OVP}=V_{REF}\left(1+\frac{R_1}{R_2}\right)
+</annotation></semantics></math></span></p>
+<p>假设目标过压阈值为15V，下分压电阻取10kΩ。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>P</mi></mrow></msub><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_1=R_2\left(\frac{V_{OVP}}{V_{REF}}-1\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>10</mn><mi>k</mi><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>15</mn><mn>0.4</mn></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_1=10k\left(\frac{15}{0.4}-1\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>365</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_1=365k\Omega}
+</annotation></semantics></math></span></p>
+<p>365kΩ属于E96标准阻值。</p>
+<h2>恢复阈值计算</h2>
+<p>采用5.5mV典型内部迟滞：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi><mo>,</mo><mi>F</mi><mi>A</mi><mi>L</mi><mi>L</mi></mrow></msub><mo>=</mo><mn>400</mn><mo>−</mo><mn>5.5</mn><mo>=</mo><mn>394.5</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{REF,FALL}=400-5.5=394.5mV
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>0.3945</mn><mo>×</mo><mn>37.5</mn></mrow><annotation encoding="application/x-tex">
+V_{REC}=0.3945\times37.5
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>14.79375</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{REC}=14.79375V}
+</annotation></semantics></math></span></p>
+<h2>输入端迟滞计算</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>P</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>C</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{HYS}=V_{OVP}-V_{REC}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>15</mn><mo>−</mo><mn>14.79375</mn></mrow><annotation encoding="application/x-tex">
+V_{HYS}=15-14.79375
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>206.25</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{HYS}=206.25mV}
+</annotation></semantics></math></span></p>
+<p>过压保护迟滞特性示意，横轴未按实际电压比例绘制。</p>
+<h2>分压网络电流与功耗</h2>
+<p>在12V正常输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>D</mi><mi>I</mi><mi>V</mi></mrow></msub><mo>=</mo><mfrac><mn>12</mn><mrow><mn>375</mn><mi>k</mi></mrow></mfrac><mo>=</mo><mn>32</mn><mi>μ</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{DIV}=\frac{12}{375k}=32\mu A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>D</mi><mi>I</mi><mi>V</mi></mrow></msub><mo>=</mo><mfrac><msup><mn>12</mn><mn>2</mn></msup><mrow><mn>375</mn><mi>k</mi></mrow></mfrac><mo>=</mo><mn>0.384</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{DIV}=\frac{12^2}{375k}=0.384mW
+</annotation></semantics></math></span></p>
+<p>在15V保护阈值时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>D</mi><mi>I</mi><mi>V</mi></mrow></msub><mo>=</mo><mn>40</mn><mi>μ</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{DIV}=40\mu A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>D</mi><mi>I</mi><mi>V</mi></mrow></msub><mo>=</mo><mn>0.6</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{DIV}=0.6mW
+</annotation></semantics></math></span></p>
+<h2>开漏输出灌电流</h2>
+<p>假设上拉电源为3.3V，上拉电阻为10kΩ，忽略低电平输出压降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo>≈</mo><mfrac><mn>3.3</mn><mrow><mn>10</mn><mi>k</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{OL}\approx\frac{3.3}{10k}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo>≈</mo><mn>330</mn><mi>μ</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{OL}\approx330\mu A}
+</annotation></semantics></math></span></p>
+<p>实际选型应检查开漏输出低电平电压、灌电流能力及后级EN输入门限。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>P</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>0.396</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><mrow><mn>365</mn><mo>×</mo><mn>0.99</mn></mrow><mrow><mn>10</mn><mo>×</mo><mn>1.01</mn></mrow></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OVP,min}=0.396\left(1+
+\frac{365\times0.99}{10\times1.01}\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>P</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>≈</mo><mn>14.564</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OVP,min}\approx14.564V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>P</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>0.404</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><mrow><mn>365</mn><mo>×</mo><mn>1.01</mn></mrow><mrow><mn>10</mn><mo>×</mo><mn>0.99</mn></mrow></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OVP,max}=0.404\left(1+
+\frac{365\times1.01}{10\times0.99}\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>V</mi><mi>P</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mn>15.448</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OVP,max}\approx15.448V
+</annotation></semantics></math></span></p>
+<h2>动态波形分析</h2>
+<p>概念时序图，三组信号采用独立纵轴。阈值附近的比例及输出响应过程经过简化，不是仿真或实测波形。</p>
+<h2>三种常见过压保护方案对比</h2>
+<p>适用于ESD、浪涌和短时间电压尖峰。必须核实脉冲能量及钳位电压，不能默认用于持续过压。</p>
+<p>本期方案，成本较低、阈值可调，但不能保证物理隔离输入过压。</p>
+<p><strong>串联MOSFET或eFuse关断</strong></p>
+<p>通过切断主供电路径实现更直接的隔离。需要考虑体二极管方向、耐压、SOA、导通损耗及反向电流。</p>
+<p><strong>本期最重要的工程知识：关闭EN不等于切断VIN。</strong></p>
+<p>即使DC-DC停止工作，其输入引脚仍然连接输入电源。如果过压超过器件耐压，仍然可能损坏芯片。</p>
+<p>对于真正需要隔离持续过压的产品，应考虑前级串联保护器件。</p>
+<h3>参考BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>元器件</th>
+<th>建议规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>电压检测芯片</td>
+<td>TPS3700</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>上分压电阻</td>
+<td>365kΩ / 1%</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>下分压电阻</td>
+<td>10kΩ / 1%</td>
+</tr>
+<tr class="even">
+<td>R3</td>
+<td>开漏上拉电阻</td>
+<td>10kΩ</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>电源去耦电容</td>
+<td>100nF / 50V / X7R</td>
+</tr>
+<tr class="even">
+<td>U2</td>
+<td>DC-DC转换器</td>
+<td>高有效EN，输入耐压满足故障条件</td>
+</tr>
+<tr class="odd">
+<td>TP1</td>
+<td>测试点</td>
+<td>VIN</td>
+</tr>
+<tr class="even">
+<td>TP2</td>
+<td>测试点</td>
+<td>SENSE</td>
+</tr>
+<tr class="odd">
+<td>TP3</td>
+<td>测试点</td>
+<td>EN</td>
+</tr>
+<tr class="even">
+<td>TP4</td>
+<td>测试点</td>
+<td>VOUT</td>
+</tr>
+</tbody>
+</table></div>
+<h3>PCB布局参考</h3>
+<p>PCB功能布局示意，不属于真实PCB生产文件。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>分压电阻</td>
+<td>靠近INB−检测引脚</td>
+</tr>
+<tr class="even">
+<td>SENSE走线</td>
+<td>短且远离SW开关节点</td>
+</tr>
+<tr class="odd">
+<td>去耦电容</td>
+<td>靠近VDD和GND</td>
+</tr>
+<tr class="even">
+<td>地平面</td>
+<td>避免检测地受到功率地压降干扰</td>
+</tr>
+<tr class="odd">
+<td>输入保护</td>
+<td>根据实际故障电压及浪涌能量设计</td>
+</tr>
+<tr class="even">
+<td>电阻耐压</td>
+<td>核实最大输入电压下的工作电压</td>
+</tr>
+<tr class="odd">
+<td>EN控制</td>
+<td>检查上拉电源、逻辑门限和上电时序</td>
+</tr>
+<tr class="even">
+<td>测试点</td>
+<td>预留VIN、SENSE、EN及VOUT</td>
+</tr>
+</tbody>
+</table></div>
+<h3>OVP设计审核</h3>
+<p>TPS3700推荐工作电源上限为18V，因此本期直接由VIN供电的教学方案不能用于任意高压故障。如果存在24V误接等情况，必须重新设计监控芯片供电和主回路保护。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/74-1.svg" alt="图 2　电源过压保护电路（OVP）"></button><figcaption>图 2　电源过压保护电路（OVP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/74-2.svg" alt="图 3　电源过压保护电路（OVP）"></button><figcaption>图 3　电源过压保护电路（OVP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/74-3.svg" alt="图 4　电源过压保护电路（OVP）"></button><figcaption>图 4　电源过压保护电路（OVP）</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/74-4.svg" alt="图 5　电源过压保护电路（OVP）"></button><figcaption>图 5　电源过压保护电路（OVP）</figcaption></figure>
+</div>

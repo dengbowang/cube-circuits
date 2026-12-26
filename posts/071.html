@@ -1,0 +1,459 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/71-0.svg" alt="图 1　TPS2121 双电源优先级自动切换电路"></button><figcaption>图 1　TPS2121 双电源优先级自动切换电路</figcaption></figure>
+<h2>为什么需要Power MUX？</h2>
+<p>在便携式仪器、工业控制板、物联网终端和带备用电池的电子设备中，经常存在两路供电电源。</p>
+<p>例如：</p>
+<ul>
+<li>主电源：5V外部适配器。</li>
+<li>备用电源：6V稳压电源。</li>
+<li>系统负载：2A。</li>
+</ul>
+<p>如果采用普通二极管ORing电路，电压较高的6V备用电源可能优先承担负载，导致备用能源被提前消耗。</p>
+<p>而实际产品往往希望外部适配器优先供电，只有适配器断开或者电压异常时，才使用备用电源。</p>
+<p>这时就需要具有优先级控制功能的电源多路复用器，即Power MUX。</p>
+<h2>ORing与Power MUX的区别</h2>
+<p>功能拓扑对比。Power MUX可以通过控制逻辑指定供电优先级，而不是单纯比较输入电压。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>普通ORing</th>
+<th>优先级Power MUX</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>防止反向倒灌</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr class="even">
+<td>指定主电源优先</td>
+<td>通常不支持</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>自动电源接管</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr class="even">
+<td>主电源电压低于备用电源</td>
+<td>可能由备用电源供电</td>
+<td>可保持主电源供电</td>
+</tr>
+<tr class="odd">
+<td>可调限流</td>
+<td>取决于具体方案</td>
+<td>TPS2121支持</td>
+</tr>
+<tr class="even">
+<td>输出稳压</td>
+<td>不支持</td>
+<td>不支持</td>
+</tr>
+<tr class="odd">
+<td>主动均流</td>
+<td>不保证</td>
+<td>非主要用途</td>
+</tr>
+</tbody>
+</table></div>
+<p>特别注意：Power MUX不是DC-DC转换器。输入电压不同，切换前后的输出电压也可能不同。</p>
+<h2>TPS2121芯片介绍</h2>
+<p>Texas Instruments 双输入单输出电源多路复用器。</p>
+<p>VQFN-HR-12 · 2.0mm × 2.5mm</p>
+<p>TPS2121内部集成功率开关及控制电路，可根据外部配置选择输入电源，并提供反向电流保护、限流、软启动及过温保护等功能。</p>
+<p>本期采用外部参考电压比较模式XREF，实现主电源优先和快速电源切换。</p>
+<h2>教学设计参数</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>主电源IN1</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>备用电源IN2</td>
+<td>6V</td>
+</tr>
+<tr class="odd">
+<td>正常负载</td>
+<td>2A</td>
+</tr>
+<tr class="even">
+<td>CP2外部参考电压</td>
+<td>1.2V</td>
+</tr>
+<tr class="odd">
+<td>PR1上分压电阻</td>
+<td>27kΩ</td>
+</tr>
+<tr class="even">
+<td>PR1下分压电阻</td>
+<td>10kΩ</td>
+</tr>
+<tr class="odd">
+<td>ILM限流电阻</td>
+<td>29.8kΩ</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>220μF</td>
+</tr>
+<tr class="odd">
+<td>输出电容假设ESR</td>
+<td>20mΩ</td>
+</tr>
+<tr class="even">
+<td>下游负载允许输入范围</td>
+<td>假设4～6.5V</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上为本期自行设定的教学参数，并非TI评估板实测结果。备用6V电源假设已经稳压，不代表可以直接连接任意电池。</p>
+<h2>原理图</h2>
+<ul>
+<li>主电源正常</li>
+<li>主电源失效</li>
+<li>主电源恢复</li>
+<li>双路失电 原版控件的选中状态不随文档导出。</li>
+</ul>
+<p>功能级原理图，内部开关采用简化符号。省略输入去耦、OV1、OV2、ST及封装辅助连接；1.2V参考源必须在主电源失效时仍然有效。</p>
+<h2>芯片引脚连接表</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚</th>
+<th>编号</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>OUT</td>
+<td>1、8</td>
+<td>两个输出引脚连接公共输出</td>
+</tr>
+<tr class="even">
+<td>IN2</td>
+<td>2</td>
+<td>6V备用电源</td>
+</tr>
+<tr class="odd">
+<td>CP2</td>
+<td>3</td>
+<td>稳定的1.2V参考电压</td>
+</tr>
+<tr class="even">
+<td>OV2</td>
+<td>4</td>
+<td>不使用独立过压检测时接GND</td>
+</tr>
+<tr class="odd">
+<td>OV1</td>
+<td>5</td>
+<td>不使用独立过压检测时接GND</td>
+</tr>
+<tr class="even">
+<td>PR1</td>
+<td>6</td>
+<td>主电源分压检测节点</td>
+</tr>
+<tr class="odd">
+<td>IN1</td>
+<td>7</td>
+<td>5V主电源</td>
+</tr>
+<tr class="even">
+<td>ST</td>
+<td>9</td>
+<td>状态指示，不使用时接GND</td>
+</tr>
+<tr class="odd">
+<td>ILM</td>
+<td>10</td>
+<td>29.8kΩ电阻接GND</td>
+</tr>
+<tr class="even">
+<td>SS</td>
+<td>11</td>
+<td>软启动及输入稳定时间设置电容</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>12</td>
+<td>公共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>引脚定义及连接方式依据TPS2121原厂数据手册。</p>
+<p>实际原理图还需增加输入去耦电容、参考电压生成电路、负载连接，以及必要的输入过压与瞬态保护。</p>
+<h3>状态一：主电源正常</h3>
+<p>主电源为5V，备用电源为6V。</p>
+<p>PR1分压电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>R</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>5</mn><mo>×</mo><mfrac><mn>10</mn><mrow><mn>27</mn><mo>+</mo><mn>10</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{PR1}=5\times\frac{10}{27+10}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>R</mi><mn>1</mn></mrow></msub><mo>≈</mo><mn>1.351</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{PR1}\approx1.351V
+</annotation></semantics></math></span></p>
+<p>此时PR1高于CP2参考电压，并满足比较器偏移及输入有效条件，因此选择IN1供电。</p>
+<p>电流路径为：</p>
+<p><strong>5V主电源 → IN1内部功率开关 → OUT → 负载 → GND。</strong></p>
+<p>备用电源虽然电压更高，但不会因此自动抢占供电路径。</p>
+<h3>状态二：主电源电压下降</h3>
+<p>当主电源下降至优先级切换阈值附近时，PR1电压随之降低。</p>
+<p>控制器根据比较器状态和输入有效性改变供电路径。</p>
+<p>IN1功率通道关闭，IN2通道接管负载。</p>
+<h3>状态三：主电源恢复</h3>
+<p>主电源重新建立电压，并满足优先级、比较器偏移及输入稳定时间要求后，系统恢复主电源供电。</p>
+<p>由于本例备用电源为6V，而主电源为5V，从备用切回主电源时，输出电压需要下降至适合主电源接管的范围。</p>
+<p>因此不能简单认为两个切换方向都固定为5μs。</p>
+<h3>状态四：两路电源同时失效</h3>
+<p>输出电容暂时向负载供电，随后VOUT逐渐下降。</p>
+<p>Power MUX本身不具备持续储能功能，无法在两路电源均失效时维持长期供电。</p>
+<h2>主电源切换阈值</h2>
+<p>忽略比较器偏移时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>R</mi><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mn>1</mn></mrow></msub><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_{PR1}=V_{IN1}\frac{R_2}{R_1+R_2}
+</annotation></semantics></math></span></p>
+<p>当PR1接近CP2参考电压时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi><mo>,</mo><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>C</mi><mi>P</mi><mn>2</mn></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{TH,ideal}=V_{CP2}
+\left(1+\frac{R_1}{R_2}\right)
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi><mo>,</mo><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>1.2</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><mn>27</mn><mn>10</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{TH,ideal}=1.2
+\left(1+\frac{27}{10}\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi><mo>,</mo><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>4.44</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{TH,ideal}=4.44V}
+</annotation></semantics></math></span></p>
+<p>4.44V是忽略比较器偏移、参考电压误差及电阻容差时的理论交点，不是精确的实际切换电压。</p>
+<p>原厂给出的比较器偏移典型值为20mV，最大值为40mV。折算至输入端，其最大偏移影响量级为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mi>m</mi><mi>V</mi><mo>×</mo><mn>3.7</mn><mo>=</mo><mn>148</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+40mV\times3.7=148mV
+</annotation></semantics></math></span></p>
+<p>设计时还应结合比较器具体切换方向、参考源精度和电阻误差进行最坏工况计算。</p>
+<h2>导通压降</h2>
+<p>假设负载电流为2A，使用56mΩ典型导通电阻。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{DROP}=I R_{ON}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>×</mo><mn>0.056</mn><mo>=</mo><mn>0.112</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DROP}=2\times0.056=0.112V
+</annotation></semantics></math></span></p>
+<p>主电源供电时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mn>1</mn></mrow></msub><mo>≈</mo><mn>5</mn><mo>−</mo><mn>0.112</mn><mo>=</mo><mn>4.888</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT1}\approx5-0.112=4.888V
+</annotation></semantics></math></span></p>
+<p>备用电源供电时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mn>2</mn></mrow></msub><mo>≈</mo><mn>6</mn><mo>−</mo><mn>0.112</mn><mo>=</mo><mn>5.888</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT2}\approx6-0.112=5.888V
+</annotation></semantics></math></span></p>
+<p>这说明切换过程中，即使负载没有断电，输出电压仍可能发生明显变化。</p>
+<h2>芯片导通损耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{LOSS}=I^2R_{ON}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><msup><mn>2</mn><mn>2</mn></msup><mo>×</mo><mn>0.056</mn></mrow><annotation encoding="application/x-tex">
+P_{LOSS}=2^2\times0.056
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>L</mi><mi>O</mi><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0.224</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{LOSS}=0.224W}
+</annotation></semantics></math></span></p>
+<p>不同负载电流下的理论损耗如下：</p>
+<figure class="data-chart" data-chart="{" charttype":"line","xkey":"current","xaxislabel":"负载电流（a）","series":[{"datakey":"typ","la><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>负载电流（A）</th><th>56mΩ典型值</th><th>100mΩ高温上限模型</th></tr></thead><tbody><tr><td>0</td><td>0W</td><td>0W</td></tr><tr><td>1</td><td>0.056W</td><td>0.1W</td></tr><tr><td>2</td><td>0.224W</td><td>0.4W</td></tr><tr><td>3</td><td>0.504W</td><td>0.9W</td></tr><tr><td>4</td><td>0.896W</td><td>1.6W</td></tr><tr><td>4.5</td><td>1.134W</td><td>2.025W</td></tr></tbody></table></div></details></figure>
+<p>固定导通电阻条件下的理论计算。高温导通电阻取自原厂电气特性表对应测试条件，不代表所有工作条件下的实际电阻。</p>
+<p>4.5A负载下，芯片导通损耗可能达到较高水平，因此不能仅凭额定电流判断PCB是否能够长期承载该电流。</p>
+<h2>限流电阻选型</h2>
+<p>根据原厂电气特性表：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>ILM电阻</th>
+<th>最小限流</th>
+<th>典型限流</th>
+<th>最大限流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>80kΩ</td>
+<td>1A</td>
+<td>1.5A</td>
+<td>2A</td>
+</tr>
+<tr class="even">
+<td>44.2kΩ</td>
+<td>2A</td>
+<td>2.5A</td>
+<td>3A</td>
+</tr>
+<tr class="odd">
+<td>29.8kΩ</td>
+<td>3A</td>
+<td>3.5A</td>
+<td>4A</td>
+</tr>
+<tr class="even">
+<td>22.1kΩ</td>
+<td>4A</td>
+<td>4.5A</td>
+<td>5A</td>
+</tr>
+</tbody>
+</table></div>
+<p>本期选择29.8kΩ，使2A正常负载与最小限流阈值之间保留一定裕量。</p>
+<p>限流阈值不等于允许长期工作的电流，实际持续电流还受结温、PCB散热及输入输出压差影响。</p>
+<h2>切换期间输出电容计算</h2>
+<p>假设某次切换存在5μs的供电空档，输出电容独立承担2A负载。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>=</mo><mfrac><mrow><mi>I</mi><mi>Δ</mi><mi>t</mi></mrow><mi>C</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C=\frac{I\Delta t}{C}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mo>×</mo><mn>5</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow><mrow><mn>220</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C=
+\frac{2\times5\times10^{-6}}
+{220\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mn>45.45</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_C\approx45.45mV
+</annotation></semantics></math></span></p>
+<p>假设输出电容ESR为20mΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>×</mo><mn>0.02</mn><mo>=</mo><mn>40</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}=2\times0.02=40mV
+</annotation></semantics></math></span></p>
+<p>简化估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>T</mi><mi>O</mi><mi>T</mi><mi>A</mi><mi>L</mi></mrow></msub><mo>≈</mo><mn>85.45</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{TOTAL}\approx85.45mV}
+</annotation></semantics></math></span></p>
+<p>如果供电空档增加至100μs，在其他参数不变的情况下，理论跌落将增加至约0.949V。</p>
+<p>因此，输出电容不能只根据芯片宣传的最快切换时间选择。</p>
+<h3>主电源失效与恢复过程</h3>
+<p>非等比例概念波形，未执行SPICE仿真。重点展示5V主电源与6V备用电源切换时，输出电压并非恒定。</p>
+<h2>元器件选型与BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>元器件</th>
+<th>建议参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>电源MUX</td>
+<td>TPS2121</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>PR1上分压电阻</td>
+<td>27kΩ，1%或更高精度</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>PR1下分压电阻</td>
+<td>10kΩ，1%或更高精度</td>
+</tr>
+<tr class="even">
+<td>R3</td>
+<td>限流电阻</td>
+<td>29.8kΩ，1%</td>
+</tr>
+<tr class="odd">
+<td>U2</td>
+<td>外部参考源</td>
+<td>1.2V稳定参考，待具体选型</td>
+</tr>
+<tr class="even">
+<td>C1、C2</td>
+<td>输入去耦电容</td>
+<td>初步10μF / 16V X7R</td>
+</tr>
+<tr class="odd">
+<td>C3</td>
+<td>输出储能电容</td>
+<td>220μF / 16V低ESR</td>
+</tr>
+<tr class="even">
+<td>C4</td>
+<td>高频去耦电容</td>
+<td>100nF</td>
+</tr>
+<tr class="odd">
+<td>CSS</td>
+<td>软启动设置电容</td>
+<td>按启动时间及浪涌要求计算</td>
+</tr>
+<tr class="even">
+<td>RST</td>
+<td>状态输出上拉</td>
+<td>使用ST时可选10kΩ</td>
+</tr>
+</tbody>
+</table></div>
+<p>该BOM属于初步教学方案，参考源、软启动电容和输入瞬态保护尚需结合实际电源条件完成设计。</p>
+<h3>PCB布局注意事项</h3>
+<p>PCB功能布局参考，不代表真实封装尺寸或已完成的生产级PCB设计。</p>
+<p>对于TPS2121这类小封装、大电流器件，PCB设计尤其需要关注以下问题。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入去耦</td>
+<td>CIN1、CIN2靠近对应电源引脚</td>
+</tr>
+<tr class="even">
+<td>输出连接</td>
+<td>两个OUT引脚均正确连接</td>
+</tr>
+<tr class="odd">
+<td>功率铜箔</td>
+<td>足够宽，避免焊盘附近出现细颈</td>
+</tr>
+<tr class="even">
+<td>散热</td>
+<td>按原厂封装推荐焊盘及PCB布局设计</td>
+</tr>
+<tr class="odd">
+<td>PR1检测</td>
+<td>分压电阻靠近芯片，远离噪声源</td>
+</tr>
+<tr class="even">
+<td>CP2参考</td>
+<td>低噪声，确保切换期间仍然有效</td>
+</tr>
+<tr class="odd">
+<td>ILM电阻</td>
+<td>靠近对应引脚，接稳定地参考</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>靠近输出功率路径</td>
+</tr>
+<tr class="odd">
+<td>输入瞬态</td>
+<td>检查热插拔尖峰和线路寄生电感</td>
+</tr>
+<tr class="even">
+<td>热设计</td>
+<td>按高温导通电阻重新计算损耗</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Power MUX设计审核</h3>
+<p><strong>本期最重要的工程结论：</strong> 电源切换不等于电压转换，快速切换不等于零电压跌落，额定电流也不等于任何PCB条件下都能长期工作的电流。</p>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="71" id="lab-071"><div class="eyebrow">离线交互 · 理论计算</div><h3>双电源切换：估算输出电压跌落</h3><p class="equation">ΔV ≈ I × Δt ÷ C + I × ESR</p><form class="calc"><div class="fieldgrid"><label>负载（A）<input inputmode="decimal" max="20" min="0" name="i" required step="0.01" type="number" value="2"></label><label>无供电时间（μs）<input inputmode="decimal" max="10000" min="0" name="t" required step="0.01" type="number" value="5"></label><label>有效电容（μF）<input inputmode="decimal" max="100000" min="1" name="c" required step="0.1" type="number" value="220"></label><label>等效串联电阻（mΩ）<input inputmode="decimal" max="500" min="0" name="r" required step="0.1" type="number" value="20"></label></div><button type="reset">恢复示例值</button><output aria-live="polite">预计跌落 85.45 mV</output></form><p class="fine">假设供电空档内仅电容供电，且负载恒流；输入的是假设空档，不是芯片保证的切换时间。</p></section>

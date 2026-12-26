@@ -1,0 +1,202 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/8-0.svg" alt="图 1　RC低通滤波电路"></button><figcaption>图 1　RC低通滤波电路</figcaption></figure>
+<p class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>X</mi><mi>C</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mi>f</mi><mi>C</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+|X_C|=\frac{1}{2\pi fC}
+</annotation></semantics></math></p>
+<p class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><mi>H</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>f</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mfrac><mn>1</mn><msqrt><mrow><mn>1</mn><mo>+</mo><msup><mrow><mo form="prefix" stretchy="true">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mi>R</mi><mi>C</mi><mo form="postfix" stretchy="true">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">
+|H(f)|=\frac{1}{\sqrt{1+(2\pi fRC)^2}}
+</annotation></semantics></math></p>
+<h2>本期核心问题</h2>
+<p>为什么仅仅使用一个电阻和一个电容，就能让低频信号比较容易通过，而高频信号明显衰减？</p>
+<p>本期通过经典一阶 RC 低通滤波器，介绍电容容抗、截止频率、幅频响应、时间常数以及实际硬件设计中的注意事项。</p>
+<h3>电阻 R</h3>
+<p>理想电阻满足欧姆定律：</p>
+<p class="eq">U = IR。</p>
+<p>电阻对电流产生阻碍，其理想阻值不随频率改变。</p>
+<p>真实电阻还存在寄生电容、寄生电感、阻值公差及温度系数。</p>
+<h3>电容 C</h3>
+<p>电容的基本关系为：</p>
+<p class="eq">Q = CV。</p>
+<p>电容电流与电压变化率满足：</p>
+<p class="eq">i = C × dV/dt。</p>
+<p>对于正弦交流信号，理想电容的容抗幅值为：</p>
+<p class="eq">|Xc| = 1 / (2πfC)。</p>
+<p>其中：</p>
+<p>f：频率，单位Hz。</p>
+<p>C：电容量，单位F。</p>
+<p>频率越高，理想电容的容抗越小。</p>
+<p>频率越低，容抗越大。</p>
+<p>这是一阶 RC 低通滤波器能够区分不同频率信号的重要基础。</p>
+<h2>经典RC低通滤波电路</h2>
+<p>本期采用以下参数：</p>
+<p class="eq">R1 = 10kΩ。</p>
+<p class="eq">C1 = 10nF。</p>
+<p>输入信号：Vin。</p>
+<p>输出信号：Vout。</p>
+<p>电路连接方式：</p>
+<ol type="1">
+<li>Vin连接R1的一端。</li>
+<li>R1另一端连接Vout节点。</li>
+<li>C1一端连接Vout节点。</li>
+<li>C1另一端连接GND。</li>
+<li>输入信号源的参考地连接GND。</li>
+<li>从Vout节点相对于GND测量输出电压。</li>
+</ol>
+<p>该结构为一阶无源RC低通滤波器。</p>
+<p>电阻串联在信号路径上，电容从输出节点连接到地。</p>
+<p>本期理论分析假设：</p>
+<ul>
+<li>信号源为理想电压源，内阻为零。</li>
+<li>输出测量端输入阻抗无限大。</li>
+<li>电阻和电容均为理想元件。</li>
+<li>不考虑PCB寄生参数。</li>
+</ul>
+<h2>为什么低频信号容易通过？</h2>
+<p>在低频情况下，电容的容抗较大。</p>
+<p>例如：</p>
+<p class="eq">C = 10nF。</p>
+<p class="eq">f = 100Hz。</p>
+<p>容抗：</p>
+<p class="eq">|Xc| = 1 / (2π × 100 × 10nF)。</p>
+<p class="eq">|Xc| ≈ 159.15kΩ。</p>
+<p>与10kΩ电阻相比，电容呈现较大的容抗。</p>
+<p>此时电容两端的交流电压幅值非常接近输入信号。</p>
+<p>计算得到：</p>
+<p class="eq">|Vout/Vin| ≈ 0.998。</p>
+<p>意味着100Hz正弦信号的输出幅值约为输入的99.8%。</p>
+<h2>为什么高频信号受到衰减？</h2>
+<p>当频率提高到10kHz：</p>
+<p class="eq">|Xc| = 1 / (2π × 10000 × 10nF)。</p>
+<p class="eq">|Xc| ≈ 1.592kΩ。</p>
+<p>此时电容容抗明显降低。</p>
+<p>输入信号经串联电阻后，在电容和电阻组成的交流分压网络中，输出节点的交流幅值明显减小。</p>
+<p>计算得到：</p>
+<p class="eq">|Vout/Vin| ≈ 0.157。</p>
+<p>因此，当输入正弦波峰值为1V时，输出正弦波峰值约为0.157V。</p>
+<p>这不是电容直接“消灭”高频信号，而是RC网络对不同频率产生了不同的传递特性。</p>
+<h2>截止频率计算</h2>
+<p>理想一阶RC低通的截止频率：</p>
+<p class="eq">fc = 1 / (2πRC)。</p>
+<p>将本期参数代入：</p>
+<p class="eq">R = 10000Ω。</p>
+<p class="eq">C = 10nF = 0.00000001F。</p>
+<p class="eq">RC = 0.0001s。</p>
+<p class="eq">fc = 1 / (2π × 0.0001)。</p>
+<p class="eq">fc ≈ 1591.55Hz。</p>
+<p>约为1.59kHz。</p>
+<p>在截止频率处：</p>
+<p class="eq">|Vout/Vin| = 1/√2 ≈ 0.707。</p>
+<p>对应的幅值增益约为−3.01dB。</p>
+<p>必须注意：</p>
+<p>截止频率并不代表超过此频率的信号会完全消失。</p>
+<p>一阶RC低通在远高于截止频率的范围，幅值增益的渐近衰减斜率约为−20dB/十倍频。</p>
+<h2>电路传递函数</h2>
+<p>采用拉普拉斯变换：</p>
+<p class="eq">H(s) = Vout(s) / Vin(s)。</p>
+<p>对于理想无负载RC低通：</p>
+<p class="eq">H(s) = 1 / (1 + sRC)。</p>
+<p>其正弦稳态幅值为：</p>
+<p class="eq">|H(f)| = 1 / √(1 + (2πfRC)²)。</p>
+<p>相位为：</p>
+<p class="eq">φ(f) = −arctan(2πfRC)。</p>
+<p>因此，RC低通除了使高频幅值降低，还会引入频率相关的相位滞后。</p>
+<p>在截止频率附近，理想相位滞后为45°。</p>
+<h2>同一电路的时间常数</h2>
+<p>本期参数：</p>
+<p class="eq">R = 10kΩ。</p>
+<p class="eq">C = 10nF。</p>
+<p>时间常数：</p>
+<p class="eq">τ = RC = 100μs。</p>
+<p>如果输入从0V瞬间跳变到3.3V，且电容初始没有电压，那么：</p>
+<p class="eq">Vout(t) = 3.3 × (1 − e^(−t/100μs))。</p>
+<p>经过100μs，输出约为2.086V。</p>
+<p>经过500μs，输出约为3.278V。</p>
+<p>同一个RC网络，在时间领域表现为电压逐渐变化，在频率领域表现为低通滤波。</p>
+<p>这两个现象来源于相同的电路特性。</p>
+<h2>电路中的电流路径</h2>
+<p>对于电压变化过程，电流通过信号源、R1和C1构成的回路流动。</p>
+<p>在正弦交流条件下，电流方向随时间改变。</p>
+<p>不能将电容的交流电流描述为始终沿一个方向流向地。</p>
+<p>理想电容在稳定直流条件下不持续导通直流电流。</p>
+<p>对于非零频率的交流信号，电容电流取决于电压变化率。</p>
+<h2>如果输出连接负载会怎样？</h2>
+<p>实际电路的输出端可能连接ADC、运算放大器或其他输入电路。</p>
+<p>如果后级输入阻抗不是无限大，就会产生负载效应。</p>
+<p>假设输出端接入10kΩ纯阻性负载RL。</p>
+<p>RL与C1并联。</p>
+<p>在直流条件下，电容视为开路，R1与RL形成分压。</p>
+<p>直流增益：</p>
+<p class="eq">H(0) = RL / (R1 + RL) = 0.5。</p>
+<p>对于理想的这个阻性负载模型，新的极点频率为：</p>
+<p class="eq">fp = 1 / [2π(R1 || RL)C1]。</p>
+<p class="eq">R1 || RL = 5kΩ。</p>
+<p class="eq">fp ≈ 3.18kHz。</p>
+<p>因此，接入负载后，不仅直流增益发生变化，滤波器极点也发生变化。</p>
+<p>这说明不能只考虑R和C，而忽略后级电路。</p>
+<h2>在ADC采样电路中的应用</h2>
+<p>RC低通常用于ADC输入端的信号带宽限制和高频噪声抑制。</p>
+<p>但是需要注意：</p>
+<ol type="1">
+<li>ADC输入可能具有采样开关和采样电容。</li>
+<li>采样瞬间可能出现电荷重新分配。</li>
+<li>串联电阻过大可能使采样建立时间不足。</li>
+<li>电容过大可能导致信号响应过慢。</li>
+<li>后级输入漏电流可能形成静态误差。</li>
+<li>一阶滤波器的高频衰减有限，不一定足以满足系统的抗混叠要求。</li>
+<li>截止频率必须根据有效信号带宽、采样率以及噪声频谱选择。</li>
+</ol>
+<p>例如，对于STM32的ADC，需要结合具体型号数据手册与官方ADC精度应用笔记，检查允许的外部源阻抗和采样时间。</p>
+<h2>元器件选型</h2>
+<p>电阻：</p>
+<ul>
+<li>关注阻值公差。</li>
+<li>关注温度系数。</li>
+<li>关注噪声和功率。</li>
+<li>考虑信号源驱动能力和后级输入阻抗。</li>
+</ul>
+<p>电容：</p>
+<ul>
+<li>关注标称容量及容量公差。</li>
+<li>关注有效容量随直流偏压变化的情况。</li>
+<li>关注温度特性。</li>
+<li>关注ESR、ESL及寄生参数。</li>
+<li>对于对截止频率精度要求较高的小容量电路，可根据容量和成本选择C0G/NP0等较稳定介质。</li>
+</ul>
+<h2>PCB设计注意事项</h2>
+<p>第一，将滤波电容合理靠近需要滤波的后级输入端。</p>
+<p>第二，保持滤波输出节点走线较短，避免引入额外噪声。</p>
+<p>第三，滤波电容接地路径要尽量短，并连接到适当的参考地。</p>
+<p>第四，避免敏感模拟信号与高dv/dt开关节点长距离并行。</p>
+<p>第五，避免让较大的数字开关电流通过敏感模拟信号的地回流路径。</p>
+<p>第六，检查滤波器前级的输出驱动能力，避免RC网络对信号源造成过重负载。</p>
+<p>第七，若信号从外部连接器进入，还需要根据实际环境考虑ESD、浪涌和输入过压保护。</p>
+<h2>典型应用场景</h2>
+<ul>
+<li>MCU ADC输入滤波。</li>
+<li>温度传感器信号滤波。</li>
+<li>电压检测电路。</li>
+<li>电流采样信号调理。</li>
+<li>PWM低通平滑。</li>
+<li>低频模拟传感器接口。</li>
+<li>模拟信号噪声抑制。</li>
+</ul>
+<h2>常见工程误区</h2>
+<p>误区一：截止频率以上的信号会完全消失。</p>
+<p>误区二：电容越大，滤波效果就一定越好。</p>
+<p>误区三：一个RC低通可以去除所有类型的干扰。</p>
+<p>误区四：RC滤波器不会影响有用信号。</p>
+<p>误区五：计算好截止频率，就可以直接连接任何ADC。</p>
+<p>误区六：电容永远具有固定的标称容量。</p>
+<p>误区七：忽略前级源阻抗与后级负载阻抗。</p>
+<h2>核心总结</h2>
+<p>RC低通滤波器通过电阻和电容对交流信号形成频率相关的电压传递特性。</p>
+<p>低频信号的输出幅值较接近输入。</p>
+<p>高频信号受到更明显的衰减。</p>
+<p>截止频率为：</p>
+<p class="eq">fc = 1/(2πRC)。</p>
+<p>实际工程中，需要同时考虑信号带宽、负载、元器件公差及ADC采样条件。</p>
+<h2>数据性质</h2>
+<p>本期资料的电压、电流、截止频率、相位和幅值均来自理想RC模型的理论计算。</p>
+<p>未进行LTspice仿真或示波器实测。</p>
+<p>后续若使用仿真或实测结果，应明确标识来源，不得混淆。</p>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="8" id="lab-008"><div class="eyebrow">离线交互 · 理论计算</div><h3>RC 低通：截止频率和信号衰减</h3><p class="equation">f截止 = 1 ÷ (2πRC)；|H| = 1 ÷ √[1 + (f / f截止)²]</p><form class="calc"><div class="fieldgrid"><label>电阻（kΩ）<input inputmode="decimal" max="10000" min="0.01" name="r" required step="0.01" type="number" value="10"></label><label>电容（nF）<input inputmode="decimal" max="1000000" min="0.01" name="c" required step="0.01" type="number" value="100"></label><label>信号频率（Hz）<input inputmode="decimal" max="100000000" min="0" name="f" required step="0.01" type="number" value="1000"></label></div><button type="reset">恢复示例值</button><output aria-live="polite">截止频率 159.15 Hz · 幅度 0.157 倍</output></form><p class="fine">无额外负载的一阶低通模型。信号源阻抗或负载会改变实际响应。</p></section>

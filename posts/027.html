@@ -1,0 +1,436 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/27.svg" alt="MOSFET安全工作区（SOA） · 补绘示意图"></button><figcaption>MOSFET安全工作区（SOA） · 补绘示意图</figcaption></figure>
+<h2>什么是SOA安全工作区？</h2>
+<p>SOA全称为Safe Operating Area，即安全工作区。</p>
+<p>MOSFET的数据手册通常会标注最大漏源电压、最大漏极电流、最大功耗和最高结温。</p>
+<p>但是，这些最大额定参数不能简单地同时使用。</p>
+<p>例如，假设某款MOSFET具有以下额定参数：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>假设数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>最大漏源电压</td>
+<td>60V</td>
+</tr>
+<tr class="even">
+<td>最大连续漏极电流</td>
+<td>100A</td>
+</tr>
+<tr class="odd">
+<td>导通电阻</td>
+<td>10mΩ</td>
+</tr>
+<tr class="even">
+<td>最高结温</td>
+<td>150℃</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这并不意味着MOSFET能够同时承受60V和100A。</p>
+<p>因为此时的瞬时功耗为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><msub><mi>I</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">
+P=V_{DS}I_D
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>60</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>6000</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=60\times100=6000W
+</annotation></semantics></math></span></p>
+<p>器件能否承受某种电压与电流组合，还取决于持续时间、初始温度、散热条件以及芯片内部的热稳定性。</p>
+<p>SOA曲线就是用来描述这些工作限制的重要工具。</p>
+<h2>MOSFET的三种典型工作状态</h2>
+<p>本期采用一个24V电源、4.8Ω电阻负载和N沟道MOSFET组成的低端控制电路。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0.05 to 24</p>
+<p><strong>Step:</strong> 0.05</p>
+</blockquote>
+<h3>电气连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RL负载电阻</td>
+<td>一端接24V，另一端接Q1漏极</td>
+</tr>
+<tr class="even">
+<td>Q1漏极D</td>
+<td>接负载电阻下端</td>
+</tr>
+<tr class="odd">
+<td>Q1源极S</td>
+<td>接GND</td>
+</tr>
+<tr class="even">
+<td>Q1栅极G</td>
+<td>通过Rg连接可调栅极驱动电路</td>
+</tr>
+<tr class="odd">
+<td>Rgs下拉电阻</td>
+<td>连接栅极与源极</td>
+</tr>
+<tr class="even">
+<td>驱动参考地</td>
+<td>接Q1源极参考地</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这是用于说明功耗变化的教学电路，并非完整的恒流控制器。实际线性控制需要适当的反馈与保护电路。</p>
+<h3>状态一：MOSFET完全关断</h3>
+<p>栅源电压为0V，忽略漏电流时：</p>
+<ul>
+<li>VDS约为24V。</li>
+<li>ID约为0A。</li>
+<li>MOSFET功耗约为0W。</li>
+</ul>
+<p>此时虽然漏源电压较高，但几乎没有电流流过。</p>
+<h3>状态二：MOSFET充分导通</h3>
+<p>假设导通电阻为10mΩ。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mfrac><mn>24</mn><mrow><mn>4.8</mn><mo>+</mo><mn>0.01</mn></mrow></mfrac><mo>≈</mo><mn>4.99</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_D=\frac{24}{4.8+0.01}
+\approx4.99A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msubsup><mi>I</mi><mi>D</mi><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>0.249</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=I_D^2R_{DS(on)}
+\approx0.249W
+</annotation></semantics></math></span></p>
+<p>此时电流较大，但MOSFET自身的压降很小，因此功耗较低。</p>
+<h3>状态三：MOSFET部分导通</h3>
+<p>假设MOSFET的漏源电压为12V，则负载电阻两端也为12V。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mfrac><mrow><mn>24</mn><mo>−</mo><mn>12</mn></mrow><mn>4.8</mn></mfrac><mo>=</mo><mn>2.5</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_D=\frac{24-12}{4.8}=2.5A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>12</mn><mo>×</mo><mn>2.5</mn><mo>=</mo><mn>30</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=12\times2.5=30W
+</annotation></semantics></math></span></p>
+<p>虽然电流只有2.5A，但MOSFET的瞬时功耗已经达到30W，约为充分导通时的120倍。</p>
+<p>这就是为什么MOSFET在部分导通状态下可能出现严重发热。</p>
+<h2>为什么部分导通时功耗特别大？</h2>
+<p>对于本期电阻负载电路：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub></mrow><msub><mi>R</mi><mi>L</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_D=\frac{V_{IN}-V_{DS}}{R_L}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><msub><mi>R</mi><mi>L</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+P_{MOS}=\frac{V_{DS}(V_{IN}-V_{DS})}{R_L}
+</annotation></semantics></math></span></p>
+<p>当电源电压和负载电阻保持不变时，MOSFET的功耗会在漏源电压等于电源电压一半时达到最大值。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+V_{DS}=\frac{V_{IN}}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><msubsup><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow><mn>2</mn></msubsup><mrow><mn>4</mn><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+P_{max}=\frac{V_{IN}^2}{4R_L}
+</annotation></semantics></math></span></p>
+<p>代入24V和4.8Ω：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><msup><mn>24</mn><mn>2</mn></msup><mrow><mn>4</mn><mo>×</mo><mn>4.8</mn></mrow></mfrac><mo>=</mo><mn>30</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{max}=\frac{24^2}{4\times4.8}=30W
+</annotation></semantics></math></span></p>
+<p>这条曲线说明，在本例中，完全关断和充分导通时功耗都比较低，而部分导通时功耗可能非常高。</p>
+<p>以上最大功耗结论仅适用于本例的固定电阻负载，不可直接套用到恒流负载或所有电路拓扑。</p>
+<h2>如何看懂MOSFET的SOA曲线？</h2>
+<p>SOA图通常使用双对数坐标，横轴表示漏源电压VDS，纵轴表示漏极电流ID。</p>
+<p>图中不同曲线对应不同的脉冲持续时间或直流工作条件。</p>
+<p>SOA曲线结构示意。曲线位置及坐标仅用于教学，不代表任何具体MOSFET的额定能力，实际器件不一定提供DC曲线。</p>
+<p>根据Infineon原厂应用笔记，SOA主要受到以下五类边界的限制。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>限制区域</th>
+<th>主要原因</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>导通电阻限制</td>
+<td>RDS(on)及栅极驱动条件</td>
+</tr>
+<tr class="even">
+<td>最大电流限制</td>
+<td>芯片、封装及内部互连能力</td>
+</tr>
+<tr class="odd">
+<td>最大功率限制</td>
+<td>结温及瞬态热阻</td>
+</tr>
+<tr class="even">
+<td>热稳定性限制</td>
+<td>芯片内部局部热点与热失稳</td>
+</tr>
+<tr class="odd">
+<td>最大电压限制</td>
+<td>漏源击穿电压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>在实际选型时，需要根据VDS、ID、持续时间和温度条件，检查整个工作轨迹是否满足对应的SOA边界。</p>
+<h2>为什么脉冲时间越长，允许的功率通常越低？</h2>
+<p>MOSFET芯片具有一定的热容量。</p>
+<p>短时间产生的热量可以暂时储存在芯片及封装中，而长时间产生的热量需要不断传递到PCB、散热器和周围空气。</p>
+<p>假设MOSFET处于以下工作状态：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>24</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DS}=24V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mn>5</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_D=5A
+</annotation></semantics></math></span></p>
+<p>瞬时功耗为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>24</mn><mo>×</mo><mn>5</mn><mo>=</mo><mn>120</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=24\times5=120W
+</annotation></semantics></math></span></p>
+<p>如果电压和电流在脉冲期间保持恒定，则消耗的能量为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>P</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">
+E=Pt
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>持续时间</th>
+<th>瞬时功耗</th>
+<th>消耗能量</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100μs</td>
+<td>120W</td>
+<td>0.012J</td>
+</tr>
+<tr class="even">
+<td>1ms</td>
+<td>120W</td>
+<td>0.12J</td>
+</tr>
+<tr class="odd">
+<td>10ms</td>
+<td>120W</td>
+<td>1.2J</td>
+</tr>
+<tr class="even">
+<td>100ms</td>
+<td>120W</td>
+<td>12J</td>
+</tr>
+<tr class="odd">
+<td>1s</td>
+<td>120W</td>
+<td>120J</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>需要特别注意，24V与5A同时存在的情况可出现在短路限流等应用中，并不是前面4.8Ω电阻负载电路的工作点。</p>
+<p>相同的瞬时功率，持续时间不同，器件承受的热应力也不同。</p>
+<p>但能量计算本身不能代替SOA检查。</p>
+<h2>瞬态热阻与结温计算</h2>
+<p>对于满足简化热模型条件的单次矩形功率脉冲：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mi>P</mi><msub><mi>Z</mi><mrow><mi>θ</mi><mi>J</mi><mi>C</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\Delta T_J=PZ_{\theta JC}(t)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><msub><mi>T</mi><mi>C</mi></msub><mo>+</mo><mi>P</mi><msub><mi>Z</mi><mrow><mi>θ</mi><mi>J</mi><mi>C</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+T_J\approx T_C+PZ_{\theta JC}(t)
+</annotation></semantics></math></span></p>
+<p>假设某个教学示例的参数如下：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>假设值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>ID</td>
+<td>5A</td>
+</tr>
+<tr class="odd">
+<td>脉冲持续时间</td>
+<td>10ms</td>
+</tr>
+<tr class="even">
+<td>初始壳温</td>
+<td>75℃</td>
+</tr>
+<tr class="odd">
+<td>对应瞬态热阻</td>
+<td>0.5℃/W</td>
+</tr>
+<tr class="even">
+<td>最高结温</td>
+<td>150℃</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>计算得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>75</mn><mo>+</mo><mn>120</mn><mo>×</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">
+T_J=75+120\times0.5
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>135</mn><mi>℃</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{T_J=135℃}
+</annotation></semantics></math></span></p>
+<p>虽然计算结果低于150℃，但不能直接认定MOSFET可以安全工作。</p>
+<p>原因是平均或等效结温模型可能无法反映芯片内部的局部热点。</p>
+<p>实际设计仍需要检查对应型号的SOA曲线、热稳定性限制以及重复脉冲条件。</p>
+<h2>什么是局部热失稳？</h2>
+<p>颜色仅表示概念性的局部发热程度，不是实际热成像数据。</p>
+<p>MOSFET芯片内部通常由大量并联的微小单元组成。</p>
+<p>在某些部分导通条件下，局部温度升高可能使该区域承担更多电流，从而进一步增加局部功耗。</p>
+<p>这一正反馈过程可能造成热点扩展，最终导致器件损坏。</p>
+<p>因此，MOSFET充分导通时的温度特性，并不能简单地推广到所有线性工作条件。</p>
+<h2>经典应用：热插拔与浪涌电流限制</h2>
+<p>MOSFET安全工作区在热插拔、电源软启动、电子保险丝和电容充电电路中尤其重要。</p>
+<p>高端NMOS热插拔功能示意。Q1漏极朝输入端、源极朝输出端，体二极管阳极在源极侧、阴极在漏极侧。实际控制器供电、升压驱动、故障定时及补偿网络未展开。</p>
+<h3>电路工作原理</h3>
+<p>上电瞬间，负载电容电压接近0V，MOSFET漏源电压接近输入电压。</p>
+<p>热插拔控制器通过电流检测电阻检测电流，并调节MOSFET栅极电压，将电容充电电流限制在设定范围内。</p>
+<p>随着输出电压逐渐升高，MOSFET的漏源电压逐渐降低。</p>
+<p>充电结束后，MOSFET进入充分导通状态，功耗主要由导通电阻决定。</p>
+<h3>参数计算实例</h3>
+<p>假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>1000μF</td>
+</tr>
+<tr class="odd">
+<td>恒定充电限流</td>
+<td>2A</td>
+</tr>
+<tr class="even">
+<td>初始电容电压</td>
+<td>0V</td>
+</tr>
+<tr class="odd">
+<td>其他负载电流</td>
+<td>忽略</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>根据电容充电公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mi>C</mi><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I=C\frac{dV}{dt}
+</annotation></semantics></math></span></p>
+<p>充电时间为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mi>C</mi><mi>V</mi></mrow><mi>I</mi></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{CV}{I}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>1000</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>24</mn></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{1000\times10^{-6}\times24}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>=</mo><mn>12</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t=12ms}
+</annotation></semantics></math></span></p>
+<p>初始MOSFET功耗近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>n</mi><mi>i</mi><mi>t</mi><mi>i</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>24</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>48</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{initial}=24\times2=48W
+</annotation></semantics></math></span></p>
+<p>忽略检测电阻压降及其他损耗，MOSFET在整个充电过程中的耗散能量近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_{MOS}=\frac12CV^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>0.001</mn><mo>×</mo><msup><mn>24</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_{MOS}=\frac12\times0.001\times24^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0.288</mn><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_{MOS}=0.288J}
+</annotation></semantics></math></span></p>
+<p>恒流充电理想模型，忽略负载电流、检测电阻压降、控制器过渡时间及寄生参数。非仿真或实测波形。</p>
+<p>在这种应用中，不能只检查MOSFET的2A额定电流能力。</p>
+<p>还必须检查其从24V、2A开始，持续约12ms的实际电压电流变化轨迹，以及对应的热应力和SOA裕量。</p>
+<h2>MOSFET选型重点</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设计意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS(max)</td>
+<td>耐压及瞬态尖峰裕量</td>
+</tr>
+<tr class="even">
+<td>ID</td>
+<td>电流能力及额定条件</td>
+</tr>
+<tr class="odd">
+<td>SOA</td>
+<td>电压、电流、持续时间限制</td>
+</tr>
+<tr class="even">
+<td>ZθJC(t)</td>
+<td>瞬态热阻</td>
+</tr>
+<tr class="odd">
+<td>RθJC</td>
+<td>稳态结到壳热阻</td>
+</tr>
+<tr class="even">
+<td>RDS(on)</td>
+<td>充分导通时的损耗</td>
+</tr>
+<tr class="odd">
+<td>TJ(max)</td>
+<td>最大允许结温</td>
+</tr>
+<tr class="even">
+<td>VGS(max)</td>
+<td>栅极耐压</td>
+</tr>
+<tr class="odd">
+<td>线性工作能力</td>
+<td>部分导通及限流应用适用性</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于热插拔、电子负载和线性限流等应用，应优先选择具有明确线性工作能力和足够SOA裕量的MOSFET，而不是只追求极低导通电阻。</p>
+<h2>PCB设计与工程避坑</h2>
+<p>PCB布局概念图。散热焊盘网络、铜面积和过孔数量必须依据实际封装及热设计要求确定。</p>
+<p>工程设计中应注意：</p>
+<ul>
+<li>按照最高环境温度及实际初始结温进行SOA降额。</li>
+<li>不能将单次脉冲SOA直接用于高频重复脉冲。</li>
+<li>热插拔和短路保护电路应设置故障定时及快速关断机制。</li>
+<li>电流检测电阻采用合理的Kelvin采样连接。</li>
+<li>栅极驱动回路尽量短，避免寄生振荡。</li>
+<li>根据实际封装设计散热铜皮和散热过孔。</li>
+<li>温度传感器可以辅助保护，但不能保证及时检测芯片内部瞬态热点。</li>
+<li>多个MOSFET并联进行线性控制时，不能默认电流会自动均分。</li>
+</ul>
+<h2>本期技术结论</h2>
+<p>MOSFET能否安全工作，不能只看额定电流和额定电压。</p>
+<p>必须综合考虑：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>I</mi><mi>D</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mi>t</mi><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>T</mi><mi>J</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mi>S</mi><mi>O</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{DS},\ I_D,\ t,\ T_J,\ SOA}
+</annotation></semantics></math></span></p>
+<p>即使电流远低于器件的最大额定电流，只要漏源电压较高、持续时间较长，或者出现局部热失稳，MOSFET仍然可能损坏。</p>
+<p><strong>选MOS管不仅要看导通电阻，更要看它在实际工作条件下的安全工作区。</strong></p>

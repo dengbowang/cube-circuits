@@ -1,0 +1,295 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/66-0.svg" alt="图 1　锂电池预充电保护电路"></button><figcaption>图 1　锂电池预充电保护电路</figcaption></figure>
+<h2>为什么需要预充电电路？</h2>
+<p>在储能系统、电机控制器、逆变器和电动汽车中，电源输入端通常并联有大容量直流母线电容，用于稳定母线电压和降低电压纹波。</p>
+<p>但是，当电容处于未充电状态时，其两端电压不能瞬间发生突变。</p>
+<p>如果直接将电池接入未充电的母线电容，电池与电容之间存在较大的初始压差，可能产生很大的瞬态充电电流。</p>
+<p>其后果包括连接器打火、继电器触点烧蚀、MOSFET损坏、保险丝误动作以及电池保护板触发过流保护。</p>
+<p>TI的直流母线预充电应用资料指出，可以利用串联功率电阻及独立开关构成预充电支路，在主功率开关闭合之前限制浪涌电流。</p>
+<p>直接接入未充电电容时，电流受到电池内阻、线路阻抗、电容ESR等因素限制。</p>
+<h2>经典预充电电路原理图</h2>
+<p>本期采用被动电阻预充电方案，以两个常开功率开关实现预充与正常供电之间的切换。</p>
+<p>K1与“K2串联RPRE”的预充电支路并联，母线电容连接BUS+和BUS−。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>BAT</td>
+<td>48V电池电源</td>
+</tr>
+<tr class="even">
+<td>K1</td>
+<td>主功率继电器或等效功率开关</td>
+</tr>
+<tr class="odd">
+<td>K2</td>
+<td>预充电支路开关</td>
+</tr>
+<tr class="even">
+<td>RPRE</td>
+<td>浪涌限流功率电阻</td>
+</tr>
+<tr class="odd">
+<td>CDC</td>
+<td>直流母线储能电容</td>
+</tr>
+<tr class="even">
+<td>MCU/BMS</td>
+<td>电压检测、时序控制与故障处理</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>此处采用简化的单侧开关结构。实际高压电池系统还可能需要负极主接触器、熔断器、绝缘监测及独立安全保护。</p>
+<h2>四个工作阶段</h2>
+<ul>
+<li>待机</li>
+<li>预充</li>
+<li>切换</li>
+<li>运行</li>
+</ul>
+<p>运行阶段的负载未在简图中绘出。高亮主支路表示已建立供电通路，不代表稳态电容持续通流。</p>
+<h3>阶段一：待机</h3>
+<p>K1和K2均断开，电池与母线正极隔离。母线可能仍有残余电压，不能仅根据开关状态判断电容已经放电。</p>
+<h3>阶段二：预充电</h3>
+<p>K1保持断开，K2闭合，电流通过预充电阻对母线电容充电。</p>
+<p>传统电流路径：</p>
+<p>BAT+ → K2 → RPRE → CDC正极 → CDC负极 → BAT−。</p>
+<p>随着电容电压升高，电阻两端压差减小，充电电流逐渐衰减。</p>
+<h3>阶段三：主开关闭合</h3>
+<p>检测电池电压和母线电压，当两者压差达到设计允许范围后，闭合K1。</p>
+<p>确认主功率通路建立后，再断开K2。</p>
+<h3>阶段四：正常运行</h3>
+<p>K1保持闭合，K2断开，负载通过主功率回路供电，预充电阻不再承担正常负载电流。</p>
+<h2>直接接入时的浪涌电流</h2>
+<p>假设电池内阻、连接器、线路电阻及电容ESR合计为50mΩ，电容初始电压为0V。</p>
+<p>在忽略寄生电感的简化电阻模型中：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>i</mi><mi>n</mi><mi>r</mi><mi>u</mi><mi>s</mi><mi>h</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mi>C</mi></msub></mrow><msub><mi>R</mi><mrow><mi>l</mi><mi>o</mi><mi>o</mi><mi>p</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{inrush}=\frac{V_{BAT}-V_C}{R_{loop}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>i</mi><mi>n</mi><mi>r</mi><mi>u</mi><mi>s</mi><mi>h</mi></mrow></msub><mo>=</mo><mfrac><mn>48</mn><mn>0.05</mn></mfrac><mo>=</mo><mn>960</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{inrush}=\frac{48}{0.05}=960A
+</annotation></semantics></math></span></p>
+<p>960A是理想电阻模型的估算值，不是实测峰值。实际电流受到电池动态阻抗、寄生电感、保护系统等因素影响。</p>
+<h2>加入47Ω预充电阻</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>0</mn></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><msub><mi>R</mi><mrow><mi>P</mi><mi>R</mi><mi>E</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_0=\frac{V_{BAT}}{R_{PRE}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>0</mn></msub><mo>=</mo><mfrac><mn>48</mn><mn>47</mn></mfrac><mo>≈</mo><mn>1.021</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_0=\frac{48}{47}\approx1.021A
+</annotation></semantics></math></span></p>
+<p><strong>直接接入：理论估算</strong></p>
+<p><strong>47Ω预充电：理论估算</strong></p>
+<p>相同48V初始压差下的简化理论对比，忽略电感及其他动态因素。</p>
+<h2>RC充电时间</h2>
+<p>电容初始电压为零，负载关闭，电池视为理想恒压源时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>C</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_C(t)=V_{BAT}(1-e^{-t/RC})
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mi>R</mi></mfrac><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup></mrow><annotation encoding="application/x-tex">
+I(t)=\frac{V_{BAT}}{R}e^{-t/RC}
+</annotation></semantics></math></span></p>
+<p>时间常数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">
+\tau=RC
+</annotation></semantics></math></span></p>
+<p>代入47Ω和2200μF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>47</mn><mo>×</mo><mn>0.0022</mn><mo>=</mo><mn>103.4</mn><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=47\times0.0022=103.4ms
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>时间</th>
+<th>母线电压比例</th>
+<th>母线电压</th>
+<th>充电电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>0%</td>
+<td>0V</td>
+<td>1.021A</td>
+</tr>
+<tr class="even">
+<td>1τ</td>
+<td>63.2%</td>
+<td>30.34V</td>
+<td>0.376A</td>
+</tr>
+<tr class="odd">
+<td>2τ</td>
+<td>86.5%</td>
+<td>41.50V</td>
+<td>0.138A</td>
+</tr>
+<tr class="even">
+<td>3τ</td>
+<td>95.0%</td>
+<td>45.61V</td>
+<td>0.0508A</td>
+</tr>
+<tr class="odd">
+<td>4τ</td>
+<td>98.2%</td>
+<td>47.12V</td>
+<td>0.0187A</td>
+</tr>
+<tr class="even">
+<td>5τ</td>
+<td>99.3%</td>
+<td>47.68V</td>
+<td>0.0069A</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>达到95%母线电压所需时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>95</mn><mi>%</mi></mrow></msub><mo>=</mo><mi>−</mi><mi>R</mi><mi>C</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>0.95</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t_{95\%}=-RC\ln(1-0.95)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mrow><mn>95</mn><mi>%</mi></mrow></msub><mo>≈</mo><mn>309.76</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_{95\%}\approx309.76ms}
+</annotation></semantics></math></span></p>
+<p>TI的SDAA145应用笔记同样采用RC时间常数分析被动母线预充电方案。</p>
+<h3>预充电流 IPRE</h3>
+<p>两张曲线均由理想RC公式计算，假设预充支路持续连接，未包含主开关闭合后的波形变化，不属于SPICE仿真或示波器实测。</p>
+<h2>预充电阻的瞬时功率</h2>
+<p>初始时刻，电阻承担近似全部电池电压。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msubsup><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>P</mi><mi>R</mi><mi>E</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+P_{peak}=\frac{V_{BAT}^2}{R_{PRE}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msup><mn>48</mn><mn>2</mn></msup><mn>47</mn></mfrac><mo>≈</mo><mn>49.02</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{peak}=\frac{48^2}{47}\approx49.02W
+</annotation></semantics></math></span></p>
+<p>虽然预充电流只有约1A，但电阻初始瞬时功率达到49W。</p>
+<p>电阻功率随时间衰减：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>R</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><msubsup><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mi>R</mi></mfrac><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup></mrow><annotation encoding="application/x-tex">
+P_R(t)=\frac{V_{BAT}^2}{R}e^{-2t/RC}
+</annotation></semantics></math></span></p>
+<h2>预充电阻的脉冲能量</h2>
+<p>在理想恒压源对零初始电压电容充电至稳态的情况下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>R</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msubsup><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">
+E_R=\frac12 CV_{BAT}^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>R</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>0.0022</mn><mo>×</mo><msup><mn>48</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_R=\frac12\times0.0022\times48^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>R</mi></msub><mo>=</mo><mn>2.5344</mn><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_R=2.5344J}
+</annotation></semantics></math></span></p>
+<p>如果在95%母线电压时结束预充，则预充电阻消耗的能量为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>R</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msubsup><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+E_R(t)=\frac12 CV_{BAT}^2(1-e^{-2t/RC})
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>R</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>t</mi><mrow><mn>95</mn><mi>%</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo>≈</mo><mn>2.528</mn><mi>J</mi></mrow><annotation encoding="application/x-tex">
+E_R(t_{95\%})\approx2.528J
+</annotation></semantics></math></span></p>
+<p>对应预充阶段平均功率约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><mn>2.528</mn><mn>0.30976</mn></mfrac><mo>≈</mo><mn>8.16</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{avg}=\frac{2.528}{0.30976}\approx8.16W
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>选型依据</th>
+<th>理论结果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>初始峰值功率</td>
+<td>49.02W</td>
+</tr>
+<tr class="even">
+<td>单次预充脉冲能量</td>
+<td>2.528J</td>
+</tr>
+<tr class="odd">
+<td>预充持续时间</td>
+<td>309.76ms</td>
+</tr>
+<tr class="even">
+<td>预充阶段平均功率</td>
+<td>8.16W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>工程重点：不能仅根据电阻的标称连续功率进行选型。</strong> 必须核查脉冲负载曲线、最大工作电压、重复预充频率及温升。</p>
+<h2>预充电控制时序</h2>
+<p>理论控制时序。K1闭合后旁路预充支路，IPRE趋近于零。图中未展示主开关闭合瞬间可能出现的剩余浪涌。</p>
+<h3>为什么不能只延时300ms就闭合主继电器？</h3>
+<p>因为实际预充时间可能受到电容容量公差、低温特性、电阻公差、负载提前启动、预充支路开路及母线短路等因素影响。</p>
+<p>建议同时检测电池电压和母线电压，并设置预充超时保护。</p>
+<p>例如：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>V</mi><mo>=</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>A</mi><mi>T</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>U</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+\Delta V=V_{BAT}-V_{BUS}
+</annotation></semantics></math></span></p>
+<p>当母线电压达到设计目标、压差满足主开关允许条件且不存在其他故障时，才允许闭合K1。</p>
+<p>需要注意，即使达到95%母线电压，48V系统仍存在2.4V压差。如果剩余回路电阻为50mΩ，主开关闭合瞬间的简化电流估算仍可达到48A。</p>
+<p>因此，<strong>95%不是通用的安全闭合标准</strong>，最终阈值必须结合主开关能力、母线容量及实际回路阻抗确定。</p>
+<h3>元器件选型参考</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>建议及审核重点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RPRE</td>
+<td>47Ω功率电阻，核查49W初始脉冲及2.53J能量</td>
+</tr>
+<tr class="even">
+<td>K1</td>
+<td>直流额定电压、电流、接通及分断能力</td>
+</tr>
+<tr class="odd">
+<td>K2</td>
+<td>核查最大电池电压、预充峰值电流及故障分断能力</td>
+</tr>
+<tr class="even">
+<td>CDC</td>
+<td>2200μF，耐压按电池最高电压及瞬态选取</td>
+</tr>
+<tr class="odd">
+<td>电压采样</td>
+<td>电阻分压、ADC精度、输入保护及耐压</td>
+</tr>
+<tr class="even">
+<td>保险丝</td>
+<td>根据线路故障电流和保护协调选型</td>
+</tr>
+<tr class="odd">
+<td>驱动电路</td>
+<td>继电器线圈驱动、感性关断钳位及故障反馈</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>如果使用MOSFET替代继电器，应另外检查体二极管方向、栅极驱动、SOA及反向电流阻断需求。</p>
+<p>对于电压更高、母线容量更大的系统，可以考虑主动式预充电方案。TI提供了基于开关变换器的主动预充电设计资料及参考设计。</p>
+<h3>PCB布局参考</h3>
+<p>PCB功能布局示意，不是经过载流、安规及封装验证的实际PCB文件。</p>
+<p>重点审核以下事项：</p>
+<ul>
+<li>主功率回路使用足够载流能力的铜箔、铜排或连接器。</li>
+<li>预充电阻远离电解电容、温度敏感器件及塑料连接器。</li>
+<li>电压采样线与大电流功率路径分离，减少公共阻抗误差。</li>
+<li>继电器线圈设置合适的关断钳位，并评估释放延时。</li>
+<li>根据实际最高电压、污染等级及适用标准确定电气间隙和爬电距离。</li>
+<li>预充失败时必须退出预充，避免功率电阻持续发热。</li>
+<li>检测母线残余电压、外部反向供电和主开关触点粘连。</li>
+</ul>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/66-1.svg" alt="图 2　锂电池预充电保护电路"></button><figcaption>图 2　锂电池预充电保护电路</figcaption></figure>
+</div>

@@ -1,0 +1,367 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/67-0.svg" alt="图 1　直流母线主动放电电路"></button><figcaption>图 1　直流母线主动放电电路</figcaption></figure>
+<h2>为什么断电后电路板仍然带电？</h2>
+<p>在开关电源、储能设备、变频器、电机控制器和逆变器中，直流母线通常并联有大容量储能电容。</p>
+<p>电容具有储存电荷和电场能量的能力。当外部电源断开后，如果没有有效的放电通路，电容两端仍可能保持较高的电压。</p>
+<p>残余电压可能导致设备无法彻底复位、重复上电异常、维修风险以及后级电路损坏。</p>
+<p>因此，在一些电源系统中，需要设计专门的母线放电电路。</p>
+<p>TI在2024年8月发布的SLAAEL5应用笔记中，介绍了通过功率开关和放电电阻消耗直流母线剩余能量的主动放电方案，以及进一步优化电阻功率的控制方法。</p>
+<h2>被动放电与主动放电</h2>
+<p>电阻永久并联在母线上，结构简单，但正常运行时也消耗功率。</p>
+<p>通过MOSFET控制放电支路，仅在需要时接通。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>被动放电</th>
+<th>主动放电</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电路复杂度</td>
+<td>低</td>
+<td>较高</td>
+</tr>
+<tr class="even">
+<td>正常运行损耗</td>
+<td>持续存在</td>
+<td>放电支路近似无损耗</td>
+</tr>
+<tr class="odd">
+<td>放电速度</td>
+<td>取决于电阻值</td>
+<td>可选用较低阻值实现快速放电</td>
+</tr>
+<tr class="even">
+<td>控制电路</td>
+<td>不需要</td>
+<td>需要</td>
+</tr>
+<tr class="odd">
+<td>控制电源失效</td>
+<td>仍可放电</td>
+<td>可能无法启动</td>
+</tr>
+<tr class="even">
+<td>典型应用</td>
+<td>普通电源泄放</td>
+<td>储能、BMS、逆变器</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>主动放电并不意味着一定采用恒流或恒功率控制。本期讲解的是最基础的MOSFET开关控制电阻放电方案。</p>
+<h2>经典主动放电原理图</h2>
+<ul>
+<li>正常供电</li>
+<li>断电等待</li>
+<li>主动放电</li>
+<li>放电完成</li>
+</ul>
+<p>简化功能原理图。控制器、辅助电源、主开关反馈及独立故障保护未完整绘出。</p>
+<h3>电路连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>参数</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>BAT</td>
+<td>48V</td>
+<td>通过K1连接母线正极</td>
+</tr>
+<tr class="even">
+<td>K1</td>
+<td>主功率开关</td>
+<td>串联在电源正极</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>2200μF</td>
+<td>正极接VBUS，负极接GND</td>
+</tr>
+<tr class="even">
+<td>RDIS</td>
+<td>100Ω</td>
+<td>一端接VBUS，另一端接Q1漏极</td>
+</tr>
+<tr class="odd">
+<td>Q1</td>
+<td>N沟道MOSFET</td>
+<td>D接RDIS，S接GND</td>
+</tr>
+<tr class="even">
+<td>RG</td>
+<td>100Ω</td>
+<td>驱动输出与Q1栅极串联</td>
+</tr>
+<tr class="odd">
+<td>RPD</td>
+<td>100kΩ</td>
+<td>Q1栅极与源极之间</td>
+</tr>
+<tr class="even">
+<td>Gate Driver</td>
+<td>10V驱动示例</td>
+<td>控制Q1导通和截止</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Q1的体二极管阳极位于源极、阴极位于漏极。在正母线电压且Q1截止时，体二极管处于反向偏置，不应形成正常放电通路。</p>
+<h2>电路工作过程</h2>
+<p><strong>正常供电：</strong> K1闭合，Q1截止，母线电容充电至工作电压，放电支路关闭。</p>
+<p><strong>电源断开：</strong> K1断开，外部电源与母线隔离。但电容两端电压不会立即下降至零。</p>
+<p><strong>主动放电：</strong> 控制器确认电源隔离后，驱动Q1导通，电容储存的能量通过功率电阻释放。</p>
+<p>传统电流方向为：</p>
+<p>C1正极 → RDIS → Q1漏极D → Q1源极S → C1负极。</p>
+<p><strong>放电完成：</strong> 控制器检测母线电压达到目标阈值，结束放电或按照系统要求继续维持放电状态。</p>
+<p>特别注意：如果K1尚未断开便开启Q1，放电电阻可能持续从电源吸收功率，造成过热。因此必须设计供电与放电之间的互锁逻辑。</p>
+<h2>关键参数与计算实例</h2>
+<p>本期使用以下教学参数，忽略MOSFET导通电阻、电容ESR和其他负载。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>初始电压 V₀</td>
+<td>48V</td>
+</tr>
+<tr class="even">
+<td>母线电容 C</td>
+<td>2200μF</td>
+</tr>
+<tr class="odd">
+<td>放电电阻 R</td>
+<td>100Ω</td>
+</tr>
+<tr class="even">
+<td>目标电压 Vt</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>MOSFET驱动电压</td>
+<td>10V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>5V仅为本期教学计算目标，不代表任何设备的通用安全认证阈值。</p>
+<h2>电容储存的能量</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msubsup><mi>V</mi><mn>0</mn><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12 CV_0^2
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>0.0022</mn><mo>×</mo><msup><mn>48</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac12\times0.0022\times48^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mn>2.5344</mn><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_C=2.5344J}
+</annotation></semantics></math></span></p>
+<p>即使电源已经断开，电容仍然储存着能量。</p>
+<h2>初始放电电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>0</mn></msub><mo>=</mo><mfrac><msub><mi>V</mi><mn>0</mn></msub><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">
+I_0=\frac{V_0}{R}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>0</mn></msub><mo>=</mo><mfrac><mn>48</mn><mn>100</mn></mfrac><mo>=</mo><mn>0.48</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_0=\frac{48}{100}=0.48A
+</annotation></semantics></math></span></p>
+<p>初始放电电流最大，随后随着电容电压下降而逐渐减小。</p>
+<h2>RC放电时间</h2>
+<p>电容放电公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>C</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mn>0</mn></msub><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup></mrow><annotation encoding="application/x-tex">
+V_C(t)=V_0e^{-t/RC}
+</annotation></semantics></math></span></p>
+<p>放电电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><msub><mi>V</mi><mn>0</mn></msub><mi>R</mi></mfrac><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup></mrow><annotation encoding="application/x-tex">
+I(t)=\frac{V_0}{R}e^{-t/RC}
+</annotation></semantics></math></span></p>
+<p>时间常数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi><mo>=</mo><mn>100</mn><mo>×</mo><mn>0.0022</mn><mo>=</mo><mn>0.22</mn><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=RC=100\times0.0022=0.22s
+</annotation></semantics></math></span></p>
+<p>放电至5V所需时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>R</mi><mi>C</mi><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><msub><mi>V</mi><mn>0</mn></msub><msub><mi>V</mi><mi>t</mi></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=RC\ln\left(\frac{V_0}{V_t}\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0.22</mn><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>48</mn><mn>5</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=0.22\ln\left(\frac{48}{5}\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>497.6</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx497.6ms}
+</annotation></semantics></math></span></p>
+<h3>放电电流下降曲线</h3>
+<p>理想RC理论曲线，假设Q1持续导通。若在5V时关闭Q1，后续波形将取决于剩余泄放通路。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>放电时间</th>
+<th>母线电压</th>
+<th>放电电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0ms</td>
+<td>48V</td>
+<td>480mA</td>
+</tr>
+<tr class="even">
+<td>220ms（1τ）</td>
+<td>17.66V</td>
+<td>176.6mA</td>
+</tr>
+<tr class="odd">
+<td>440ms（2τ）</td>
+<td>6.50V</td>
+<td>65.0mA</td>
+</tr>
+<tr class="even">
+<td>497.6ms</td>
+<td>5V</td>
+<td>50mA</td>
+</tr>
+<tr class="odd">
+<td>660ms（3τ）</td>
+<td>2.39V</td>
+<td>23.9mA</td>
+</tr>
+<tr class="even">
+<td>880ms（4τ）</td>
+<td>0.879V</td>
+<td>8.79mA</td>
+</tr>
+<tr class="odd">
+<td>1100ms（5τ）</td>
+<td>0.323V</td>
+<td>3.23mA</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>放电电阻峰值功率</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msubsup><mi>V</mi><mn>0</mn><mn>2</mn></msubsup><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">
+P_{peak}=\frac{V_0^2}{R}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msup><mn>48</mn><mn>2</mn></msup><mn>100</mn></mfrac><mo>=</mo><mn>23.04</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{peak}=\frac{48^2}{100}=23.04W
+</annotation></semantics></math></span></p>
+<p>虽然放电电流只有480mA，但放电开始时电阻瞬时功率达到23.04W。</p>
+<p>放电至5V时，电阻消耗的能量近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>R</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><mrow><mo form="prefix" stretchy="true">(</mo><msubsup><mi>V</mi><mn>0</mn><mn>2</mn></msubsup><mo>−</mo><msubsup><mi>V</mi><mi>t</mi><mn>2</mn></msubsup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+E_R=\frac12 C(V_0^2-V_t^2)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>R</mi></msub><mo>=</mo><mn>0.0011</mn><mrow><mo form="prefix" stretchy="true">(</mo><msup><mn>48</mn><mn>2</mn></msup><mo>−</mo><msup><mn>5</mn><mn>2</mn></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+E_R=0.0011(48^2-5^2)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>R</mi></msub><mo>=</mo><mn>2.5069</mn><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_R=2.5069J}
+</annotation></semantics></math></span></p>
+<p>放电阶段平均功率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><mn>2.5069</mn><mn>0.4976</mn></mfrac><mo>≈</mo><mn>5.04</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{avg}=\frac{2.5069}{0.4976}\approx5.04W
+</annotation></semantics></math></span></p>
+<p>因此，不能仅依据5W平均功率选择一个普通5W电阻。还必须核查其脉冲负载能力、热容量、最大工作电压和重复放电频率。</p>
+<h2>MOSFET导通损耗</h2>
+<p>假设Q1在10V栅极驱动及指定温度下的导通电阻为50mΩ。</p>
+<p>初始导通损耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>=</mo><msubsup><mi>I</mi><mn>0</mn><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_Q=I_0^2R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>Q</mi></msub><mo>=</mo><msup><mn>0.48</mn><mn>2</mn></msup><mo>×</mo><mn>0.05</mn><mo>=</mo><mn>11.52</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_Q=0.48^2\times0.05=11.52mW
+</annotation></semantics></math></span></p>
+<p>这是教学假设下的初始导通损耗，不包含MOSFET开关过渡过程及异常工作状态下的损耗。</p>
+<p>MOSFET在本电路中应作为充分增强的开关使用，而不是长时间工作在线性区。</p>
+<h2>为什么不直接并联一个100Ω电阻？</h2>
+<p>假设母线电压长期维持48V。</p>
+<p>如果将100Ω电阻永久并联在母线上：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><msup><mn>48</mn><mn>2</mn></msup><mn>100</mn></mfrac><mo>=</mo><mn>23.04</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=\frac{48^2}{100}=23.04W
+</annotation></semantics></math></span></p>
+<p>这意味着设备正常运行期间，放电电阻也会持续消耗23.04W。</p>
+<p>如果将被动泄放电阻增大至100kΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><msup><mn>48</mn><mn>2</mn></msup><mn>100000</mn></mfrac><mo>=</mo><mn>23.04</mn><mi>m</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=\frac{48^2}{100000}=23.04mW
+</annotation></semantics></math></span></p>
+<p>但是放电至5V的时间会增加至：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>100000</mn><mo>×</mo><mn>0.0022</mn><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>48</mn><mi>/</mi><mn>5</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+t=100000\times0.0022\ln(48/5)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≈</mo><mn>497.6</mn><mi>s</mi></mrow><annotation encoding="application/x-tex">
+t\approx497.6s
+</annotation></semantics></math></span></p>
+<p>即约8.29分钟。</p>
+<h3>三种方案对比</h3>
+<p>柱形长度表示正常供电时放电支路的理论功耗。主动方案不包含控制电路及器件漏电功耗。</p>
+<p>主动放电电路的核心优势，就是将正常运行功耗与关机放电速度分开设计。</p>
+<h2>主动放电控制时序</h2>
+<p>理想控制时序示意。实际互锁应依据主开关反馈、外部供电状态及故障检测，而不是仅依赖固定延时。</p>
+<p>推荐控制流程为：停止负载工作，断开主功率开关，确认母线不存在其他能量输入，开启放电MOSFET，持续检测母线电压，达到目标后执行关断或保持放电策略。</p>
+<p>如果在规定时间内未达到目标电压，应报告放电故障，并禁止将设备标记为已安全断电。</p>
+<h3>元器件选型建议</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>选型重点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1 NMOS</td>
+<td>48V系统可初步考虑100V耐压等级，最终根据最高电压和瞬态确定</td>
+</tr>
+<tr class="even">
+<td>RDS(on)</td>
+<td>核查实际VGS及工作温度下的最大值</td>
+</tr>
+<tr class="odd">
+<td>RDIS</td>
+<td>100Ω，核查23.04W初始脉冲及2.507J单次能量</td>
+</tr>
+<tr class="even">
+<td>RG</td>
+<td>100Ω教学值，结合驱动能力及开关速度调整</td>
+</tr>
+<tr class="odd">
+<td>RPD</td>
+<td>100kΩ教学值，核查漏电、干扰及可靠关断能力</td>
+</tr>
+<tr class="even">
+<td>CDC</td>
+<td>耐压、容量公差、ESR及温度特性</td>
+</tr>
+<tr class="odd">
+<td>Gate Driver</td>
+<td>放电期间必须维持有效驱动电源</td>
+</tr>
+<tr class="even">
+<td>电压检测</td>
+<td>分压耐压、ADC误差、残余电压检测</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TI的SLAAEL5应用笔记还介绍了利用AFE539F1-Q1及PWM控制实现放电功率管理的进阶方案，适用于需要优化功率电阻体积和放电过程的设计。</p>
+<h3>PCB布局示意</h3>
+<p>PCB功能布局参考，未进行实际封装、载流能力、温升和安规验证。</p>
+<p>工程设计时，放电电阻应远离电解电容和温度敏感器件，栅极电阻靠近MOSFET栅极，驱动回流路径尽量短。母线电压采样应避免受到功率回路公共阻抗的影响。</p>
+<p>对于高压母线，还需要根据实际应用标准设计隔离、电气间隙、爬电距离及独立安全保护。</p>
+<h2>工程避坑与审核清单</h2>
+<p><strong>最容易忽略的问题：关机后，谁给放电MOSFET提供驱动电源？</strong></p>
+<p>如果MCU和栅极驱动器与主电源同时掉电，主动放电可能根本无法执行。</p>
+<p>因此，实际系统可能需要独立辅助电源、保持供电电路、失效安全型控制方案或冗余被动泄放支路。不能将一个默认截止的NMOS放电支路直接视为完整的安全保护系统。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/67-1.svg" alt="图 2　直流母线主动放电电路"></button><figcaption>图 2　直流母线主动放电电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/67-2.svg" alt="图 3　直流母线主动放电电路"></button><figcaption>图 3　直流母线主动放电电路</figcaption></figure>
+</div>

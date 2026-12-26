@@ -1,0 +1,396 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/30-0.svg" alt="图 1　Boost升压电路"></button><figcaption>图 1　Boost升压电路</figcaption></figure>
+<h2>什么是Boost升压电路？</h2>
+<p>Boost Converter是一种非隔离式直流升压变换器，通过功率开关的周期性导通和关断，控制电感储能与释放能量，实现高于输入电压的直流输出。</p>
+<p>与Buck降压电路相比，Boost使用的基本元器件十分相似，但电感、MOSFET和二极管的连接位置不同。</p>
+<p>常见应用包括锂电池升压、USB升压供电、LCD背光驱动、便携式电子设备、工业传感器辅助电源及LED驱动电路。</p>
+<h2>Boost经典电路组成</h2>
+<ul>
+<li>MOS管导通</li>
+<li>MOS管关断</li>
+</ul>
+<h3>电气连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接方式</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L1</td>
+<td>VIN与SW之间</td>
+<td>电感储能</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>漏极接SW，源极接GND</td>
+<td>高频功率开关</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>阳极接SW，阴极接VOUT</td>
+<td>单向能量传递</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+<td>输入滤波</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+<td>输出储能及滤波</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+<td>等效负载</td>
+</tr>
+<tr class="odd">
+<td>PWM控制器</td>
+<td>连接Q1栅极驱动</td>
+<td>调节开关行为</td>
+</tr>
+<tr class="even">
+<td>FB反馈网络</td>
+<td>采样VOUT</td>
+<td>闭环稳压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>上述功率级连接与TI原厂非同步Boost参考拓扑一致。</p>
+<h2>工作状态一：MOSFET导通</h2>
+<p>当Q1导通时，SW节点电压接近GND。</p>
+<p>由于输出端已经建立较高电压，D1处于反向偏置状态。</p>
+<p>此时主要电流路径为：</p>
+<p><strong>VIN → L1 → Q1 → GND → 输入电源</strong></p>
+<p>定义电感电压方向为左正右负，则：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}
+</annotation></semantics></math></span></p>
+<p>电感电流变化速率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di_L}{dt}=\frac{V_{IN}}{L}
+</annotation></semantics></math></span></p>
+<p>因此，电感电流逐渐增加，磁场储能也随之增加。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>L</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">
+E_L=\frac12LI_L^2
+</annotation></semantics></math></span></p>
+<p>与此同时，输出电容Cout向负载提供电流，维持输出电压。</p>
+<h2>工作状态二：MOSFET关断</h2>
+<p>当Q1关断时，电感电流无法瞬间变为零。</p>
+<p>为了维持原来的电流方向，电感两端电压发生反向变化，SW节点电压随之升高。</p>
+<p>当SW电压超过输出电压与二极管正向压降之和时，D1开始导通。</p>
+<p>此时主要电流路径为：</p>
+<p><strong>VIN → L1 → D1 → Cout及负载 → GND → 输入电源</strong></p>
+<p>忽略二极管正向压降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}-V_{OUT}
+</annotation></semantics></math></span></p>
+<p>本例中：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mn>5</mn><mo>−</mo><mn>12</mn><mo>=</mo><mi>−</mi><mn>7</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=5-12=-7V
+</annotation></semantics></math></span></p>
+<p>电感电流逐渐下降，输入电源与电感共同向输出端传递能量。</p>
+<p>这就是Boost能够实现升压的核心原因。</p>
+<h2>为什么Boost能够输出高于输入的电压？</h2>
+<p>在理想器件、稳态、连续导通模式（CCM）条件下，电感满足伏秒平衡。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi><mi>T</mi><mo>+</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>T</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+V_{IN}DT+
+(V_{IN}-V_{OUT})(1-D)T=0
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mrow><mn>1</mn><mo>−</mo><mi>D</mi></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT}=\frac{V_{IN}}{1-D}}
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>T</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mi>T</mi></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{T_{ON}}{T}
+</annotation></semantics></math></span></p>
+<p>假设输入5V，目标输出12V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mn>5</mn><mn>12</mn></mfrac></mrow><annotation encoding="application/x-tex">
+D=1-\frac5{12}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>D</mi><mo>=</mo><mn>58.33</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D=58.33\%}
+</annotation></semantics></math></span></p>
+<p>实际电路存在二极管压降、MOSFET导通损耗、电感损耗以及控制器占空比限制，因此不能简单地通过无限增加占空比获得无限高的输出电压。</p>
+<p>输入固定为5V时的理想CCM数学关系，不代表实际Boost芯片的输出能力。</p>
+<h2>Boost的关键工作波形</h2>
+<p>200kHz理想CCM理论波形。SW电压与开关导通指令呈相反状态，输出纹波纵向放大，非仿真或实测数据。</p>
+<p>需要特别注意，MOSFET导通期间，SW电压接近0V；MOSFET关断且二极管导通期间，SW电压约为VOUT加上二极管正向压降。</p>
+<p>这与上一期Buck电路的开关节点波形关系不同。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>12V</td>
+</tr>
+<tr class="odd">
+<td>输出电流</td>
+<td>0.5A</td>
+</tr>
+<tr class="even">
+<td>输出功率</td>
+<td>6W</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>200kHz</td>
+</tr>
+<tr class="even">
+<td>电感</td>
+<td>47μH</td>
+</tr>
+<tr class="odd">
+<td>有效输出电容</td>
+<td>47μF</td>
+</tr>
+<tr class="even">
+<td>假设电容ESR</td>
+<td>20mΩ</td>
+</tr>
+<tr class="odd">
+<td>等效负载</td>
+<td>24Ω</td>
+</tr>
+<tr class="even">
+<td>假设实际转换效率</td>
+<td>90%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上均为教学设计条件，不对应某块已完成测试的电路板。</p>
+<h2>PWM导通与关断时间</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mn>200000</mn></mfrac><mo>=</mo><mn>5</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac1{200000}=5\mu s
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mi>D</mi><mi>T</mi><mo>=</mo><mn>2.917</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{ON}=DT=2.917\mu s
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>T</mi><mo>=</mo><mn>2.083</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{OFF}=(1-D)T=2.083\mu s
+</annotation></semantics></math></span></p>
+<h2>输入电流为什么比输出电流大？</h2>
+<p>理想条件下，输入功率等于输出功率。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{IN}I_{IN}=V_{OUT}I_{OUT}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>12</mn><mo>×</mo><mn>0.5</mn></mrow><mn>5</mn></mfrac><mo>=</mo><mn>1.2</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{IN}=\frac{12\times0.5}{5}=1.2A
+</annotation></semantics></math></span></p>
+<p>假设实际效率为90%：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>η</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN}=\frac{V_{OUT}I_{OUT}}
+{V_{IN}\eta}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>1.333</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{IN}\approx1.333A}
+</annotation></semantics></math></span></p>
+<h3>假设效率90%时的功率关系</h3>
+<p>理论功率损耗约0.67W，90%为效率假设，不是实测效率。</p>
+<p><strong>升压并不意味着凭空产生能量。输出电压升高的代价之一，就是输入侧需要提供更大的电流。</strong></p>
+<h2>电感纹波电流计算</h2>
+<p>在理想CCM条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=\frac{V_{IN}D}{Lf_{SW}}
+</annotation></semantics></math></span></p>
+<p>代入本例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>5</mn><mo>×</mo><mn>0.58333</mn></mrow><mrow><mn>47</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>200000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{5\times0.58333}
+{47\times10^{-6}\times200000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.310</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.310A}
+</annotation></semantics></math></span></p>
+<p>理想电感平均电流为1.2A，因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>1.2</mn><mo>+</mo><mfrac><mn>0.310</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,peak}=1.2+\frac{0.310}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>1.355</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L,peak}\approx1.355A}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>≈</mo><mn>1.045</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L,min}\approx1.045A
+</annotation></semantics></math></span></p>
+<p>谷值电流大于零，因此该理想工作点符合CCM条件。</p>
+<p>实际设计还需要结合效率、实际占空比、最低输入电压、电感容差以及控制器限流值，重新校核最大峰值电流。TI的Boost功率级计算应用笔记提供了相关选型方法。</p>
+<h2>输出电容与纹波计算</h2>
+<p>MOSFET导通期间，输出电容需要向负载供电。</p>
+<p>忽略ESR及其他非理想因素，输出电容电压纹波近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi></mrow><mrow><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C\approx\frac{I_{OUT}D}
+{f_{SW}C_{OUT}}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>=</mo><mfrac><mrow><mn>0.5</mn><mo>×</mo><mn>0.58333</mn></mrow><mrow><mn>200000</mn><mo>×</mo><mn>47</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C=
+\frac{0.5\times0.58333}
+{200000\times47\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mn>31.03</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_C\approx31.03mV}
+</annotation></semantics></math></span></p>
+<p>ESR产生的纹波分量近似估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>×</mo><mi>E</mi><mi>S</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx I_{L,peak}\times ESR
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>1.355</mn><mo>×</mo><mn>0.02</mn></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx1.355\times0.02
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>27.1</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx27.1mV
+</annotation></semantics></math></span></p>
+<p>两部分幅值直接相加，可得到简化的保守估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≲</mo><mn>58.13</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\lesssim58.13mV
+</annotation></semantics></math></span></p>
+<p>实际纹波还受到电容ESL、有效容量、PCB布局及开关瞬态影响。</p>
+<h2>教学BOM及选型要求</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步设计建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>N沟道MOSFET</td>
+<td>30–40V耐压等级可作为候选，校核尖峰及驱动电压</td>
+</tr>
+<tr class="even">
+<td>D1</td>
+<td>肖特基二极管</td>
+<td>40V/3A等级可作为候选，校核峰值电流和温升</td>
+</tr>
+<tr class="odd">
+<td>L1</td>
+<td>屏蔽功率电感</td>
+<td>47μH，初步考虑3A饱和电流等级</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>输入电容</td>
+<td>22μF/16V并联100nF作为初步方案</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>输出电容</td>
+<td>25V耐压，确保工作电压下有效容量达到47μF</td>
+</tr>
+<tr class="even">
+<td>U1</td>
+<td>Boost控制器</td>
+<td>支持5V输入、12V输出、所需限流和反馈控制</td>
+</tr>
+<tr class="odd">
+<td>RFB</td>
+<td>反馈电阻</td>
+<td>根据具体芯片参考电压计算</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>教学负载</td>
+<td>24Ω，建议10W功率等级</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>上述为初步选型方向，不是已经验证的量产BOM。尤其需要结合具体控制器的限流阈值和电感饱和特性进行最终设计。</p>
+<h2>MOSFET耐压不能只看输入电压</h2>
+<p>Boost虽然只有5V输入，但MOSFET关断期间承受的漏源电压接近：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">
+V_{DS}\approx V_{OUT}+V_F
+</annotation></semantics></math></span></p>
+<p>如果输出为12V，假设二极管正向压降为0.4V，则正常关断期间的电压约为12.4V，还需要叠加寄生电感产生的瞬态尖峰。</p>
+<p>因此，不能因为输入只有5V，就按照5V电压等级选择MOSFET。</p>
+<h2>Boost关机后为什么还有输出？</h2>
+<p>普通非同步Boost具有一条天然的输入到输出通路：</p>
+<p>即使控制器停止PWM输出，输入电源仍可能通过电感和二极管向输出供电。</p>
+<p>在输出电容原有电压下降后，带负载的输出可能接近输入电压减去二极管正向压降及其他串联压降。</p>
+<p>这意味着普通Boost并不天然具备真正的输出关断能力，也不能仅依靠关闭MOSFET来切断输出短路电流。</p>
+<p>如果设备要求彻底断电，应考虑具有真正负载断开功能的芯片，或者增加合适的串联隔离开关及保护电路。</p>
+<h2>PCB布局重点</h2>
+<p>器件布局概念示意，非实际PCB布线文件。</p>
+<p>Boost最关键的高频换流回路主要由Q1、D1和输出侧高频去耦电容构成。</p>
+<p>PCB设计时，应尽量缩小该回路面积，将输出高频陶瓷电容靠近二极管和MOSFET的功率地回路。SW节点铜皮应保持紧凑，反馈采样走线应远离SW节点和电感。</p>
+<p>同时需要关注电感饱和、输入供电能力、散热、输出短路保护以及CCM下的右半平面零点对反馈环路带宽的限制。</p>
+<h2>Buck与Boost对比</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>Buck</th>
+<th>Boost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>功能</td>
+<td>降压</td>
+<td>升压</td>
+</tr>
+<tr class="even">
+<td>电感位置</td>
+<td>SW与输出之间</td>
+<td>输入与SW之间</td>
+</tr>
+<tr class="odd">
+<td>MOSFET位置</td>
+<td>输入侧串联</td>
+<td>SW对地</td>
+</tr>
+<tr class="even">
+<td>二极管阳极</td>
+<td>GND</td>
+<td>SW</td>
+</tr>
+<tr class="odd">
+<td>二极管阴极</td>
+<td>SW</td>
+<td>VOUT</td>
+</tr>
+<tr class="even">
+<td>理想CCM公式</td>
+<td>VOUT=VIN×D</td>
+<td>VOUT=VIN/(1−D)</td>
+</tr>
+<tr class="odd">
+<td>CCM输入电流</td>
+<td>脉动</td>
+<td>连续</td>
+</tr>
+<tr class="even">
+<td>整流级输出电流</td>
+<td>经电感后连续</td>
+<td>脉动</td>
+</tr>
+<tr class="odd">
+<td>主要高频换流回路</td>
+<td>Cin、Q1、D1</td>
+<td>Cout、Q1、D1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>本期核心结论：Boost通过电感储能与开关关断时的能量传递实现升压，输出电压升高并不意味着输出功率凭空增加。</strong></p>

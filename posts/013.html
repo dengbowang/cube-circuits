@@ -1,0 +1,278 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/13-0.svg" alt="图 1　TVS 瞬态抑制二极管：电源输入过压保护"></button><figcaption>图 1　TVS 瞬态抑制二极管：电源输入过压保护</figcaption></figure>
+<h2>为什么12V电源也会出现过压？</h2>
+<p>在实际电子设备中，电源电压并不总是保持稳定。电源热插拔、长线缆寄生电感、电机启停、继电器切换以及外部电磁干扰，都可能造成瞬态过压。</p>
+<p>如果瞬态电压超过后级DC-DC芯片、MOSFET或电容的耐压范围，就可能导致器件损坏。</p>
+<p>TVS（Transient Voltage Suppressor）是一种专门用于抑制瞬态过压的半导体器件。正常工作时处于反向截止状态；发生过压时进入反向雪崩导通状态，将浪涌电流分流，并限制被保护节点的电压。</p>
+<h2>经典TVS保护电路</h2>
+<ul>
+<li>正常12V供电</li>
+<li>正向浪涌过压</li>
+</ul>
+<h3>元器件清单</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>参数或型号</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>J1</td>
+<td>12V直流输入</td>
+<td>电源接口</td>
+</tr>
+<tr class="even">
+<td>F1</td>
+<td>保险丝，按负载选型</td>
+<td>持续过流保护</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>SMBJ15A</td>
+<td>瞬态过压钳位</td>
+</tr>
+<tr class="even">
+<td>C1</td>
+<td>100nF / 50V</td>
+<td>高频去耦</td>
+</tr>
+<tr class="odd">
+<td>U1</td>
+<td>后级DC-DC</td>
+<td>电源转换</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>公共参考地</td>
+<td>电流返回路径</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>正确连接关系</h3>
+<p>电源正极经过F1连接受保护节点VPROT；TVS阴极K连接VPROT，阳极A连接GND；C1与后级负载并联在VPROT和GND之间。</p>
+<p>注意：<strong>TVS是并联保护器件，不是串联稳压器件。</strong> 本电路仅讲解瞬态过压保护，完整产品还需要根据应用增加防反接、滤波及其他保护措施。</p>
+<h2>TVS的三个工作阶段</h2>
+<p><strong>状态①：正常供电</strong></p>
+<p>输入电压低于TVS反向工作电压，TVS反向截止，不明显影响正常供电。</p>
+<p><strong>状态②：瞬态过压</strong></p>
+<p>外部浪涌使电源节点电压快速上升。当TVS达到雪崩导通条件时，反向电流显著增加。</p>
+<p><strong>状态③：钳位与恢复</strong></p>
+<p>TVS分流浪涌电流，将部分电能转化为热量。浪涌消失后，若器件未超过承受能力，TVS恢复反向截止。</p>
+<h2>TVS最重要的三个电压参数</h2>
+<p>以Littelfuse生产的SMBJ15A为例，以下参数来自厂商官方资料。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VRWM</td>
+<td>15V</td>
+<td>最大反向工作电压</td>
+</tr>
+<tr class="even">
+<td>VBR</td>
+<td>16.7～18.5V</td>
+<td>1mA测试电流下的击穿电压</td>
+</tr>
+<tr class="odd">
+<td>VC</td>
+<td>最大24.4V</td>
+<td>指定峰值脉冲电流下的钳位电压</td>
+</tr>
+<tr class="even">
+<td>IPP</td>
+<td>24.6A</td>
+<td>10/1000μs峰值脉冲电流</td>
+</tr>
+<tr class="odd">
+<td>PPP</td>
+<td>600W</td>
+<td>10/1000μs额定峰值脉冲功率</td>
+</tr>
+<tr class="even">
+<td>IR</td>
+<td>最大1μA</td>
+<td>15V反向工作电压下的漏电流</td>
+</tr>
+<tr class="odd">
+<td>极性</td>
+<td>单向</td>
+<td>适合本期直流正电源示例</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>SMB</td>
+<td>DO-214AA</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>定性伏安特性示意，非按比例绘制。VBR存在器件公差，曲线并非厂商实测曲线。</p>
+<p>最容易误解的地方是：<strong>15V的TVS，并不意味着它会把电压钳位在15V。</strong></p>
+<p>15V是其反向工作电压，而不是最大保护电压。选型时必须同时检查击穿电压、钳位电压及对应的浪涌电流。</p>
+<h2>浪涌电流与功率计算实例</h2>
+<p>建立一个简化的戴维南等效浪涌源，假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>计算条件</th>
+<th>假设数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>正常电源电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>浪涌开路峰值电压</td>
+<td>60V</td>
+</tr>
+<tr class="odd">
+<td>浪涌源等效内阻</td>
+<td>2Ω</td>
+</tr>
+<tr class="even">
+<td>TVS简化钳位电压</td>
+<td>24.4V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>忽略负载电流和寄生参数，则估算TVS峰值电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>V</mi><mi>S</mi></mrow></msub><mo>≈</mo><mfrac><mrow><mn>60</mn><mo>−</mo><mn>24.4</mn></mrow><mn>2</mn></mfrac><mo>=</mo><mn>17.8</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{TVS}\approx\frac{60-24.4}{2}=17.8A
+</annotation></semantics></math></span></p>
+<p>估算峰值功率为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>T</mi><mi>V</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>24.4</mn><mo>×</mo><mn>17.8</mn><mo>=</mo><mn>434.32</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{TVS}\approx24.4\times17.8=434.32W
+</annotation></semantics></math></span></p>
+<p>这个计算仅用于理解电压、电流和功率之间的关系。实际钳位电压会随电流变化，必须结合器件伏安曲线与浪涌源特性求取工作点。</p>
+<p>不能仅凭434.32W低于600W，就判断器件一定能够通过浪涌测试。还必须考虑脉冲持续时间、波形、重复次数、环境温度及降额曲线。</p>
+<h2>TVS选型方法</h2>
+<p>假设设计一块12V供电的工业控制板，正常电源容差为±10%，那么：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>m</mi><mi>a</mi><mi>x</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>12</mn><mo>×</mo><mn>1.1</mn><mo>=</mo><mn>13.2</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{IN(max)}=12\times1.1=13.2V
+</annotation></semantics></math></span></p>
+<p>SMBJ15A的15V反向工作电压高于13.2V，因此满足本示例的正常工作电压初步筛选条件。</p>
+<p>如果后级芯片的绝对最大输入电压只有20V，而TVS指定条件下的最大钳位电压为24.4V，则不能直接认定该TVS能够充分保护后级芯片。</p>
+<p>TI的技术资料同样强调，应结合后级器件耐压和预期峰值浪涌电流选择TVS。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>选型项目</th>
+<th>判断依据</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VRWM</td>
+<td>不低于正常最高工作电压</td>
+</tr>
+<tr class="even">
+<td>VBR</td>
+<td>确保正常工况不进入雪崩区</td>
+</tr>
+<tr class="odd">
+<td>VC</td>
+<td>在实际浪涌条件下低于后级耐压并留有余量</td>
+</tr>
+<tr class="even">
+<td>IPP</td>
+<td>满足对应波形的峰值脉冲电流</td>
+</tr>
+<tr class="odd">
+<td>PPP</td>
+<td>满足脉冲功率及温度降额要求</td>
+</tr>
+<tr class="even">
+<td>结电容</td>
+<td>高速通信接口尤其需要关注</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>考虑散热、脉冲能力及PCB空间</td>
+</tr>
+<tr class="even">
+<td>极性</td>
+<td>根据直流或双极性信号选择</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>单向TVS和双向TVS的区别</h2>
+<p>正向表现类似普通二极管，反向进入雪崩钳位，常用于直流电源保护。</p>
+<p>两个极性均可进行过压钳位，常用于双极性信号或需要双向钳位的线路。</p>
+<p>高速通信接口不能仅凭单向或双向判断是否适用，还需要检查结电容、信号幅度、共模电压及相关EMC要求。</p>
+<h2>PCB布局为什么特别重要？</h2>
+<p>PCB布局概念示意，非实际布线工程。实际设计需结合接地及浪涌回流路径。</p>
+<p>PCB走线具有寄生电感。在浪涌电流快速变化时，走线可能产生额外电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mi>L</mi><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_L=L\frac{di}{dt}
+</annotation></semantics></math></span></p>
+<p>例如，假设保护回路寄生电感为20nH，电流变化率为100A/μs：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mn>20</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>×</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mo>=</mo><mn>2</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=20\times10^{-9}\times100\times10^6=2V
+</annotation></semantics></math></span></p>
+<p>即使TVS本身钳位正常，保护回路上的寄生电感也可能使后级承受额外的瞬态电压。</p>
+<p>因此，TVS应尽量靠近电源连接器，采用短而宽的连接路径，并合理安排浪涌回流路径，避免浪涌电流穿过敏感模拟电路的地线。</p>
+<h2>工程设计避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>将15V理解为钳位电压</td>
+<td>同时检查VRWM、VBR、VC</td>
+</tr>
+<tr class="even">
+<td>将600W理解为持续功率</td>
+<td>检查脉冲波形及功率降额</td>
+</tr>
+<tr class="odd">
+<td>TVS距离接口过远</td>
+<td>尽量靠近浪涌入口布局</td>
+</tr>
+<tr class="even">
+<td>忽略后级芯片耐压</td>
+<td>检查最坏工况及寄生过冲</td>
+</tr>
+<tr class="odd">
+<td>只加TVS不考虑持续过压</td>
+<td>必要时增加eFuse或过压关断</td>
+</tr>
+<tr class="even">
+<td>认为保险丝一定能保护TVS</td>
+<td>核对保险丝I²t及故障电流</td>
+</tr>
+<tr class="odd">
+<td>单向TVS直接用于双极性信号</td>
+<td>根据正常信号范围选择器件</td>
+</tr>
+<tr class="even">
+<td>用普通稳压管直接替代TVS</td>
+<td>核对瞬态功率和脉冲电流能力</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TVS不是万能保护器件。当持续过压超过其热承受能力时，TVS可能损坏。因此完整的工业电源保护需要综合考虑防反接、过流、瞬态过压、持续过压和滤波设计。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/13-1.svg" alt="图 2　TVS 瞬态抑制二极管：电源输入过压保护"></button><figcaption>图 2　TVS 瞬态抑制二极管：电源输入过压保护</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/13-2.svg" alt="图 3　TVS 瞬态抑制二极管：电源输入过压保护"></button><figcaption>图 3　TVS 瞬态抑制二极管：电源输入过压保护</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/13-3.svg" alt="图 4　TVS 瞬态抑制二极管：电源输入过压保护"></button><figcaption>图 4　TVS 瞬态抑制二极管：电源输入过压保护</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/13-4.svg" alt="图 5　TVS 瞬态抑制二极管：电源输入过压保护"></button><figcaption>图 5　TVS 瞬态抑制二极管：电源输入过压保护</figcaption></figure>
+</div>

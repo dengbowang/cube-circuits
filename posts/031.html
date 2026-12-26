@@ -1,0 +1,429 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/31-0.svg" alt="图 1　Buck-Boost反相升降压电路"></button><figcaption>图 1　Buck-Boost反相升降压电路</figcaption></figure>
+<h2>什么是反相Buck-Boost？</h2>
+<p>反相Buck-Boost（Inverting Buck-Boost）是一种非隔离式直流变换器，可以将正电压转换为相对于公共地的负电压，同时实现输出电压绝对值的升高或降低。</p>
+<p>它与Buck、Boost使用相似的基本功率器件，但具有不同的电路连接方式和能量传递过程。</p>
+<p>常见应用场景包括运算放大器负电源、模拟信号调理电路、ADC前端、工业传感器以及需要负偏置电压的电子设备。</p>
+<p>本期讲解的是单开关、非同步反相Buck-Boost，不是输出保持正极性的四开关Buck-Boost。</p>
+<h3>反相Buck-Boost原理图</h3>
+<ul>
+<li>Q1导通：储能</li>
+<li>Q1关断：释放能量</li>
+</ul>
+<p>理想非同步功率级示意。Q1采用受控开关等效符号，省略实际驱动及闭环控制网络。</p>
+<p><strong>电气连接定义：</strong></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>VIN与SW之间</td>
+<td>高频功率开关</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>SW与GND之间</td>
+<td>储存及释放能量</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>阳极接VOUT，阴极接SW</td>
+<td>整流与续流</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+<td>输入滤波</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>GND与负电压输出之间</td>
+<td>输出储能及滤波</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>GND与VOUT之间</td>
+<td>等效负载</td>
+</tr>
+<tr class="odd">
+<td>PWM控制器</td>
+<td>控制Q1</td>
+<td>调节能量传递</td>
+</tr>
+<tr class="even">
+<td>FB网络</td>
+<td>检测输出电压</td>
+<td>实现闭环稳压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>特别注意：如果Cout采用有极性电容，<strong>正极必须接GND，负极接−5V输出。</strong></p>
+<p>该拓扑可参考TI应用说明SLVAFJ7中的非同步反相Buck-Boost功率级。</p>
+<h2>工作状态一：Q1导通</h2>
+<p>Q1导通后，SW节点被连接到正输入电源。</p>
+<p>此时D1阴极电位约为+12V，阳极电位约为−5V，因此处于反向截止状态。</p>
+<p>电感储能路径：</p>
+<p><strong>VIN → Q1 → SW → L1 → GND → 输入电源</strong></p>
+<p>定义电感电压为SW相对于GND的电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>12</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=V_{IN}=12V
+</annotation></semantics></math></span></p>
+<p>根据电感伏安关系：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><msub><mi>V</mi><mi>L</mi></msub><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di_L}{dt}=\frac{V_L}{L}
+</annotation></semantics></math></span></p>
+<p>电感电流逐渐增加，磁场储能随之增加：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>L</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>L</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">
+E_L=\frac12LI_L^2
+</annotation></semantics></math></span></p>
+<p>此时输入侧主要向电感提供能量，输出侧由Cout维持负载供电。</p>
+<h2>工作状态二：Q1关断</h2>
+<p>Q1关断后，电感电流不能瞬间改变，仍然试图从SW流向GND。</p>
+<p>为了维持该电流方向，SW节点电压下降到负电压。当D1满足正向导通条件时，形成新的电流回路。</p>
+<p>主要负载电流路径：</p>
+<p><strong>GND → RL → VOUT → D1 → SW → L1 → GND</strong></p>
+<p>电感同时向输出电容传递能量。</p>
+<p>忽略二极管压降：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mi>−</mi><mn>5</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{SW}=V_{OUT}=-5V
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mi>−</mi><mn>5</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_L=-5V
+</annotation></semantics></math></span></p>
+<p>电感电流逐渐下降，但方向保持不变。</p>
+<p>如果二极管正向压降为0.4V，则续流阶段：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub><mo>≈</mo><mi>−</mi><mn>5</mn><mo>−</mo><mn>0.4</mn><mo>=</mo><mi>−</mi><mn>5.4</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{SW}\approx-5-0.4=-5.4V
+</annotation></semantics></math></span></p>
+<p>这就是反相Buck-Boost产生负电压的基本机制。</p>
+<h2>输出电压与占空比的关系</h2>
+<p>在理想器件、稳态、连续导通模式（CCM）条件下，电感满足伏秒平衡：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi><mi>T</mi><mo>+</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>T</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+V_{IN}DT+V_{OUT}(1-D)T=0
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mi>−</mi><mfrac><mi>D</mi><mrow><mn>1</mn><mo>−</mo><mi>D</mi></mrow></mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT}=-\frac{D}{1-D}V_{IN}}
+</annotation></semantics></math></span></p>
+<p>占空比为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{|V_{OUT}|}{V_{IN}+|V_{OUT}|}
+</annotation></semantics></math></span></p>
+<p>对于+12V转换为−5V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>5</mn><mrow><mn>12</mn><mo>+</mo><mn>5</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac5{12+5}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>D</mi><mo>≈</mo><mn>29.41</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{D\approx29.41\%}
+</annotation></semantics></math></span></p>
+<p>固定输入+12V时的理想CCM数学关系，不代表实际芯片允许的输出电压范围。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>占空比</th>
+<th>输出电压绝对值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D小于50%</td>
+<td>低于输入电压</td>
+</tr>
+<tr class="even">
+<td>D等于50%</td>
+<td>等于输入电压</td>
+</tr>
+<tr class="odd">
+<td>D大于50%</td>
+<td>高于输入电压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>无论上述哪一种状态，理想反相拓扑的输出极性均与输入相反。</p>
+<h2>关键工作波形</h2>
+<p>200kHz、理想稳态CCM理论波形。输出电压纵向放大，不包含ESR尖峰，非SPICE仿真或示波器实测。</p>
+<p>需要特别注意，SW节点在正电压与负电压之间切换，而不是像普通Buck一样在输入电压与零电压之间切换。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>+12V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>−5V</td>
+</tr>
+<tr class="odd">
+<td>输出电流幅值</td>
+<td>0.5A</td>
+</tr>
+<tr class="even">
+<td>输出功率</td>
+<td>2.5W</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>200kHz</td>
+</tr>
+<tr class="even">
+<td>电感</td>
+<td>47μH</td>
+</tr>
+<tr class="odd">
+<td>有效输出电容</td>
+<td>47μF</td>
+</tr>
+<tr class="even">
+<td>假设电容ESR</td>
+<td>20mΩ</td>
+</tr>
+<tr class="odd">
+<td>等效负载</td>
+<td>10Ω</td>
+</tr>
+<tr class="even">
+<td>假设转换效率</td>
+<td>85%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上为教学计算参数，不是某款芯片的完整参考设计或实测结果。</p>
+<h2>开关周期计算</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mn>200000</mn></mfrac><mo>=</mo><mn>5</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac1{200000}=5\mu s
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mi>D</mi><mi>T</mi><mo>≈</mo><mn>1.471</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{ON}=DT\approx1.471\mu s
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>T</mi><mo>≈</mo><mn>3.529</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{OFF}=(1-D)T\approx3.529\mu s
+</annotation></semantics></math></span></p>
+<h2>电感平均电流</h2>
+<p>反相Buck-Boost仅在Q1关断期间通过整流支路向输出传递能量，因此理想CCM条件下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+|I_{OUT}|=(1-D)I_{L,avg}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><mn>0.5</mn><mrow><mn>1</mn><mo>−</mo><mn>0.2941</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,avg}=\frac{0.5}{1-0.2941}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>≈</mo><mn>0.708</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L,avg}\approx0.708A}
+</annotation></semantics></math></span></p>
+<p>电感平均电流大于输出电流幅值，因此不能直接按照500mA选择电感。</p>
+<h2>电感纹波与峰值电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=\frac{V_{IN}D}{Lf_{SW}}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>12</mn><mo>×</mo><mn>0.2941</mn></mrow><mrow><mn>47</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>200000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{12\times0.2941}
+{47\times10^{-6}\times200000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.3755</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.3755A}
+</annotation></semantics></math></span></p>
+<p>峰值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{L,peak}=I_{L,avg}+\frac{\Delta I_L}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>0.896</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L,peak}\approx0.896A}
+</annotation></semantics></math></span></p>
+<p>谷值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>≈</mo><mn>0.521</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L,min}\approx0.521A
+</annotation></semantics></math></span></p>
+<p>谷值大于零，说明该理想教学工作点满足CCM条件。</p>
+<h2>输出电容纹波</h2>
+<p>Q1导通期间，输出电容单独向负载供电。忽略ESR时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mfrac><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mi>D</mi></mrow><mrow><msub><mi>f</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub><mi>C</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C\approx\frac{|I_{OUT}|D}{f_{SW}C}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>=</mo><mfrac><mrow><mn>0.5</mn><mo>×</mo><mn>0.2941</mn></mrow><mrow><mn>200000</mn><mo>×</mo><mn>47</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C=
+\frac{0.5\times0.2941}
+{200000\times47\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mn>15.64</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_C\approx15.64mV}
+</annotation></semantics></math></span></p>
+<p>ESR纹波分量可近似估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>×</mo><mi>E</mi><mi>S</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx I_{L,peak}\times ESR
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>0.896</mn><mo>×</mo><mn>0.02</mn></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx0.896\times0.02
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>17.92</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx17.92mV
+</annotation></semantics></math></span></p>
+<p>两部分纹波幅值直接相加的保守估算约为33.56mV，不包含高频寄生参数产生的尖峰。</p>
+<h2>MOSFET和二极管耐压计算</h2>
+<p>这是本期最重要的工程知识之一。</p>
+<p>反相Buck-Boost功率器件的理想关断电压应力约为输入电压与输出电压绝对值之和。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>Q</mi><mn>1</mn></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+|V_{Q1}|\approx V_{IN}+|V_{OUT}|
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mn>1</mn><mo>,</mo><mi>r</mi><mi>e</mi><mi>v</mi><mi>e</mi><mi>r</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{D1,reverse}\approx V_{IN}+|V_{OUT}|
+</annotation></semantics></math></span></p>
+<p>本例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>+</mo><mn>5</mn><mo>=</mo><mn>17</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+12+5=17V
+</annotation></semantics></math></span></p>
+<p>若考虑0.4V二极管正向压降，Q1正常关断电压幅值约为17.4V，还未计入寄生电感导致的电压尖峰。</p>
+<h3>三种拓扑的理想开关耐压应力</h3>
+<p>因此，本例可初步考虑40V或60V等级的MOSFET，但最终耐压必须根据最大输入电压、输出容差、瞬态尖峰和降额要求确定。</p>
+<h2>教学BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步选型建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>功率MOSFET</td>
+<td>40–60V等级，匹配高端驱动</td>
+</tr>
+<tr class="even">
+<td>D1</td>
+<td>肖特基二极管</td>
+<td>40V/2A等级作为候选</td>
+</tr>
+<tr class="odd">
+<td>L1</td>
+<td>屏蔽功率电感</td>
+<td>47μH，初步考虑2A饱和电流等级</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>输入电容</td>
+<td>22μF/25V并联100nF</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>输出电容</td>
+<td>有效容量47μF，16V耐压</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>等效负载</td>
+<td>10Ω/5W</td>
+</tr>
+<tr class="odd">
+<td>U1</td>
+<td>PWM控制器</td>
+<td>支持反相拓扑及负电压反馈</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上仅为初步设计方向，实际选型应结合输入范围、限流阈值、温升、驱动方式及环路稳定性重新审核。</p>
+<h2>为什么负电源电容容易接反？</h2>
+<p>正极接GND，负极接−5V。</p>
+<p>有极性电容将承受反向电压。</p>
+<p>电容的正负极取决于两个端子的相对电位，而不是哪个端子被命名为GND。</p>
+<p>由于0V高于−5V，所以电解电容正极必须连接0V。</p>
+<h2>使用Buck芯片产生负电压时的注意事项</h2>
+<p>部分Buck芯片可以重新配置为反相Buck-Boost拓扑。例如TI的TPS629210-Q1具有对应的原厂应用笔记。</p>
+<p>但是，这种配置可能使芯片自身的GND引脚参考负输出电压，而非系统GND。</p>
+<p>在本例中，如果芯片地被连接到−5V，那么芯片VIN引脚相对于自身GND的电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>,</mo><mi>I</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>12</mn><mo>−</mo><mrow><mo form="prefix" stretchy="true">(</mo><mi>−</mi><mn>5</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>17</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{IN,IC}=12-(-5)=17V
+</annotation></semantics></math></span></p>
+<p>必须重新检查芯片输入耐压、EN使能引脚、PG信号以及反馈引脚的参考电位。</p>
+<p>并非所有Buck芯片都允许这种使用方式，应以具体厂商应用资料为准。</p>
+<h2>PCB布局与EMI</h2>
+<p>反相Buck-Boost的输入和整流输出电流均具有脉动特性，对电容纹波电流能力和布局提出较高要求。</p>
+<p>PCB设计审核重点：</p>
+<ul>
+<li>Cin、Q1、D1、Cout构成的高频换流路径应尽可能紧凑。</li>
+<li>SW节点铜皮面积应合理控制，远离反馈和敏感模拟信号。</li>
+<li>电感应考虑饱和电流、温升电流及磁场耦合。</li>
+<li>负电源反馈电路必须明确参考地，不能直接照搬普通Buck反馈网络。</li>
+<li>系统GND和芯片局部参考地应根据具体拓扑正确连接。</li>
+<li>输出电容应校核有效容量、ESR及允许纹波电流。</li>
+<li>CCM反馈补偿应考虑右半平面零点对控制带宽的限制。</li>
+<li>使用示波器时，不要将普通接地探头的地夹随意连接到−5V或SW节点，以免造成短路。</li>
+</ul>
+<h2>三种基础DC-DC拓扑总结</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>Buck</th>
+<th>Boost</th>
+<th>反相Buck-Boost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>功能</td>
+<td>降压</td>
+<td>升压</td>
+<td>反相升降压</td>
+</tr>
+<tr class="even">
+<td>输出极性</td>
+<td>正</td>
+<td>正</td>
+<td>负</td>
+</tr>
+<tr class="odd">
+<td>电感位置</td>
+<td>SW至输出</td>
+<td>输入至SW</td>
+<td>SW至GND</td>
+</tr>
+<tr class="even">
+<td>理想电压增益</td>
+<td>D</td>
+<td>1/(1−D)</td>
+<td>−D/(1−D)</td>
+</tr>
+<tr class="odd">
+<td>开关电压应力</td>
+<td>VIN</td>
+<td>VOUT</td>
+<td>VIN+输出绝对值</td>
+</tr>
+<tr class="even">
+<td>输入电流</td>
+<td>脉动</td>
+<td>CCM连续</td>
+<td>脉动</td>
+</tr>
+<tr class="odd">
+<td>整流输出电流</td>
+<td>CCM连续</td>
+<td>脉动</td>
+<td>脉动</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>本期核心结论：反相Buck-Boost利用电感在开关关断时产生的反向电压，通过二极管整流建立负电源。改变占空比可以改变负电压的绝对值，但不会改变其反相特性。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/31-1.svg" alt="图 2　Buck-Boost反相升降压电路"></button><figcaption>图 2　Buck-Boost反相升降压电路</figcaption></figure>
+</div>

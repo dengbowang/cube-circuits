@@ -1,0 +1,507 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/72-0.svg" alt="图 1　超级电容掉电保持电路"></button><figcaption>图 1　超级电容掉电保持电路</figcaption></figure>
+<h2>什么是掉电保持电路？</h2>
+<p>在工业控制器、智能电表、数据采集设备、物联网终端等电子产品中，突然断电可能导致Flash写入中断、运行数据丢失、文件系统损坏或者通信异常。</p>
+<p>掉电保持电路通过储能元器件，在主电源失效后短时间内继续为关键负载供电，使系统能够完成数据保存、故障上报和安全关机。</p>
+<p>常见储能方案包括普通电解电容、超级电容和备用电池。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>特性</th>
+<th>电解电容</th>
+<th>超级电容</th>
+<th>锂电池</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>储能能力</td>
+<td>较低</td>
+<td>较高</td>
+<td>高</td>
+</tr>
+<tr class="even">
+<td>充电速度</td>
+<td>快</td>
+<td>较快</td>
+<td>相对较慢</td>
+</tr>
+<tr class="odd">
+<td>循环寿命</td>
+<td>取决于工况</td>
+<td>通常较长</td>
+<td>相对有限</td>
+</tr>
+<tr class="even">
+<td>自放电</td>
+<td>较低</td>
+<td>相对较高</td>
+<td>相对较低</td>
+</tr>
+<tr class="odd">
+<td>典型用途</td>
+<td>瞬态保持</td>
+<td>短时备用供电</td>
+<td>长时间备用供电</td>
+</tr>
+</tbody>
+</table></div>
+<p>超级电容尤其适合需要频繁充放电、备用时间较短的应用。</p>
+<p>TI也提供了基于TPS63802升降压转换器的超级电容备用电源参考设计，在主电源失效后维持负载供电。</p>
+<h2>超级电容的关键参数</h2>
+<p><strong>超级电容（Supercapacitor）</strong></p>
+<p>又称超级电容器，具有较高的电容量和较强的短时储能能力。</p>
+<p>器件外观参考，实际选型需核实具体型号的ESR及放电能力。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>工程意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Capacitance</td>
+<td>标称电容量，单位F</td>
+</tr>
+<tr class="even">
+<td>Rated Voltage</td>
+<td>最大额定工作电压</td>
+</tr>
+<tr class="odd">
+<td>ESR</td>
+<td>等效串联电阻</td>
+</tr>
+<tr class="even">
+<td>Leakage Current</td>
+<td>漏电流</td>
+</tr>
+<tr class="odd">
+<td>Maximum Current</td>
+<td>允许充放电电流</td>
+</tr>
+<tr class="even">
+<td>Operating Temperature</td>
+<td>工作温度范围</td>
+</tr>
+<tr class="odd">
+<td>Cycle Life</td>
+<td>充放电循环寿命</td>
+</tr>
+<tr class="even">
+<td>Capacitance Tolerance</td>
+<td>电容量容差</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>超级电容不能只看容量。</strong> 即使同样是1F、5.5V，不同型号的ESR也可能相差很大，部分用于RTC备用供电的型号并不适合100mA级负载。</p>
+<h2>经典应用电路</h2>
+<p>本期采用分立器件充电限流、二极管反向隔离以及Buck-Boost稳压的教学方案。</p>
+<h3>设计参数</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电源VIN</td>
+<td>5V</td>
+</tr>
+<tr class="even">
+<td>超级电容C1</td>
+<td>1F / 5.5V</td>
+</tr>
+<tr class="odd">
+<td>充电限流电阻R1</td>
+<td>47Ω</td>
+</tr>
+<tr class="even">
+<td>D1、D2、D3</td>
+<td>肖特基二极管</td>
+</tr>
+<tr class="odd">
+<td>二极管正向压降</td>
+<td>假设0.3V</td>
+</tr>
+<tr class="even">
+<td>稳压输出VOUT</td>
+<td>3.3V</td>
+</tr>
+<tr class="odd">
+<td>负载电流</td>
+<td>100mA</td>
+</tr>
+<tr class="even">
+<td>超级电容初始电压</td>
+<td>假设4.7V</td>
+</tr>
+<tr class="odd">
+<td>最低储能端电压</td>
+<td>假设2.5V</td>
+</tr>
+<tr class="even">
+<td>转换效率</td>
+<td>假设85%</td>
+</tr>
+</tbody>
+</table></div>
+<h3>原理图</h3>
+<ul>
+<li>正常供电</li>
+<li>掉电保持</li>
+<li>储能耗尽 原版控件的选中状态不随文档导出。</li>
+</ul>
+<p>教学级功能原理图。省略转换器外围器件、输入输出去耦和掉电检测电路，不可直接作为生产级原理图使用。</p>
+<h3>电路连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件</th>
+<th>正确连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D1</td>
+<td>阳极接VIN，阴极接稳压模块输入</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>一端接VIN，另一端接D2阳极</td>
+</tr>
+<tr class="odd">
+<td>D2</td>
+<td>阴极接超级电容正极</td>
+</tr>
+<tr class="even">
+<td>C1</td>
+<td>正极接储能节点，负极接GND</td>
+</tr>
+<tr class="odd">
+<td>D3</td>
+<td>阳极接储能节点，阴极接稳压模块输入</td>
+</tr>
+<tr class="even">
+<td>Buck-Boost</td>
+<td>输入接D1、D3公共阴极，输出3.3V</td>
+</tr>
+<tr class="odd">
+<td>MCU</td>
+<td>VDD接3.3V，GND接公共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>本方案使用三个二极管分别实现主电源隔离、充电隔离和备用电源放电路径。充电限流电阻不串联在备用放电主路径中。</p>
+<h3>状态一：主电源正常</h3>
+<p>5V输入通过D1向Buck-Boost稳压模块供电，同时通过R1和D2为超级电容充电。</p>
+<p>主供电路径：</p>
+<p><strong>VIN → D1 → Buck-Boost → MCU → GND。</strong></p>
+<p>储能充电路径：</p>
+<p><strong>VIN → R1 → D2 → C1 → GND。</strong></p>
+<p>在假设肖特基二极管压降为0.3V时，超级电容充电电压近似为4.7V。</p>
+<p>实际二极管正向压降随电流和温度变化，接近充满时电容电压可能进一步接近5V，因此不能将二极管压降当作精确的充电截止控制。</p>
+<h3>状态二：主电源突然断开</h3>
+<p>VIN下降后，D1与D2反向截止，阻止超级电容向前级电源倒灌。</p>
+<p>备用供电路径：</p>
+<p><strong>C1正极 → D3 → Buck-Boost → MCU → GND → C1负极。</strong></p>
+<p>超级电容逐渐释放储存的电能，Buck-Boost在其允许输入范围内维持3.3V输出。</p>
+<h3>状态三：储能电压下降</h3>
+<p>随着超级电容电压不断降低，稳压模块输入电压也随之下降。</p>
+<p>对于恒定输出功率的负载，输入电压越低，转换器所需的输入电流通常越大。</p>
+<p>当输入电压低于转换器工作要求，或者达到限流、欠压保护等条件时，输出不再能够维持3.3V。</p>
+<h3>状态四：主电源恢复</h3>
+<p>D1重新承担主要供电任务，R1与D2重新为超级电容充电。</p>
+<p>此时必须检查主电源能否同时承担负载电流与超级电容充电电流。</p>
+<h2>超级电容储存多少能量？</h2>
+<p>电容储能公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E=\frac{1}{2}CV^2
+</annotation></semantics></math></span></p>
+<p class="eq">当C=1F、V=4.7V时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>1</mn><mo>×</mo><msup><mn>4.7</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E=\frac{1}{2}\times1\times4.7^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>E</mi><mo>=</mo><mn>11.045</mn><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E=11.045J}
+</annotation></semantics></math></span></p>
+<p>但这11.045J不能全部用于负载供电，因为转换器存在最低工作电压。</p>
+<h2>实际可利用的理论储能</h2>
+<p>假设超级电容从4.7V放电至2.5V：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>u</mi><mi>s</mi><mi>a</mi><mi>b</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><mrow><mo form="prefix" stretchy="true">(</mo><msubsup><mi>V</mi><mi>H</mi><mn>2</mn></msubsup><mo>−</mo><msubsup><mi>V</mi><mi>L</mi><mn>2</mn></msubsup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+E_{usable}=\frac{1}{2}C(V_H^2-V_L^2)
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>u</mi><mi>s</mi><mi>a</mi><mi>b</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo form="prefix" stretchy="true">(</mo><msup><mn>4.7</mn><mn>2</mn></msup><mo>−</mo><msup><mn>2.5</mn><mn>2</mn></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+E_{usable}=\frac{1}{2}(4.7^2-2.5^2)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mrow><mi>u</mi><mi>s</mi><mi>a</mi><mi>b</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>7.92</mn><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_{usable}=7.92J}
+</annotation></semantics></math></span></p>
+<p>因此，本例理论可释放的电容储能为7.92J。</p>
+<p>考虑85%的假设综合供电效率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>7.92</mn><mo>×</mo><mn>0.85</mn><mo>=</mo><mn>6.732</mn><mi>J</mi></mrow><annotation encoding="application/x-tex">
+E_{out}=7.92\times0.85=6.732J
+</annotation></semantics></math></span></p>
+<p>这里将85%视为从储能端到负载端的简化综合效率，不单独重复扣除D3损耗。</p>
+<h2>掉电保持时间计算</h2>
+<p>负载功率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>3.3</mn><mo>×</mo><mn>0.1</mn><mo>=</mo><mn>0.33</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{out}=3.3\times0.1=0.33W
+</annotation></semantics></math></span></p>
+<p>保持时间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mi>η</mi><mi>C</mi><mrow><mo form="prefix" stretchy="true">(</mo><msubsup><mi>V</mi><mi>H</mi><mn>2</mn></msubsup><mo>−</mo><msubsup><mi>V</mi><mi>L</mi><mn>2</mn></msubsup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mn>2</mn><msub><mi>V</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><msub><mi>I</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{\eta C(V_H^2-V_L^2)}
+{2V_{out}I_{out}}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>0.85</mn><mo>×</mo><mn>1</mn><mo>×</mo><mrow><mo form="prefix" stretchy="true">(</mo><msup><mn>4.7</mn><mn>2</mn></msup><mo>−</mo><msup><mn>2.5</mn><mn>2</mn></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mn>2</mn><mo>×</mo><mn>3.3</mn><mo>×</mo><mn>0.1</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t=\frac{0.85\times1\times(4.7^2-2.5^2)}
+{2\times3.3\times0.1}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>t</mi><mo>≈</mo><mn>20.4</mn><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t\approx20.4s}
+</annotation></semantics></math></span></p>
+<p>TI的超级电容备用供电应用笔记也采用基于能量差、负载功率及效率的电容量计算方法，并进一步考虑内部电阻对最低放电电压的影响。</p>
+<p><strong>20.4秒是简化理论计算结果，不是实测保持时间。</strong> 实际保持时间还取决于ESR、漏电流、负载变化、转换器静态功耗及温度。</p>
+<h2>不同容量与保持时间的关系</h2>
+<figure class="data-chart" data-chart="{" charttype":"bar","xkey":"c","series":[{"datakey":"t","label":"理论保持时间","valuesuffix":"s"}><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>c</th><th>理论保持时间</th></tr></thead><tbody><tr><td>0.1F</td><td>2.04s</td></tr><tr><td>0.22F</td><td>4.49s</td></tr><tr><td>0.47F</td><td>9.59s</td></tr><tr><td>1F</td><td>20.4s</td></tr><tr><td>2F</td><td>40.8s</td></tr><tr><td>5F</td><td>102s</td></tr></tbody></table></div></details></figure>
+<p>统一假设4.7V至2.5V放电、3.3V/100mA负载、85%综合效率，不额外计入ESR等损耗。</p>
+<h2>充电限流电阻计算</h2>
+<p>超级电容完全放电时，初始充电电流最大。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mi>F</mi></msub></mrow><msub><mi>R</mi><mn>1</mn></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{CHG,max}\approx\frac{V_{IN}-V_F}{R_1}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mfrac><mrow><mn>5</mn><mo>−</mo><mn>0.3</mn></mrow><mn>47</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{CHG,max}\approx\frac{5-0.3}{47}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>H</mi><mi>G</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mn>100</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{CHG,max}\approx100mA}
+</annotation></semantics></math></span></p>
+<p>电阻初始瞬时功耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>R</mi><mn>1</mn></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi></mrow><annotation encoding="application/x-tex">
+P_{R1}=I^2R
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>R</mi><mn>1</mn></mrow></msub><mo>=</mo><msup><mn>0.1</mn><mn>2</mn></msup><mo>×</mo><mn>47</mn><mo>=</mo><mn>0.47</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P_{R1}=0.1^2\times47=0.47W
+</annotation></semantics></math></span></p>
+<p>因此建议初步采用1W等级电阻，并核实环境温度、降额曲线及充电脉冲承受能力。</p>
+<h2>超级电容充电时间</h2>
+<p>RC时间常数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi><mo>=</mo><mn>47</mn><mo>×</mo><mn>1</mn><mo>=</mo><mn>47</mn><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=RC=47\times1=47s
+</annotation></semantics></math></span></p>
+<p>在理想恒压RC充电模型中：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>充电时间</th>
+<th>充电比例</th>
+<th>电容电压</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>47s</td>
+<td>63.2%</td>
+<td>2.97V</td>
+</tr>
+<tr class="even">
+<td>94s</td>
+<td>86.5%</td>
+<td>4.06V</td>
+</tr>
+<tr class="odd">
+<td>141s</td>
+<td>95.0%</td>
+<td>4.47V</td>
+</tr>
+<tr class="even">
+<td>188s</td>
+<td>98.2%</td>
+<td>4.61V</td>
+</tr>
+<tr class="odd">
+<td>235s</td>
+<td>99.3%</td>
+<td>4.67V</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="data-chart" data-chart="{" charttype":"line","xkey":"t","xaxisscale":"linear","xaxislabel":"充电时间（s）","series":[{"da><figcaption>原文数据图</figcaption><details><summary>查看原始数据</summary><div class="table-scroll"><table><thead><tr><th>充电时间（s）</th><th>超级电容电压</th></tr></thead><tbody><tr><td>0</td><td>0V</td></tr><tr><td>23.5</td><td>1.849V</td></tr><tr><td>47</td><td>2.971V</td></tr><tr><td>70.5</td><td>3.651V</td></tr><tr><td>94</td><td>4.064V</td></tr><tr><td>117.5</td><td>4.314V</td></tr><tr><td>141</td><td>4.466V</td></tr><tr><td>188</td><td>4.614V</td></tr><tr><td>235</td><td>4.668V</td></tr></tbody></table></div></details></figure>
+<p>以4.7V作为固定充电终值的理想RC计算曲线，并非仿真或实测波形。</p>
+<p>这意味着设备刚上电后如果再次断电，超级电容可能尚未充满，实际保持时间将明显缩短。</p>
+<h2>掉电保持波形分析</h2>
+<p>概念时序波形，三个信号分别绘制，纵轴不共用比例。未执行SPICE仿真。</p>
+<ul>
+<li>VIN突然下降至0V。</li>
+<li>超级电容电压缓慢下降。</li>
+<li>Buck-Boost在有效工作区间内维持3.3V。</li>
+<li>储能不足后，VOUT下降或关闭。</li>
+<li>MCU必须在有效保持时间内完成数据保存。</li>
+</ul>
+<h2>ESR为什么特别重要？</h2>
+<p>超级电容可以简化为理想电容与ESR串联的等效模型。</p>
+<p>ESR引起的瞬时压降为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>C</mi><mi>A</mi><mi>P</mi></mrow></msub><mo>×</mo><mi>E</mi><mi>S</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}=I_{CAP}\times ESR
+</annotation></semantics></math></span></p>
+<p>假设储能电压为2.5V、输出功率为0.33W、综合效率为85%，近似输入电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>A</mi><mi>P</mi></mrow></msub><mo>≈</mo><mfrac><mn>0.33</mn><mrow><mn>2.5</mn><mo>×</mo><mn>0.85</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{CAP}\approx\frac{0.33}{2.5\times0.85}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>A</mi><mi>P</mi></mrow></msub><mo>≈</mo><mn>155</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{CAP}\approx155mA
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>假设ESR</th>
+<th>瞬时压降估算</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.1Ω</td>
+<td>15.5mV</td>
+</tr>
+<tr class="even">
+<td>0.5Ω</td>
+<td>77.6mV</td>
+</tr>
+<tr class="odd">
+<td>1Ω</td>
+<td>155mV</td>
+</tr>
+<tr class="even">
+<td>5Ω</td>
+<td>776mV</td>
+</tr>
+<tr class="odd">
+<td>10Ω</td>
+<td>1.55V</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上采用固定电流的一阶估算。ESR较大时，输入电流与端电压会相互影响，不能直接用该表精确预测实际工作状态。</p>
+<p>TI应用笔记指出，超级电容内部电阻会影响备用供电效率和最低可用放电电压。</p>
+<p><strong>容量足够，不代表放电能力足够。</strong></p>
+<h2>掉电检测电路设计</h2>
+<p>仅有储能电路还不够，MCU还需要及时知道主电源已经失效。</p>
+<p>通过分压检测隔离二极管之前的VIN，而不是检测备用供电后的3.3V。</p>
+<p>采用100kΩ与100kΩ分压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>5</mn><mo>×</mo><mfrac><mn>100</mn><mrow><mn>100</mn><mo>+</mo><mn>100</mn></mrow></mfrac><mo>=</mo><mn>2.5</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{ADC}=5\times\frac{100}{100+100}=2.5V
+</annotation></semantics></math></span></p>
+<p>如果软件将掉电判断阈值设为2.25V，则对应VIN约4.5V。</p>
+<p>工程上应检查ADC采样时间、输入阻抗、输入保护及掉电状态下的引脚注入电流。对实时性要求较高的设备，可采用比较器或电源监控芯片产生硬件中断。</p>
+<p>保存Flash / EEPROM数据</p>
+<h2>元器件选型与BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>元器件</th>
+<th>建议规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C1</td>
+<td>超级电容</td>
+<td>1F / 5.5V，低ESR型</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>充电限流电阻</td>
+<td>47Ω / 1W</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>主电源隔离二极管</td>
+<td>SS14或满足工况的低VF器件</td>
+</tr>
+<tr class="even">
+<td>D2</td>
+<td>充电隔离二极管</td>
+<td>SS14或同类器件</td>
+</tr>
+<tr class="odd">
+<td>D3</td>
+<td>备用供电二极管</td>
+<td>低VF肖特基二极管</td>
+</tr>
+<tr class="even">
+<td>U1</td>
+<td>Buck-Boost转换器</td>
+<td>TPS63802等候选方案</td>
+</tr>
+<tr class="odd">
+<td>R4、R5</td>
+<td>掉电检测分压</td>
+<td>100kΩ / 1%</td>
+</tr>
+<tr class="even">
+<td>CIN、COUT</td>
+<td>稳压器去耦电容</td>
+<td>按转换器数据手册配置</td>
+</tr>
+</tbody>
+</table></div>
+<p>本期BOM属于教学级初步选型。TPS63802的完整外围电路、最低工作电压、启动条件及限流能力需要依据实际应用进一步核实。</p>
+<p>对于高效率产品，可以使用理想二极管或专用超级电容电源管理芯片代替部分分立二极管，减少放电损耗。</p>
+<h3>PCB设计注意事项</h3>
+<p>PCB功能布局示意，非真实封装或Gerber文件。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>储能放电回路</td>
+<td>铜箔足够宽，降低寄生电阻</td>
+</tr>
+<tr class="even">
+<td>限流电阻</td>
+<td>保留散热空间</td>
+</tr>
+<tr class="odd">
+<td>超级电容</td>
+<td>注意极性、安装高度和机械固定</td>
+</tr>
+<tr class="even">
+<td>DC-DC转换器</td>
+<td>缩小高频开关电流回路</td>
+</tr>
+<tr class="odd">
+<td>输入去耦</td>
+<td>靠近转换器输入引脚</td>
+</tr>
+<tr class="even">
+<td>输出去耦</td>
+<td>按芯片稳定性要求配置</td>
+</tr>
+<tr class="odd">
+<td>ADC检测线</td>
+<td>远离SW节点及电感</td>
+</tr>
+<tr class="even">
+<td>接地</td>
+<td>保持连续参考地平面</td>
+</tr>
+<tr class="odd">
+<td>调试测试点</td>
+<td>设置VIN、VCAP、VOUT、GND测试点</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/72-1.svg" alt="图 2　超级电容掉电保持电路"></button><figcaption>图 2　超级电容掉电保持电路</figcaption></figure>
+</div>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="72" id="lab-072"><div class="eyebrow">离线交互 · 理论计算</div><h3>超级电容：可以维持供电多久？</h3><p class="equation">E = ½C(V高² − V低²)；t = ηE ÷ (V输出 × I输出)</p><form class="calc"><div class="fieldgrid"><label>电容（F）<input inputmode="decimal" max="100" min="0.01" name="c" required step="0.01" type="number" value="1"></label><label>起始电压（V）<input inputmode="decimal" max="60" min="0.1" name="hi" required step="0.1" type="number" value="4.7"></label><label>截止电压（V）<input inputmode="decimal" max="60" min="0.1" name="lo" required step="0.1" type="number" value="2.5"></label><label>输出电压（V）<input inputmode="decimal" max="60" min="0.1" name="v" required step="0.1" type="number" value="3.3"></label><label>输出电流（mA）<input inputmode="decimal" max="10000" min="0.1" name="i" required step="0.1" type="number" value="100"></label><label>综合效率（%）<input inputmode="decimal" max="100" min="1" name="eta" required step="1" type="number" value="85"></label></div><button type="reset">恢复示例值</button><output aria-live="polite">可释放储能 7.92 J · 保持 20.40 s</output></form><p class="fine">采用原文补充修正后的计算例。假设效率和负载恒定，不单独计入 ESR、漏电和老化。</p></section>

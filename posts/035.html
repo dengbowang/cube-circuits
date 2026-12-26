@@ -1,0 +1,584 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/35-0.svg" alt="图 1　Ćuk反相升降压电路"></button><figcaption>图 1　Ćuk反相升降压电路</figcaption></figure>
+<h2>什么是Ćuk电路？</h2>
+<p>Ćuk电路是一种经典的非隔离反相DC-DC变换器，由两个电感、一个能量传输电容、一个功率开关和一个整流二极管构成。</p>
+<p>它能够实现升压和降压，但经典拓扑的输出电压极性与输入电压相反。</p>
+<p>与普通反相Buck-Boost相比，Ćuk电路在输入端和输出端均具有电感滤波。在连续导通模式下，两侧电感电流均连续，有利于降低输入和输出电流纹波，适合部分对电源噪声比较敏感的应用。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电路拓扑</th>
+<th>升降压</th>
+<th>输出极性</th>
+<th>输入电流</th>
+<th>输出侧功率级电流</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Buck</td>
+<td>降压</td>
+<td>正</td>
+<td>脉冲</td>
+<td>连续</td>
+</tr>
+<tr class="even">
+<td>Boost</td>
+<td>升压</td>
+<td>正</td>
+<td>连续</td>
+<td>脉冲</td>
+</tr>
+<tr class="odd">
+<td>反相Buck-Boost</td>
+<td>升降压</td>
+<td>负</td>
+<td>脉冲</td>
+<td>脉冲</td>
+</tr>
+<tr class="even">
+<td>SEPIC</td>
+<td>升降压</td>
+<td>正</td>
+<td>连续</td>
+<td>脉冲</td>
+</tr>
+<tr class="odd">
+<td>Ćuk</td>
+<td>升降压</td>
+<td>负</td>
+<td>连续</td>
+<td>连续</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>上述电流特性基于经典非同步拓扑的CCM工作状态，输出侧功率级电流不等同于经过电容滤波后的负载电流。</p>
+<h2>标准Ćuk原理图</h2>
+<ul>
+<li>MOS管导通</li>
+<li>MOS管关断</li>
+</ul>
+<h2>正确的电气连接</h2>
+<p>定义A为MOSFET漏极开关节点，B为耦合电容右侧节点。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L1</td>
+<td>VIN与节点A之间</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>NMOS漏极接A，源极接GND</td>
+</tr>
+<tr class="odd">
+<td>Cs</td>
+<td>节点A与节点B之间</td>
+</tr>
+<tr class="even">
+<td>D1</td>
+<td>阳极接B，阴极接GND</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>节点B与VOUT之间</td>
+</tr>
+<tr class="even">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本期需要特别注意三个方向：</p>
+<ul>
+<li>L1电流参考方向：VIN流向节点A。</li>
+<li>L2电流参考方向：VOUT流向节点B。</li>
+<li>负载电流方向：GND流向VOUT。</li>
+</ul>
+<p>如果输出电容采用有极性电容，<strong>正极必须接GND，负极接负电压输出端。</strong></p>
+<h2>MOSFET导通阶段</h2>
+<p>当Q1导通时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>A</mi></msub><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+V_A\approx0
+</annotation></semantics></math></span></p>
+<p>耦合电容Cs在稳态下的平均电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{Cs}\approx V_{IN}+|V_{OUT}|
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>B</mi></msub><mo>≈</mo><mi>−</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_B\approx-(V_{IN}+|V_{OUT}|)
+</annotation></semantics></math></span></p>
+<p>D1阳极处于负电压，阴极接地，因此反向截止。</p>
+<p>输入侧电流路径：</p>
+<p>VIN → L1 → Q1 → GND。</p>
+<p>输出侧电流路径：</p>
+<p>GND → RL → VOUT → L2 → Cs → Q1 → GND。</p>
+<p>此时输入电感L1储能，Cs释放能量，输出电感L2的电流增加。</p>
+<p>MOSFET承担两个电感电流之和：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>Q</mi></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_Q=I_{L1}+I_{L2}
+</annotation></semantics></math></span></p>
+<h2>MOSFET关断阶段</h2>
+<p>当Q1关断时，两个电感的电流不能突变。</p>
+<p>D1导通，理想情况下节点B被钳位至0V。</p>
+<p>输入侧电流路径：</p>
+<p>VIN → L1 → Cs → D1 → GND。</p>
+<p>输出侧续流路径：</p>
+<p>GND → RL → VOUT → L2 → D1 → GND。</p>
+<p>L1向耦合电容补充能量，L2继续向负载供电，两个电感电流均下降。</p>
+<p>二极管承担两个电感电流之和：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_D=I_{L1}+I_{L2}
+</annotation></semantics></math></span></p>
+<p>MOSFET的理想关断电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{DS}=V_{IN}+|V_{OUT}|
+</annotation></semantics></math></span></p>
+<h2>理论开关波形</h2>
+<p>+12V输入、−12V输出、理想CCM、50%占空比的理论波形。未包含开关振铃、二极管压降及实际控制器瞬态。</p>
+<h2>教学设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>6–24V</td>
+</tr>
+<tr class="even">
+<td>输出电压</td>
+<td>−12V</td>
+</tr>
+<tr class="odd">
+<td>输出电流幅值</td>
+<td>1A</td>
+</tr>
+<tr class="even">
+<td>输出功率</td>
+<td>12W</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>300kHz</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>47μH</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>47μH</td>
+</tr>
+<tr class="even">
+<td>Cs有效容量</td>
+<td>22μF</td>
+</tr>
+<tr class="odd">
+<td>Cout有效容量</td>
+<td>100μF</td>
+</tr>
+<tr class="even">
+<td>Cout等效串联电阻</td>
+<td>假设20mΩ</td>
+</tr>
+<tr class="odd">
+<td>转换效率</td>
+<td>假设85%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>采用两个独立电感，不考虑互感。以上为教学计算条件，不是已经验证的实际电源设计。</p>
+<h2>电压转换关系</h2>
+<p>根据输入电感L1的伏秒平衡：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">
+DV_{IN}-(1-D)|V_{OUT}|=0
+</annotation></semantics></math></span></p>
+<p>得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac><mo>=</mo><mi>−</mi><mfrac><mi>D</mi><mrow><mn>1</mn><mo>−</mo><mi>D</mi></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\frac{V_{OUT}}{V_{IN}}=-\frac{D}{1-D}}
+</annotation></semantics></math></span></p>
+<p>理想占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{|V_{OUT}|}{V_{IN}+|V_{OUT}|}
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>目标输出</th>
+<th>理想占空比</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>6V</td>
+<td>−12V</td>
+<td>66.67%</td>
+</tr>
+<tr class="even">
+<td>9V</td>
+<td>−12V</td>
+<td>57.14%</td>
+</tr>
+<tr class="odd">
+<td>12V</td>
+<td>−12V</td>
+<td>50.00%</td>
+</tr>
+<tr class="even">
+<td>18V</td>
+<td>−12V</td>
+<td>40.00%</td>
+</tr>
+<tr class="odd">
+<td>24V</td>
+<td>−12V</td>
+<td>33.33%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>固定12V输入时的理想CCM转换关系。高占空比对应的理论电压不代表实际器件允许的输出范围。</p>
+<h2>电感平均电流</h2>
+<p>以6V输入、−12V/1A输出为例。</p>
+<p>理想输入功率等于输出功率：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>12</mn><mo>×</mo><mn>1</mn></mrow><mn>6</mn></mfrac><mo>=</mo><mn>2</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L1,avg}=\frac{12\times1}{6}=2A
+</annotation></semantics></math></span></p>
+<p>输出电感平均电流幅值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L2,avg}=1A
+</annotation></semantics></math></span></p>
+<p>假设转换效率为85%，平均输入电流估算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mfrac><mn>12</mn><mrow><mn>6</mn><mo>×</mo><mn>0.85</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{IN}=\frac{12}{6\times0.85}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>≈</mo><mn>2.353</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{IN}\approx2.353A}
+</annotation></semantics></math></span></p>
+<p>实际器件选型应考虑损耗引起的电流增加，而不是只采用理想电流值。</p>
+<h2>电感纹波与峰值电流</h2>
+<p>两个独立电感取相同电感值时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>=</mo><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>D</mi></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_{L1}=\Delta I_{L2}
+=\frac{V_{IN}D}{Lf_s}
+</annotation></semantics></math></span></p>
+<p>代入6V输入、66.67%占空比：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>6</mn><mo>×</mo><mn>0.6667</mn></mrow><mrow><mn>47</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>300000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{6\times0.6667}
+{47\times10^{-6}\times300000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.284</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L\approx0.284A}
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>+</mo><mn>0.142</mn><mo>=</mo><mn>2.142</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L1,peak}=2+0.142=2.142A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>+</mo><mn>0.142</mn><mo>=</mo><mn>1.142</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{L2,peak}=1+0.142=1.142A
+</annotation></semantics></math></span></p>
+<p>MOSFET峰值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>Q</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>1</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_{Q,peak}=I_{L1,peak}+I_{L2,peak}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>Q</mi><mo>,</mo><mi>p</mi><mi>e</mi><mi>a</mi><mi>k</mi></mrow></msub><mo>≈</mo><mn>3.284</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{Q,peak}\approx3.284A}
+</annotation></semantics></math></span></p>
+<p>二极管理想峰值电流也约为3.284A。</p>
+<h2>MOSFET、二极管及Cs耐压</h2>
+<p>Ćuk电路与SEPIC电路的一个重要区别是耦合电容的平均电压。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{Cs}=V_{IN}+|V_{OUT}|
+</annotation></semantics></math></span></p>
+<p>MOSFET和二极管的理想耐压应力同样约为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>t</mi><mi>r</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>+</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{stress}=V_{IN}+|V_{OUT}|
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>输入电压</th>
+<th>Cs平均电压</th>
+<th>MOSFET理想关断电压</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>6V</td>
+<td>18V</td>
+<td>18V</td>
+</tr>
+<tr class="even">
+<td>12V</td>
+<td>24V</td>
+<td>24V</td>
+</tr>
+<tr class="odd">
+<td>24V</td>
+<td>36V</td>
+<td>36V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>SEPIC与Ćuk耦合电容耐压对比</h3>
+<p>24V输入，输出电压幅值12V</p>
+<p>Ćuk耦合电容的理论平均电压比同工况SEPIC高50%。实际耐压选型还需要考虑纹波、浪涌及降额。</p>
+<h2>耦合电容交流电流</h2>
+<p>忽略电感电流纹波时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msqrt><mfrac><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></msqrt></mrow><annotation encoding="application/x-tex">
+I_{Cs,RMS}\approx I_{OUT}
+\sqrt{\frac{|V_{OUT}|}{V_{IN}}}
+</annotation></semantics></math></span></p>
+<p>6V输入时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>1</mn><mo>×</mo><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">
+I_{Cs,RMS}\approx1\times\sqrt{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>C</mi><mi>s</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>1.414</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{Cs,RMS}\approx1.414A}
+</annotation></semantics></math></span></p>
+<p>耦合电容电压纹波：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mi>D</mi></mrow><mrow><msub><mi>C</mi><mi>s</mi></msub><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cs}\approx
+\frac{I_{OUT}D}{C_sf_s}
+</annotation></semantics></math></span></p>
+<p>代入22μF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>C</mi><mi>s</mi></mrow></msub><mo>≈</mo><mn>101</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{Cs}\approx101mV
+</annotation></semantics></math></span></p>
+<p>因此Cs既要承受较高的直流电压，也要承受较大的交流电流。</p>
+<h2>输出电压纹波计算</h2>
+<p>Ćuk的输出端具有串联电感，因此输出电容主要承担电感纹波电流。</p>
+<p>理想电容充放电引起的纹波为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub></mrow><mrow><mn>8</mn><msub><mi>f</mi><mi>s</mi></msub><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C\approx
+\frac{\Delta I_{L2}}{8f_sC_{OUT}}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>0.284</mn><mrow><mn>8</mn><mo>×</mo><mn>300000</mn><mo>×</mo><mn>100</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta V_C=
+\frac{0.284}
+{8\times300000\times100\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mi>C</mi></msub><mo>≈</mo><mn>1.18</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_C\approx1.18mV
+</annotation></semantics></math></span></p>
+<p>假设输出电容ESR为20mΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mn>2</mn></mrow></msub><mo>×</mo><mi>E</mi><mi>S</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx
+\Delta I_{L2}\times ESR
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>≈</mo><mn>5.68</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{ESR}\approx5.68mV
+</annotation></semantics></math></span></p>
+<p>两项峰峰值直接相加，可得到简化的保守估算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≲</mo><mn>6.86</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+\Delta V_{OUT}\lesssim6.86mV
+</annotation></semantics></math></span></p>
+<p>这不是精确的实际纹波值，也不包含ESL、开关尖峰、布局寄生参数及控制环路影响。</p>
+<h2>实际应用芯片及器件选型</h2>
+<p>集成功率开关的DC-DC转换器，支持Boost、SEPIC和反相转换应用。</p>
+<h3>60V / 1A</h3>
+<p>LT8330支持正负输出电压反馈，工作输入范围为3–40V。ADI提供了4–36V输入转−12V输出的Ćuk参考电路。</p>
+<p><strong>注意：LT8330的1A是内部功率开关的规格，不是负载输出电流。</strong> 本期教学方案的理论开关峰值电流超过3A，因此不能直接使用LT8330实现本期全部设计指标。</p>
+<p>TI提供了基于LM5022的Ćuk电源参考设计PMP8639，采用外置功率开关，适合研究更高功率的反相电源及环路补偿。</p>
+<p>PMP8639的输入范围为32–40V，不能直接视为本期6–24V输入方案。</p>
+<h3>教学BOM与选型方向</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>器件</th>
+<th>初步选型建议</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>PWM控制器</td>
+<td>支持反相输出反馈的外置MOS控制方案</td>
+</tr>
+<tr class="even">
+<td>Q1</td>
+<td>N沟道MOSFET</td>
+<td>初步考虑60V等级</td>
+</tr>
+<tr class="odd">
+<td>D1</td>
+<td>肖特基二极管</td>
+<td>初步考虑60V/5A等级</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>功率电感</td>
+<td>47μH，初步考虑4A饱和电流等级</td>
+</tr>
+<tr class="odd">
+<td>L2</td>
+<td>功率电感</td>
+<td>47μH，初步考虑2.5A饱和电流等级</td>
+</tr>
+<tr class="even">
+<td>Cs</td>
+<td>能量传输电容</td>
+<td>63V等级，有效容量22μF</td>
+</tr>
+<tr class="odd">
+<td>Cin</td>
+<td>输入滤波电容</td>
+<td>50V等级</td>
+</tr>
+<tr class="even">
+<td>Cout</td>
+<td>输出滤波电容</td>
+<td>25V等级，有效容量100μF</td>
+</tr>
+<tr class="odd">
+<td>Rsense</td>
+<td>电流采样电阻</td>
+<td>根据控制器限流阈值计算</td>
+</tr>
+<tr class="even">
+<td>FB网络</td>
+<td>负电压反馈</td>
+<td>采用芯片支持的负电压检测方案</td>
+</tr>
+<tr class="odd">
+<td>COMP网络</td>
+<td>环路补偿</td>
+<td>根据Ćuk功率级模型设计</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实际设计需要进一步审核器件温升、输入浪涌、峰值限流、磁芯损耗和环路稳定性。</p>
+<h3>典型应用场景</h3>
+<p>Ćuk电路尤其适合需要负电源且希望降低输入输出纹波的应用，例如运算放大器负电源、模拟信号调理电路、ADC外围模拟供电、工业传感器以及部分音频和仪器仪表电路。</p>
+<p>对于高精度模拟电路，仍可能需要后级滤波或负电压LDO，不能仅凭Ćuk拓扑就认定电源噪声满足要求。</p>
+<h2>高频换流回路布局</h2>
+<p>PCB布局概念图。红色虚线表示Q1、Cs、D1及公共地构成的主要高频换流区域。不是实际生产PCB。</p>
+<p>Ćuk虽然具有连续的输入输出电感电流，但内部MOSFET与二极管之间仍然存在高频换流过程。因此不能忽略开关节点面积和高频电流回路。</p>
+<h2>八项工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确设计方法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输出电解电容接反</td>
+<td>正极接GND，负极接−VOUT</td>
+</tr>
+<tr class="even">
+<td>二极管方向错误</td>
+<td>阳极接B，阴极接GND</td>
+</tr>
+<tr class="odd">
+<td>Cs耐压只按输入电压选</td>
+<td>按VIN+输出电压幅值审核</td>
+</tr>
+<tr class="even">
+<td>MOS管电流只按输出电流选</td>
+<td>计算两个电感电流之和</td>
+</tr>
+<tr class="odd">
+<td>普通正反馈电路直接检测负电压</td>
+<td>采用支持负电压的反馈结构</td>
+</tr>
+<tr class="even">
+<td>高频换流回路过大</td>
+<td>Q1、Cs、D1紧凑布局</td>
+</tr>
+<tr class="odd">
+<td>忽略环路稳定性</td>
+<td>分析高阶功率级及右半平面零点</td>
+</tr>
+<tr class="even">
+<td>示波器地夹接负输出端</td>
+<td>普通接地示波器地夹接系统GND</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>最后一项尤其重要：使用普通保护接地式台式示波器测量负电源时，如果系统GND已经与保护地相连，再将示波器地夹接到−VOUT，可能直接短路负电源。测量浮动开关节点时，应使用适当的差分探头。</p>
+<h3>+12V</h3>
+<p>Cs平均电压约等于VIN。</p>
+<h3>−12V</h3>
+<p>Cs平均电压约等于VIN+输出电压幅值。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>SEPIC</th>
+<th>Ćuk</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输出极性</td>
+<td>正</td>
+<td>负</td>
+</tr>
+<tr class="even">
+<td>功率开关数量</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>电感数量</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>输入侧电感电流</td>
+<td>连续</td>
+<td>连续</td>
+</tr>
+<tr class="odd">
+<td>输出侧功率级电流</td>
+<td>脉冲</td>
+<td>连续</td>
+</tr>
+<tr class="even">
+<td>Cs平均电压</td>
+<td>VIN</td>
+<td>VIN+输出幅值</td>
+</tr>
+<tr class="odd">
+<td>典型用途</td>
+<td>正电压升降压</td>
+<td>负电压升降压</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>本期核心结论：Ćuk电路通过串联能量传输电容和两个电感实现反相升降压，其主要优势是输入输出侧电流连续，而设计重点是负电压极性、耦合电容耐压、开关电流应力和环路稳定性。</strong></p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/35-1.svg" alt="图 2　Ćuk反相升降压电路"></button><figcaption>图 2　Ćuk反相升降压电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/35-2.svg" alt="图 3　Ćuk反相升降压电路"></button><figcaption>图 3　Ćuk反相升降压电路</figcaption></figure>
+</div>

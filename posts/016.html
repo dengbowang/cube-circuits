@@ -1,0 +1,205 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/16.svg" alt="三极管基极电阻选型 · 补绘示意图"></button><figcaption>三极管基极电阻选型 · 补绘示意图</figcaption></figure>
+<h2>基极电阻有什么作用？</h2>
+<p>NPN双极型晶体管作为开关使用时，需要通过基极提供驱动电流，使三极管进入预期的导通状态。</p>
+<p>基极电阻主要用于限制控制端输出电流、设置基极驱动电流，并降低GPIO及三极管因过大电流而损坏的风险。</p>
+<p>基极电阻过大，可能导致三极管无法充分饱和；基极电阻过小，则可能使GPIO输出电流过大，增加功耗及饱和存储效应。</p>
+<p>因此，基极电阻不能仅凭经验固定选择1kΩ、4.7kΩ或者10kΩ。</p>
+<h2>经典应用电路</h2>
+<p>本例使用3.3V MCU GPIO，通过2N3904控制5V电阻性负载。</p>
+<p>电路连接：</p>
+<ul>
+<li>GPIO经过基极限流电阻RB连接Q1基极。</li>
+<li>基极通过100kΩ下拉电阻RPD连接GND。</li>
+<li>Q1发射极连接GND。</li>
+<li>Q1集电极通过470Ω负载电阻连接5V电源。</li>
+<li>MCU与负载电源共地。</li>
+</ul>
+<h2>为什么不能直接使用hFE计算？</h2>
+<p>数据手册中的直流电流增益hFE通常是在指定的集电极电流、集电极发射极电压和温度条件下测得的。</p>
+<p>它主要描述正向放大区的电流关系。</p>
+<p>开关电路则希望三极管进入饱和区，降低集电极发射极导通压降。因此应根据数据手册的饱和特性选择合适的强制电流增益。</p>
+<p>强制电流增益定义为：</p>
+<p class="eq">βforced = IC / IB</p>
+<p>本例选择10作为初步设计目标，但它并非所有三极管的通用固定值。</p>
+<h2>标称工况计算</h2>
+<p>设计假设：</p>
+<p class="eq">VCC = 5V</p>
+<p class="eq">VOH = 3.3V</p>
+<p class="eq">VBE(sat) = 0.8V</p>
+<p class="eq">VCE(sat) = 0.2V</p>
+<p class="eq">RL = 470Ω</p>
+<p class="eq">RPD = 100kΩ</p>
+<p class="eq">目标强制电流增益 = 10</p>
+<p>负载电流：</p>
+<p class="eq">IC = (5 − 0.2) / 470 ≈ 10.21mA</p>
+<p>目标基极电流：</p>
+<p class="eq">IB = 10.21 / 10 ≈ 1.021mA</p>
+<p>下拉电阻电流：</p>
+<p class="eq">IPD = 0.8 / 100000 = 8μA</p>
+<p>基极电阻初步最大值：</p>
+<p class="eq">RB = (3.3 − 0.8) / (1.021mA + 8μA)</p>
+<p>计算结果约为2.43kΩ。</p>
+<p>按照标称工况，可以初步选择2.2kΩ。</p>
+<h2>最坏工况计算</h2>
+<p>假设设计要求：</p>
+<ul>
+<li>5V电源允许±5%波动。</li>
+<li>470Ω负载电阻容差为±1%。</li>
+<li>GPIO最低保证高电平为2.9V。</li>
+<li>最高基极发射极饱和电压按0.95V估算。</li>
+<li>设计强制电流增益仍取10。</li>
+</ul>
+<p>为保守估算最大负载电流，暂时忽略三极管导通压降：</p>
+<p class="eq">ICmax = 5.25 / (470 × 0.99) ≈ 11.28mA</p>
+<p>所需基极电流：</p>
+<p class="eq">IBmin = 11.28 / 10 ≈ 1.128mA</p>
+<p>假设下拉电阻容差为±1%，最大下拉电流：</p>
+<p class="eq">IPDmax = 0.95 / 99000 ≈ 9.60μA</p>
+<p>允许的基极电阻实际最大值：</p>
+<p class="eq">RBmax = (2.9 − 0.95) / (1.128mA + 9.60μA)</p>
+<p>计算结果约为1.714kΩ。</p>
+<p>若基极电阻容差为±1%，其标称阻值应不超过约1.697kΩ。</p>
+<p>因此可以初步选择1.6kΩ。</p>
+<p>这里的2.9V、0.95V等数值属于设计假设，实际产品必须根据所选MCU和三极管的数据手册重新核对。</p>
+<h2>检查GPIO最大输出电流</h2>
+<p>基极电阻不能无限减小。</p>
+<p>假设GPIO最高输出电压为3.6V，最低基极发射极电压为0.6V，1.6kΩ电阻容差为±1%。</p>
+<p class="eq">IGPIOmax = (3.6 − 0.6) / (1600 × 0.99)</p>
+<p>计算结果约为1.89mA。</p>
+<p>若系统规定GPIO驱动电流不超过4mA，则本例满足该假设约束。</p>
+<p>还需要检查MCU单引脚、端口组及整颗芯片的累计电流限制。</p>
+<h2>PCB设计注意事项</h2>
+<p>基极限流电阻应尽量靠近三极管。基极下拉电阻应连接至可靠的发射极参考地。</p>
+<p>负载回流路径应合理规划，避免与敏感模拟信号共用高阻抗地线。</p>
+<p>高速开关应用需要考虑三极管饱和存储时间，不能只根据静态导通压降选型。</p>
+<p>驱动继电器、电磁阀等感性负载时，需要另外设计续流或钳位保护。</p>
+<h2>工程结论</h2>
+<p>基极电阻选型的正确流程：</p>
+<p>先确定最大负载电流，再确定目标强制电流增益，计算最低基极驱动电流，最后结合GPIO输出电压、电阻容差、温度变化和最大驱动能力确定阻值范围。</p>
+<p>本例标称工况可以初步选择2.2kΩ，但考虑假设的最坏工况后，1.6kΩ更符合设计目标。</p>
+<p>以上全部数值属于理论计算和设计假设，尚未进行SPICE仿真或硬件实测。</p>
+<p>参考资料：onsemi 2N3904官方数据手册，重点阅读饱和电压测试条件、典型饱和特性曲线及温度特性。</p>
+<p>https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf</p>
+<ul>
+<li>1kΩ</li>
+<li>1.6kΩ</li>
+<li>2.2kΩ</li>
+<li>4.7kΩ</li>
+<li>10kΩ</li>
+</ul>
+<ul>
+<li>标称工况</li>
+<li>最坏工况</li>
+</ul>
+<ul>
+<li>低电平</li>
+<li>高电平</li>
+</ul>
+<h3>元器件清单</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>型号或参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1</td>
+<td>2N3904</td>
+<td>NPN低端开关</td>
+</tr>
+<tr class="even">
+<td>RB</td>
+<td>1.6kΩ / 1%</td>
+<td>基极限流</td>
+</tr>
+<tr class="odd">
+<td>RPD</td>
+<td>100kΩ / 1%</td>
+<td>默认关断</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>470Ω / 1% / 0.25W</td>
+<td>电阻性负载</td>
+</tr>
+<tr class="odd">
+<td>VCC</td>
+<td>5V</td>
+<td>负载电源</td>
+</tr>
+<tr class="even">
+<td>MCU</td>
+<td>3.3V GPIO</td>
+<td>控制信号</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>为什么不能直接用hFE？</h2>
+<p>onsemi的2N3904官方数据手册分别提供了正向电流增益曲线、集电极发射极饱和压降曲线以及基极发射极饱和电压曲线。其中典型饱和特性曲线采用强制电流增益10的测试条件，并展示不同温度下的变化。</p>
+<p>因此，放大电路中的hFE与开关设计中的强制电流增益不能直接混用。</p>
+<p>三极管输出特性定性示意。不同曲线对应不同基极电流，不是2N3904实测数据。</p>
+<h2>不同阻值有什么区别？</h2>
+<p>在3.3V GPIO、0.8V基极压降、100kΩ下拉电阻及10.21mA目标负载电流条件下：</p>
+<p>不同基极电阻对应的理论基极电流</p>
+<p>本例最低目标基极电流：1.021mA。橙色表示未达到设计目标，不等于一定无法饱和。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>基极电阻</th>
+<th>强制增益计算值</th>
+<th>标称工况判断</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1kΩ</td>
+<td>4.10</td>
+<td>驱动充足，检查过驱动</td>
+</tr>
+<tr class="even">
+<td>1.6kΩ</td>
+<td>6.57</td>
+<td>满足设计目标</td>
+</tr>
+<tr class="odd">
+<td>2.2kΩ</td>
+<td>9.05</td>
+<td>满足设计目标</td>
+</tr>
+<tr class="even">
+<td>4.7kΩ</td>
+<td>19.49</td>
+<td>未达到设计目标</td>
+</tr>
+<tr class="odd">
+<td>10kΩ</td>
+<td>42.20</td>
+<td>未达到设计目标</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>基极电阻计算公式</h2>
+<p>考虑基极下拉电阻时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>B</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>E</mi></mrow></msub></mrow><msub><mi>R</mi><mi>B</mi></msub></mfrac><mo>−</mo><mfrac><msub><mi>V</mi><mrow><mi>B</mi><mi>E</mi></mrow></msub><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_B=\frac{V_{OH}-V_{BE}}{R_B}
+-\frac{V_{BE}}{R_{PD}}
+</annotation></semantics></math></span></p>
+<p>基极电阻最大允许值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>B</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>H</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>E</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub></mrow><mrow><mfrac><msub><mi>I</mi><mrow><mi>C</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><msub><mi>β</mi><mrow><mi>f</mi><mi>o</mi><mi>r</mi><mi>c</mi><mi>e</mi><mi>d</mi></mrow></msub></mfrac><mo>+</mo><mfrac><msub><mi>V</mi><mrow><mi>B</mi><mi>E</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mfrac></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{B,max}=
+\frac{V_{OH,min}-V_{BE,max}}
+{\frac{I_{C,max}}{\beta_{forced}}+
+\frac{V_{BE,max}}{R_{PD,min}}}
+</annotation></semantics></math></span></p>
+<p>同时，GPIO最大驱动电流决定了基极电阻的最小允许值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>B</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>H</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>B</mi><mi>E</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow><msub><mi>I</mi><mrow><mi>G</mi><mi>P</mi><mi>I</mi><mi>O</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+R_{B,min}=
+\frac{V_{OH,max}-V_{BE,min}}
+{I_{GPIO,max}}
+</annotation></semantics></math></span></p>
+<p>最终选择的电阻应在考虑容差后同时满足上下限要求。</p>

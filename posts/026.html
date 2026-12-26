@@ -1,0 +1,493 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/26-0.svg" alt="图 1　MOSFET开关损耗"></button><figcaption>图 1　MOSFET开关损耗</figcaption></figure>
+<h2>MOSFET为什么会发热？</h2>
+<p>理想开关只有完全导通和完全关断两种状态。</p>
+<p>完全导通时，开关两端电压为零；完全关断时，流过开关的电流为零。因此理想开关本身不会消耗功率。</p>
+<p>但实际MOSFET并不是理想开关，它具有导通电阻、寄生电容、栅极电荷，而且开通和关断都需要时间。</p>
+<p>MOSFET的主要损耗来源包括：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>损耗类型</th>
+<th>产生原因</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>导通损耗</td>
+<td>漏源导通电阻产生焦耳热</td>
+</tr>
+<tr class="even">
+<td>开关交叠损耗</td>
+<td>开关过程中电压和电流同时存在</td>
+</tr>
+<tr class="odd">
+<td>输出电容相关损耗</td>
+<td>Coss储能及充放电过程</td>
+</tr>
+<tr class="even">
+<td>反向恢复相关损耗</td>
+<td>体二极管或续流二极管反向恢复</td>
+</tr>
+<tr class="odd">
+<td>栅极驱动损耗</td>
+<td>栅极反复充放电，主要分布于驱动回路</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>在高频硬开关应用中，不能仅凭导通电阻判断MOSFET的效率和温升。</p>
+<h2>经典应用电路</h2>
+<p>本期采用N沟道MOSFET低端感性负载PWM驱动电路，分析开通与关断过程中的损耗。</p>
+<ul>
+<li>完全导通</li>
+<li>开关过渡</li>
+<li>完全关断</li>
+</ul>
+<h3>电气连接定义</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>感性负载</td>
+<td>一端接24V，另一端接SW</td>
+</tr>
+<tr class="even">
+<td>Q1漏极D</td>
+<td>接SW</td>
+</tr>
+<tr class="odd">
+<td>Q1源极S</td>
+<td>接GND</td>
+</tr>
+<tr class="even">
+<td>Q1栅极G</td>
+<td>通过Rg接驱动器输出</td>
+</tr>
+<tr class="odd">
+<td>Rgs</td>
+<td>连接栅极与源极</td>
+</tr>
+<tr class="even">
+<td>D1续流二极管</td>
+<td>阳极接SW，阴极接24V</td>
+</tr>
+<tr class="odd">
+<td>驱动器参考地</td>
+<td>接MOSFET源极参考地</td>
+</tr>
+<tr class="even">
+<td>输入去耦电容</td>
+<td>连接24V与GND</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>D1必须反向并联在感性负载两端。正常导通时D1反偏，MOSFET关断时D1提供续流路径。</p>
+<h2>导通损耗如何计算？</h2>
+<p>MOSFET充分导通后，可以近似看成一个小电阻。</p>
+<p>其瞬时导通功耗为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msubsup><mi>I</mi><mi>D</mi><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P=I_D^2R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p>当PWM控制下的导通电流近似恒定时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>c</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow></msub><mo>=</mo><msubsup><mi>I</mi><mi>D</mi><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mi>D</mi></mrow><annotation encoding="application/x-tex">
+P_{cond}=I_D^2R_{DS(on)}D
+</annotation></semantics></math></span></p>
+<p>其中：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ID</td>
+<td>导通期间漏极电流</td>
+</tr>
+<tr class="even">
+<td>RDS(on)</td>
+<td>对应栅极电压及结温下的导通电阻</td>
+</tr>
+<tr class="odd">
+<td>D</td>
+<td>PWM占空比</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对于存在明显电流纹波的应用，应使用完整周期的有效值电流计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>c</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow></msub><mo>=</mo><msubsup><mi>I</mi><mrow><mi>D</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{cond}=I_{D,RMS}^2R_{DS(on)}
+</annotation></semantics></math></span></p>
+<p>有效值计算若已经包含关断时间，则不应再次乘以占空比。</p>
+<h2>开关损耗是如何产生的？</h2>
+<p>MOSFET开通和关断时，漏源电压与漏极电流并不会瞬间完成变化。</p>
+<p>瞬时功率为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mi>D</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+p(t)=V_{DS}(t)I_D(t)
+</annotation></semantics></math></span></p>
+<p>单次开关过程中消耗的能量为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mo>∫</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mi>D</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">
+E=\int V_{DS}(t)I_D(t)\,dt
+</annotation></semantics></math></span></p>
+<p>每秒开关次数越多，重复消耗的能量通常也越多。</p>
+<p>感性负载硬开关理论波形。过渡时间经过放大，忽略二极管压降、反向恢复及寄生振荡，非实测数据。</p>
+<p>蓝色曲线表示漏源电压VDS，绿色曲线表示漏极电流ID，红色曲线表示两者乘积。</p>
+<p>开通期间，漏极电流上升、漏源电压下降；关断期间，漏源电压上升、漏极电流下降。</p>
+<p>红色功率曲线下方的面积代表开关过程中消耗的能量。</p>
+<p>平均开关损耗为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>E</mi><mrow><mi>o</mi><mi>n</mi></mrow></msub><mo>+</mo><msub><mi>E</mi><mrow><mi>o</mi><mi>f</mi><mi>f</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{sw}=(E_{on}+E_{off})f_{sw}
+</annotation></semantics></math></span></p>
+<p>对于近似三角形的硬开关功率波形，可以使用简化公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>≈</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><msub><mi>I</mi><mi>D</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>t</mi><mrow><mi>o</mi><mi>n</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>o</mi><mi>f</mi><mi>f</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{sw}\approx\frac12 V_{DS}I_D(t_{on}+t_{off})f_{sw}}
+</annotation></semantics></math></span></p>
+<p>其中ton和toff指有效开关交叠时间，而不是整个PWM导通时间和关断时间，也不应不加判断地套用数据手册中的延迟时间。</p>
+<p>该公式适用于特定的硬开关近似条件，不是所有开关拓扑的通用精确公式。</p>
+<h2>实际工程参数计算实例</h2>
+<p>假设设计一块24V感性负载PWM驱动板。</p>
+<p>以下参数均为教学假设，不对应某个已实测的MOSFET型号。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电源电压</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>导通期间电流</td>
+<td>5A</td>
+</tr>
+<tr class="odd">
+<td>工作温度下导通电阻</td>
+<td>10mΩ</td>
+</tr>
+<tr class="even">
+<td>PWM占空比</td>
+<td>50%</td>
+</tr>
+<tr class="odd">
+<td>开关频率</td>
+<td>100kHz</td>
+</tr>
+<tr class="even">
+<td>有效开通交叠时间</td>
+<td>50ns</td>
+</tr>
+<tr class="odd">
+<td>有效关断交叠时间</td>
+<td>50ns</td>
+</tr>
+<tr class="even">
+<td>总栅极电荷Qg</td>
+<td>30nC</td>
+</tr>
+<tr class="odd">
+<td>栅极驱动电压</td>
+<td>10V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>导通损耗</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>c</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow></msub><mo>=</mo><msup><mn>5</mn><mn>2</mn></msup><mo>×</mo><mn>0.01</mn><mo>×</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">
+P_{cond}=5^2\times0.01\times0.5
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>c</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow></msub><mo>=</mo><mn>0.125</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{cond}=0.125W}
+</annotation></semantics></math></span></p>
+<h3>开关损耗</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>24</mn><mo>×</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">
+P_{sw}=\frac12\times24\times5
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>×</mi><mrow><mo form="prefix" stretchy="true">(</mo><mn>50</mn><mo>+</mo><mn>50</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>×</mo><msup><mn>10</mn><mn>5</mn></msup></mrow><annotation encoding="application/x-tex">
+\times(50+50)\times10^{-9}\times10^5
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mn>0.6</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{sw}=0.6W}
+</annotation></semantics></math></span></p>
+<h3>MOSFET主要损耗合计</h3>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>0.125</mn><mo>+</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">
+P_{MOS}\approx0.125+0.6
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>0.725</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{MOS}\approx0.725W}
+</annotation></semantics></math></span></p>
+<h3>MOSFET主要损耗构成</h3>
+<p>仅包含导通损耗和简化开关交叠损耗，不包含全部寄生效应。</p>
+<p>这个计算说明，即使MOSFET的导通电阻只有10mΩ，开关损耗仍然可能远大于导通损耗。</p>
+<p>本例中，开关损耗约为导通损耗的4.8倍。</p>
+<h2>PWM频率对发热有什么影响？</h2>
+<p>假设电压、电流、占空比及开关交叠时间保持不变。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>PWM频率</th>
+<th>导通损耗</th>
+<th>开关损耗</th>
+<th>合计</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1kHz</td>
+<td>0.125W</td>
+<td>0.006W</td>
+<td>0.131W</td>
+</tr>
+<tr class="even">
+<td>10kHz</td>
+<td>0.125W</td>
+<td>0.060W</td>
+<td>0.185W</td>
+</tr>
+<tr class="odd">
+<td>20kHz</td>
+<td>0.125W</td>
+<td>0.120W</td>
+<td>0.245W</td>
+</tr>
+<tr class="even">
+<td>50kHz</td>
+<td>0.125W</td>
+<td>0.300W</td>
+<td>0.425W</td>
+</tr>
+<tr class="odd">
+<td>100kHz</td>
+<td>0.125W</td>
+<td>0.600W</td>
+<td>0.725W</td>
+</tr>
+<tr class="even">
+<td>200kHz</td>
+<td>0.125W</td>
+<td>1.200W</td>
+<td>1.325W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>在其他条件不变时，开关频率提高一倍，开关交叠损耗也近似提高一倍。</p>
+<p>实际电路中的电感纹波、器件温度及开关速度可能随频率变化，因此不能将这条理论曲线直接视为实测结果。</p>
+<h2>栅极驱动损耗</h2>
+<p>MOSFET每次开通都需要给栅极充电，每次关断都需要释放栅极电荷。</p>
+<p>驱动电源提供的平均功率可以近似计算为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>g</mi><mi>a</mi><mi>t</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>V</mi><mrow><mi>d</mi><mi>r</mi><mi>i</mi><mi>v</mi><mi>e</mi></mrow></msub><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{gate}=Q_gV_{drive}f_{sw}
+</annotation></semantics></math></span></p>
+<p>代入本期参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>g</mi><mi>a</mi><mi>t</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>30</mn><mi>n</mi><mi>C</mi><mo>×</mo><mn>10</mn><mi>V</mi><mo>×</mo><mn>100</mn><mi>k</mi><mi>H</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">
+P_{gate}=30nC\times10V\times100kHz
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>g</mi><mi>a</mi><mi>t</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>0.03</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{gate}=0.03W}
+</annotation></semantics></math></span></p>
+<p>平均栅极充电电流为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>g</mi><mi>a</mi><mi>t</mi><mi>e</mi><mo>,</mo><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mn>3</mn><mi>m</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{gate,avg}=Q_gf_{sw}=3mA
+</annotation></semantics></math></span></p>
+<p>注意：这3mA是平均充电电流，不是峰值驱动电流。</p>
+<p>栅极驱动能量主要消耗在驱动器输出级、外部栅极电阻和MOSFET内部栅极电阻中，不能将全部驱动功耗直接计入MOSFET结温计算。</p>
+<h2>栅极电阻为什么会影响开关损耗？</h2>
+<p>栅极电阻会限制栅极充放电电流，进而影响MOSFET的开关速度。</p>
+<p>交叠时间较短，开关损耗通常较小。</p>
+<p>交叠时间较长，开关损耗通常较大。</p>
+<p>在其他条件相同的情况下，增大栅极电阻通常会降低开关速度、增加开关交叠损耗。</p>
+<p>但是栅极电阻也不能无限减小。过快的开关速度可能带来漏源电压尖峰、寄生振荡、EMI及米勒误导通等问题。</p>
+<p>工程设计需要在开关损耗、可靠性和电磁兼容之间取得平衡。</p>
+<h2>如何计算MOSFET结温？</h2>
+<p>稳态条件下，可以使用简化热阻模型：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><msub><mi>P</mi><mrow><mi>M</mi><mi>O</mi><mi>S</mi></mrow></msub><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+T_J=T_A+P_{MOS}R_{\theta JA}
+</annotation></semantics></math></span></p>
+<p>假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>环境温度TA</td>
+<td>40°C</td>
+</tr>
+<tr class="even">
+<td>有效结到环境热阻</td>
+<td>60°C/W</td>
+</tr>
+<tr class="odd">
+<td>MOSFET主要损耗</td>
+<td>0.725W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>计算得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>40</mn><mo>+</mo><mn>0.725</mn><mo>×</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">
+T_J=40+0.725\times60
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>83.5</mn><mi>°</mi><mi>C</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{T_J\approx83.5°C}
+</annotation></semantics></math></span></p>
+<p>如果将开关频率提高到200kHz，在其他条件保持不变时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>40</mn><mo>+</mo><mn>1.325</mn><mo>×</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">
+T_J\approx40+1.325\times60
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>119.5</mn><mi>°</mi><mi>C</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{T_J\approx119.5°C}
+</annotation></semantics></math></span></p>
+<h3>不同开关频率下的理论结温</h3>
+<p>假设环境温度40°C、有效热阻60°C/W。理论计算，非热像仪测量结果。</p>
+<p>实际RθJA与封装、PCB铜面积、铜厚、层数、散热过孔及空气流动有关。</p>
+<p>数据手册中的热阻通常基于规定测试条件，不能直接保证实际PCB具有相同散热能力。</p>
+<p>此外，MOSFET导通电阻通常会随结温升高而增大，精确热设计还需要考虑温度与损耗之间的反馈关系。</p>
+<h2>MOSFET选型不能只看导通电阻</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>数据手册参数</th>
+<th>工程意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDS(max)</td>
+<td>漏源耐压及尖峰裕量</td>
+</tr>
+<tr class="even">
+<td>ID</td>
+<td>漏极电流能力及其限制条件</td>
+</tr>
+<tr class="odd">
+<td>RDS(on)</td>
+<td>导通损耗</td>
+</tr>
+<tr class="even">
+<td>Qg</td>
+<td>总栅极电荷</td>
+</tr>
+<tr class="odd">
+<td>Qgd</td>
+<td>米勒阶段栅极电荷</td>
+</tr>
+<tr class="even">
+<td>Coss / Eoss</td>
+<td>输出电容及储能特性</td>
+</tr>
+<tr class="odd">
+<td>Qrr</td>
+<td>体二极管反向恢复电荷</td>
+</tr>
+<tr class="even">
+<td>VGS(max)</td>
+<td>栅源电压限制</td>
+</tr>
+<tr class="odd">
+<td>SOA</td>
+<td>安全工作区域</td>
+</tr>
+<tr class="even">
+<td>RθJC / RθJA</td>
+<td>热设计参数</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>低导通电阻与低栅极电荷之间往往需要权衡。</p>
+<p>常见的硅MOSFET性能评价指标之一为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mi>O</mi><mi>M</mi><mo>=</mo><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>o</mi><mi>n</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><msub><mi>Q</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">
+FOM=R_{DS(on)}Q_g
+</annotation></semantics></math></span></p>
+<p>但FOM并不能代替完整的损耗计算。不同拓扑还需要重点考虑Qgd、Eoss和Qrr等参数。</p>
+<h2>PCB布局与散热设计</h2>
+<p>PCB布局概念示意。实际散热焊盘网络必须根据器件封装定义确定。</p>
+<p>工程设计时重点检查以下事项：</p>
+<ul>
+<li>栅极驱动器靠近MOSFET，缩短驱动回路。</li>
+<li>栅极串联电阻靠近栅极引脚。</li>
+<li>驱动回流路径尽量避免与大电流功率回路共用高阻抗走线。</li>
+<li>有Kelvin Source引脚的器件优先使用独立驱动回流。</li>
+<li>功率回路及续流回路尽量紧凑，减小寄生电感。</li>
+<li>根据封装焊盘定义设计散热铜皮及散热过孔。</li>
+<li>控制高dv/dt开关节点的铜面积，避免盲目扩大SW节点。</li>
+<li>驱动器供电去耦电容靠近供电引脚。</li>
+</ul>
+<h2>工程避坑总结</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>只计算I²R</td>
+<td>同时计算开关及其他相关损耗</td>
+</tr>
+<tr class="even">
+<td>认为PWM频率越高越好</td>
+<td>综合效率、噪声及控制性能</td>
+</tr>
+<tr class="odd">
+<td>将VGS(th)当成完全导通电压</td>
+<td>查看指定VGS下的RDS(on)</td>
+</tr>
+<tr class="even">
+<td>栅极电阻越小越好</td>
+<td>兼顾损耗、振荡及EMI</td>
+</tr>
+<tr class="odd">
+<td>忽略高温导通电阻</td>
+<td>使用工作结温下的参数</td>
+</tr>
+<tr class="even">
+<td>将所有栅极驱动功耗计入MOS管</td>
+<td>根据实际损耗分布计算</td>
+</tr>
+<tr class="odd">
+<td>直接套用数据手册热阻</td>
+<td>核对实际PCB散热条件</td>
+</tr>
+<tr class="even">
+<td>忽略续流二极管反向恢复</td>
+<td>检查开通电流尖峰及额外损耗</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>如何进行实际测试？</h2>
+<p>实际硬件验证时，应同步测量VGS、VDS和ID。</p>
+<p>使用具有足够带宽的电压探头、电流探头或合适的电流检测电路，校正电压与电流测量通道之间的时间偏差。</p>
+<p>通过示波器数学运算计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mi>D</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+p(t)=V_{DS}(t)I_D(t)
+</annotation></semantics></math></span></p>
+<p>再对开通与关断区间分别积分，得到Eon与Eoff。</p>
+<p>对于功率器件，还可以采用双脉冲测试评估指定电压、电流及驱动条件下的开关特性。</p>
+<p>本期未进行SPICE仿真、双脉冲测试或实际PCB温升测试，文中的波形、功耗和结温全部属于理论分析。</p>
+<h2>本期核心结论</h2>
+<p>MOSFET发热不仅来自导通电阻，还来自开关过程中电压与电流的交叠。</p>
+<p>在高频PWM应用中，即使导通电阻很小，开关损耗仍可能成为主要发热来源。</p>
+<p>降低开关损耗需要综合优化开关频率、MOSFET选型、栅极驱动和PCB布局，而不是简单地选择导通电阻最小的器件。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/26-1.svg" alt="图 2　MOSFET开关损耗"></button><figcaption>图 2　MOSFET开关损耗</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/26-2.svg" alt="图 3　MOSFET开关损耗"></button><figcaption>图 3　MOSFET开关损耗</figcaption></figure>
+</div>

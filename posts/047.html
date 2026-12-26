@@ -1,0 +1,428 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/47-0.svg" alt="图 1　Buck 输出过压保护电路（OVP）"></button><figcaption>图 1　Buck 输出过压保护电路（OVP）</figcaption></figure>
+<h2>什么是输出过压保护？</h2>
+<p>输出过压保护（Overvoltage Protection，简称OVP）是电源管理芯片中常见的一种保护机制。</p>
+<p>在Buck降压电路中，负载突然减小、反馈环路异常、外部电源反灌或者功率MOSFET损坏，都可能导致输出电压超过正常设定值。</p>
+<p>如果过压持续存在，可能造成MCU、传感器、通信芯片及其他后级器件损坏。</p>
+<p>过压保护通常由电压采样电路、参考电压、比较器和保护控制逻辑组成。</p>
+<p>但是，不同芯片的过压保护实现方式并不相同，常见方式包括暂时停止高侧开关、锁存关断、主动放电以及独立切断电源。</p>
+<h2>实际芯片案例：TPS54302</h2>
+<p>4.5–28V输入 · 3A同步降压转换器</p>
+<p>内部集成MOSFET及过压保护</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>参数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压范围</td>
+<td>4.5–28V</td>
+</tr>
+<tr class="even">
+<td>额定输出电流</td>
+<td>3A</td>
+</tr>
+<tr class="odd">
+<td>标称开关频率</td>
+<td>400kHz</td>
+</tr>
+<tr class="even">
+<td>高侧MOSFET导通电阻</td>
+<td>85mΩ</td>
+</tr>
+<tr class="odd">
+<td>低侧MOSFET导通电阻</td>
+<td>40mΩ</td>
+</tr>
+<tr class="even">
+<td>内部软启动时间</td>
+<td>5ms</td>
+</tr>
+<tr class="odd">
+<td>OVP触发门限</td>
+<td>108% × Vref</td>
+</tr>
+<tr class="even">
+<td>OVP解除门限</td>
+<td>104% × Vref</td>
+</tr>
+<tr class="odd">
+<td>封装</td>
+<td>SOT-23-6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>TI原厂资料显示，TPS54302内部具有过压瞬态保护（OVTP），主要用于抑制负载突然减小及故障恢复过程中产生的输出过冲。</p>
+<p>其保护逻辑为：</p>
+<ul>
+<li>FB电压超过参考电压的108%时，强制关闭高侧MOSFET。</li>
+<li>FB电压下降至参考电压的104%以下时，重新允许高侧MOSFET工作。</li>
+<li>保护比较器检测的是FB引脚电压，而不是独立检测实际VOUT。</li>
+<li>该功能不能直接等同于具有独立采样能力的锁存式过压保护。</li>
+</ul>
+<h3>同步Buck及内部OVP功能等效图</h3>
+<p>QH、QL采用理想开关等效符号。OVP比较器的门限切换、驱动逻辑、BOOT及EN外围电路均作简化，不是完整投板原理图。</p>
+<h3>电路连接说明</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cin</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="even">
+<td>QH</td>
+<td>VIN与SW之间</td>
+</tr>
+<tr class="odd">
+<td>QL</td>
+<td>SW与GND之间</td>
+</tr>
+<tr class="even">
+<td>L1</td>
+<td>SW与VOUT之间</td>
+</tr>
+<tr class="odd">
+<td>Cout</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>VOUT与FB之间</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>FB与GND之间</td>
+</tr>
+<tr class="even">
+<td>RL</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>OVP比较器</td>
+<td>检测FB电压并控制高侧开关使能</td>
+</tr>
+<tr class="even">
+<td>自举电容</td>
+<td>BOOT与SW之间</td>
+</tr>
+<tr class="odd">
+<td>EN</td>
+<td>按原厂要求设置使能条件</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>正常工作时，R1和R2组成反馈分压网络，芯片根据FB电压调整PWM控制信号，使输出电压保持在设定值附近。</p>
+<h3>状态一：正常稳压</h3>
+<p>以12V输入、5V输出为例。</p>
+<p>高侧MOSFET导通期间，电流路径为：</p>
+<p>VIN → QH → SW → L1 → 负载 → GND。</p>
+<p>高侧MOSFET关断、低侧MOSFET导通期间，电流路径为：</p>
+<p>GND → QL → SW → L1 → 负载 → GND。</p>
+<p>此时FB电压维持在内部参考电压附近。</p>
+<h3>状态二：负载突然减小</h3>
+<p>假设负载电流从3A突然下降至0.1A。</p>
+<p>电感电流不能瞬间改变，因此在控制环路尚未完成调节时，多余的电感电流会流入输出电容。</p>
+<p>电容电流满足：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><msub><mi>I</mi><mi>L</mi></msub><mo>−</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+I_C=I_L-I_{OUT}
+</annotation></semantics></math></span></p>
+<p>输出电压变化率为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><msub><mi>I</mi><mi>C</mi></msub><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{dV_{OUT}}{dt}=\frac{I_C}{C_{OUT}}
+</annotation></semantics></math></span></p>
+<p>如果电感电流明显大于负载电流，输出电压就会升高，形成瞬态过冲。</p>
+<h3>状态三：OVP触发</h3>
+<p>当FB电压超过参考电压的108%时，TPS54302强制关闭高侧MOSFET。</p>
+<p>这会阻止高侧开关继续向电感输入正常开关能量，但不会使电感电流立即归零。</p>
+<p>剩余电感能量仍可能继续流向输出端，因此实际输出电压峰值可能超过保护触发门限。</p>
+<h3>状态四：OVP解除</h3>
+<p>当FB电压下降至参考电压的104%以下时，芯片重新允许高侧MOSFET工作，正常控制环路继续调节输出。</p>
+<p>108%与104%之间形成保护迟滞区间，可以减少保护状态在门限附近反复切换。</p>
+<ul>
+<li>正常</li>
+<li>过冲</li>
+<li>保护</li>
+<li>恢复</li>
+</ul>
+<p>理论工作状态演示，不代表芯片在OVP期间低侧MOSFET的完整实际控制策略。</p>
+<h2>关键参数与计算实例</h2>
+<p>本期采用以下教学参数。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>目标输出电压</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>正常负载电流</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>参考电压计算值</td>
+<td>0.6V</td>
+</tr>
+<tr class="odd">
+<td>电感</td>
+<td>10μH</td>
+</tr>
+<tr class="even">
+<td>输出有效电容量</td>
+<td>44μF</td>
+</tr>
+<tr class="odd">
+<td>上反馈电阻R1</td>
+<td>73.2kΩ</td>
+</tr>
+<tr class="even">
+<td>下反馈电阻R2</td>
+<td>10kΩ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上是教学设计条件，并非已经验证的量产BOM。</p>
+<h2>反馈电阻计算</h2>
+<p>Buck输出电压的基本公式为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OUT}=V_{REF}
+\left(1+\frac{R_1}{R_2}\right)
+</annotation></semantics></math></span></p>
+<p>如果目标输出为5V，参考电压按0.6V计算，R2取10kΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_1=R_2\left(\frac{V_{OUT}}{V_{REF}}-1\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>10</mn><mi>k</mi><mi>Ω</mi><mo>×</mo><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>5</mn><mn>0.6</mn></mfrac><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+R_1=10k\Omega\times
+\left(\frac{5}{0.6}-1\right)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>≈</mo><mn>73.33</mn><mi>k</mi><mi>Ω</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{R_1\approx73.33k\Omega}
+</annotation></semantics></math></span></p>
+<p>选择E96标准阻值73.2kΩ，则理论输出为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>0.6</mn><mo>×</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mn>7.32</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OUT}=0.6\times(1+7.32)
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>4.992</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT}=4.992V}
+</annotation></semantics></math></span></p>
+<h2>OVP触发电压</h2>
+<p>根据原厂108%触发门限：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>F</mi><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>O</mi><mi>V</mi><mi>P</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>1.08</mn><mo>×</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{FB(OVP)}=1.08\times V_{REF}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>F</mi><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>O</mi><mi>V</mi><mi>P</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>1.08</mn><mo>×</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">
+V_{FB(OVP)}=1.08\times0.6
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>F</mi><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>O</mi><mi>V</mi><mi>P</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>0.648</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{FB(OVP)}=0.648V}
+</annotation></semantics></math></span></p>
+<p>当反馈分压网络完整时，对应的输出过压触发电压为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>O</mi><mi>V</mi><mi>P</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>0.648</mn><mo>×</mo><mn>8.32</mn></mrow><annotation encoding="application/x-tex">
+V_{OUT(OVP)}=0.648\times8.32
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>O</mi><mi>V</mi><mi>P</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>5.391</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT(OVP)}\approx5.391V}
+</annotation></semantics></math></span></p>
+<h2>OVP解除电压</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>F</mi><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>E</mi><mi>L</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>1.04</mn><mo>×</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">
+V_{FB(REL)}=1.04\times0.6
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>F</mi><mi>B</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>E</mi><mi>L</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>0.624</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{FB(REL)}=0.624V}
+</annotation></semantics></math></span></p>
+<p>对应输出电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>E</mi><mi>L</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>=</mo><mn>0.624</mn><mo>×</mo><mn>8.32</mn></mrow><annotation encoding="application/x-tex">
+V_{OUT(REL)}=0.624\times8.32
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>R</mi><mi>E</mi><mi>L</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msub><mo>≈</mo><mn>5.192</mn><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT(REL)}\approx5.192V}
+</annotation></semantics></math></span></p>
+<h2>保护迟滞电压</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>5.39136</mn><mo>−</mo><mn>5.19168</mn></mrow><annotation encoding="application/x-tex">
+\Delta V_{HYS}=5.39136-5.19168
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>V</mi><mrow><mi>H</mi><mi>Y</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>199.68</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V_{HYS}\approx199.68mV}
+</annotation></semantics></math></span></p>
+<p>这个迟滞值对应的是理论输出侧电压差，并不代表实际输出纹波幅度。</p>
+<h2>为什么负载突降会造成输出过冲？</h2>
+<p>假设负载从3A突然下降至0.1A，在电感电流尚未来得及下降的瞬间：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>C</mi></msub><mo>=</mo><mn>3</mn><mo>−</mo><mn>0.1</mn><mo>=</mo><mn>2.9</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_C=3-0.1=2.9A
+</annotation></semantics></math></span></p>
+<p>输出有效电容量为44μF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><mn>2.9</mn><mrow><mn>44</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{dV}{dt}=\frac{2.9}{44\times10^{-6}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>≈</mo><mn>65.9</mn><mi>m</mi><mi>V</mi><mi>/</mi><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\frac{dV}{dt}\approx65.9mV/\mu s}
+</annotation></semantics></math></span></p>
+<p>如果仅在一个假设的5μs短时间内保持这一电流差不变：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>V</mi><mo>≈</mo><mn>65.9</mn><mi>m</mi><mi>V</mi><mo>×</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">
+\Delta V\approx65.9mV\times5
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><mi>V</mi><mo>≈</mo><mn>329.5</mn><mi>m</mi><mi>V</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta V\approx329.5mV}
+</annotation></semantics></math></span></p>
+<p>这说明即使负载突然减小，电源也可能出现过压，而不只是负载增大时才会出现问题。</p>
+<p>实际电感电流会随开关状态变化，输出电容ESR也会引起瞬态电压变化。因此上述结果仅用于解释过冲形成机制，不是实际过冲预测值。</p>
+<h3>负载突降与OVP理论时序</h3>
+<p>理论定性波形，横轴未按实际时间比例绘制。不是SPICE仿真或示波器实测数据。</p>
+<h2>本期最重要的工程避坑：反馈电阻断开</h2>
+<p>Buck内部过压保护依赖FB引脚，但FB电压是否能够真实反映输出电压，取决于反馈网络是否正常。</p>
+<p>故障分析忽略部分寄生参数、内部偏置及钳位电路。实际故障输出必须通过受控测试验证。</p>
+<h3>四种故障对比</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>故障类型</th>
+<th>FB电压趋势</th>
+<th>输出风险</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1开路</td>
+<td>接近0V</td>
+<td>可能严重升高</td>
+</tr>
+<tr class="even">
+<td>R2开路</td>
+<td>趋向VOUT</td>
+<td>输出降低或异常保护</td>
+</tr>
+<tr class="odd">
+<td>R1短路</td>
+<td>等于VOUT</td>
+<td>输出降低</td>
+</tr>
+<tr class="even">
+<td>R2短路</td>
+<td>接近0V</td>
+<td>可能严重升高</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>尤其需要注意R1开路和R2短路。</p>
+<p>以12V转5V电源为例，在某些控制器及负载条件下，反馈失效可能使输出电压接近输入电压。</p>
+<p>但不能直接断言输出一定等于12V，因为最大占空比、电流限制、内部故障检测及负载情况都会影响最终结果。</p>
+<p><strong>有OVP功能，不代表能够保护所有反馈故障。</strong></p>
+<h2>如何增加独立过压保护？</h2>
+<p>对于后级器件价格较高，或者对供电可靠性要求较高的工业控制板，可以增加独立于Buck反馈网络的过压检测和电源切断机制。</p>
+<h3>独立输出过压保护系统框图</h3>
+<p>系统功能框图。实际设计需考虑保护器件耐压、独立供电、关断延迟、反向电流及失效模式。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>保护方案</th>
+<th>主要特点</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>芯片内部OVP</td>
+<td>无需额外器件</td>
+<td>可能依赖原反馈网络</td>
+</tr>
+<tr class="even">
+<td>独立比较器＋EN</td>
+<td>电路成本较低</td>
+<td>高侧MOSFET短路时可能无效</td>
+</tr>
+<tr class="odd">
+<td>独立比较器＋串联MOSFET</td>
+<td>可以独立切断负载</td>
+<td>注意MOSFET体二极管及耐压</td>
+</tr>
+<tr class="even">
+<td>eFuse电子保险丝</td>
+<td>可集成多种保护</td>
+<td>核查过压响应方式和最大输入电压</td>
+</tr>
+<tr class="odd">
+<td>SCR Crowbar</td>
+<td>触发后建立低阻保护通路</td>
+<td>必须配合上游限流或熔断保护</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>独立保护门限不能只考虑正常输出电压，还要同时考虑正常供电误差、瞬态过冲、保护器件误差以及后级芯片的绝对最大额定电压。</p>
+<h3>Buck反馈网络PCB布局示意</h3>
+<p>布局功能示意，不代表TPS54302真实引脚排列及封装焊盘。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>反馈电阻</td>
+<td>优先靠近FB引脚布置</td>
+</tr>
+<tr class="even">
+<td>FB走线</td>
+<td>尽量短，远离SW高dv/dt节点</td>
+</tr>
+<tr class="odd">
+<td>输出采样</td>
+<td>从稳定的输出电容节点引出</td>
+</tr>
+<tr class="even">
+<td>反馈接地</td>
+<td>避免与大电流回流路径共用高阻抗走线</td>
+</tr>
+<tr class="odd">
+<td>电阻精度</td>
+<td>根据输出精度要求选择1%或更高精度</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>考虑直流偏压、温度和老化降容</td>
+</tr>
+<tr class="odd">
+<td>电感</td>
+<td>检查饱和电流及瞬态储能</td>
+</tr>
+<tr class="even">
+<td>独立OVP</td>
+<td>使用独立采样路径，避免共同故障点</td>
+</tr>
+<tr class="odd">
+<td>生产测试</td>
+<td>检查反馈电阻漏焊、虚焊、错料</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>尤其不要让FB走线长距离平行于SW走线。开关节点上的高频干扰可能耦合到反馈网络，引起输出异常、控制环路抖动或误触发保护。</p>
+<h2>硬件设计审核清单</h2>
+<p>故障注入测试建议使用限流电源、电子负载及可承受故障电压的测试电路，不要直接在连接昂贵MCU或其他敏感负载的成品板上断开反馈电阻。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/47-1.svg" alt="图 2　Buck 输出过压保护电路（OVP）"></button><figcaption>图 2　Buck 输出过压保护电路（OVP）</figcaption></figure>
+</div>

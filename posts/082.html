@@ -1,0 +1,511 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/82-0.svg" alt="图 1　电源浪涌电流限制电路"></button><figcaption>图 1　电源浪涌电流限制电路</figcaption></figure>
+<h2>什么是浪涌电流？</h2>
+<p>当电路板接入直流电源时，板上的滤波电容通常需要从零电压开始充电。</p>
+<p>由于电容两端电压不能瞬间突变，直接接通电源时，充电电流可能非常大，其峰值主要受到电源内阻、线路阻抗、电容ESR及寄生电感等因素限制。</p>
+<p>这种短时间内出现的大电流称为浪涌电流（Inrush Current）。</p>
+<p>浪涌电流过大可能导致电源保护误触发、连接器触点损伤、输入电压跌落、其他电路异常复位以及功率器件损坏。</p>
+<p>电容直接接入电源的功能示意。波形为概念性RC充电曲线，不是示波器实测数据。</p>
+<h2>浪涌电流的计算原理</h2>
+<p>电容电流的基本公式为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mi>C</mi></msub><mo>=</mo><mi>C</mi><mfrac><mrow><mi>d</mi><msub><mi>v</mi><mi>C</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+i_C=C\frac{dv_C}{dt}
+</annotation></semantics></math></span></p>
+<p>对于理想阶跃电源与串联电阻组成的RC电路：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mi>C</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>R</mi></mfrac><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>R</mi><mi>C</mi></mrow></msup></mrow><annotation encoding="application/x-tex">
+i_C(t)=\frac{V_{IN}}{R}e^{-t/RC}
+</annotation></semantics></math></span></p>
+<p>初始充电电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PEAK}=\frac{V_{IN}}{R}
+</annotation></semantics></math></span></p>
+<p>假设输入电压12V，电容470μF，总串联等效电阻0.2Ω，忽略寄生电感及电源限流。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>E</mi><mi>A</mi><mi>K</mi></mrow></msub><mo>=</mo><mfrac><mn>12</mn><mn>0.2</mn></mfrac><mo>=</mo><mn>60</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{PEAK}=\frac{12}{0.2}=60A
+</annotation></semantics></math></span></p>
+<p>时间常数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.2</mn><mo>×</mo><mn>470</mn><mi>μ</mi><mi>F</mi><mo>=</mo><mn>94</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+\tau=0.2\times470\mu F=94\mu s
+</annotation></semantics></math></span></p>
+<p><strong>60A只是简化RC模型的理论初始电流，并不代表实际电路一定会产生60A浪涌。</strong></p>
+<h2>常见浪涌电流限制方案</h2>
+<p><strong>方案一：NTC热敏电阻</strong></p>
+<p>冷态阻值较高，限制启动电流；温度升高后阻值下降。结构简单，但快速断电重启时可能失去有效限流能力。</p>
+<p><strong>方案二：预充电电阻＋继电器</strong></p>
+<p>先通过电阻给电容充电，再通过继电器旁路电阻。适用于部分大容量直流母线预充电系统。</p>
+<p><strong>方案三：MOSFET受控导通</strong></p>
+<p>控制功率MOSFET的导通过程，使负载电压缓慢建立。需要重点审核线性工作期间的SOA。</p>
+<p><strong>方案四：eFuse电子保险丝</strong></p>
+<p>集成受控功率开关、输出斜率调节及多种保护功能，适合需要精细电源管理的电子设备。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>方案</th>
+<th>成本</th>
+<th>控制精度</th>
+<th>快速重启适应性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NTC</td>
+<td>低</td>
+<td>较低</td>
+<td>较差</td>
+</tr>
+<tr class="even">
+<td>电阻＋继电器</td>
+<td>中</td>
+<td>取决于控制方式</td>
+<td>较好</td>
+</tr>
+<tr class="odd">
+<td>MOSFET受控导通</td>
+<td>中</td>
+<td>取决于控制电路</td>
+<td>较好</td>
+</tr>
+<tr class="even">
+<td>eFuse</td>
+<td>中至高</td>
+<td>较高</td>
+<td>需核对器件重启条件</td>
+</tr>
+</tbody>
+</table></div>
+<p>本期重点介绍eFuse方案。</p>
+<h2>TPS25940-Q1电子保险丝</h2>
+<p>TPS25940-Q1是TI推出的集成式电源保护器件，具有可编程输出电压上升速度、电流限制、过压保护、反向电流阻断及热关断等功能。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>关键参数</th>
+<th>原厂参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入工作电压</td>
+<td>2.7～18V</td>
+</tr>
+<tr class="even">
+<td>可调限流范围</td>
+<td>0.6～5.3A</td>
+</tr>
+<tr class="odd">
+<td>导通电阻</td>
+<td>42mΩ典型值</td>
+</tr>
+<tr class="even">
+<td>输出斜率控制</td>
+<td>外部电容设置</td>
+</tr>
+<tr class="odd">
+<td>过流保护</td>
+<td>支持</td>
+</tr>
+<tr class="even">
+<td>短路保护</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>热关断</td>
+<td>支持</td>
+</tr>
+<tr class="even">
+<td>反向电流阻断</td>
+<td>支持</td>
+</tr>
+<tr class="odd">
+<td>故障恢复</td>
+<td>取决于具体型号</td>
+</tr>
+</tbody>
+</table></div>
+<p>该器件适用于本期12V供电案例，但不能直接用于未经保护的24V输入系统。</p>
+<h2>经典电路原理图</h2>
+<ul>
+<li>待机</li>
+<li>受控启动</li>
+<li>正常导通</li>
+<li>故障关断 原版控件的选中状态不随文档导出。</li>
+</ul>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>引脚或元件</th>
+<th>正确连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN</td>
+<td>12V输入电源</td>
+</tr>
+<tr class="even">
+<td>OUT</td>
+<td>后级负载电源网络</td>
+</tr>
+<tr class="odd">
+<td>CIN</td>
+<td>IN与GND之间</td>
+</tr>
+<tr class="even">
+<td>COUT</td>
+<td>OUT与GND之间</td>
+</tr>
+<tr class="odd">
+<td>dVdT</td>
+<td>通过设置电容连接GND</td>
+</tr>
+<tr class="even">
+<td>ILIM</td>
+<td>通过限流设置电阻连接GND</td>
+</tr>
+<tr class="odd">
+<td>EN/UVLO</td>
+<td>按使能及欠压门限要求配置</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>公共参考地</td>
+</tr>
+</tbody>
+</table></div>
+<p>TI原厂评估板也采用外部电容设置输出上升速度，从而控制热插拔时的电容充电电流。</p>
+<h3>状态一：等待启动</h3>
+<p>输入电压已经建立，但芯片尚未满足使能条件。</p>
+<p>内部功率开关关闭，假设负载电容已放电，输出电压接近0V。</p>
+<h3>状态二：受控导通</h3>
+<p>使能条件满足后，芯片通过dVdT控制电路逐渐建立输出电压。</p>
+<p>主要电流路径：</p>
+<p><strong>12V输入 → 内部功率MOSFET → 输出电容COUT及负载 → GND。</strong></p>
+<p>输出电容的充电电流由输出电压上升斜率决定。</p>
+<p>dVdT引脚的外部电容只参与控制，不直接承担负载电流。</p>
+<h3>状态三：正常导通</h3>
+<p>输出电容充电完成后，内部功率MOSFET进入低导通电阻状态。</p>
+<p>主要电流路径：</p>
+<p><strong>12V输入 → 内部功率MOSFET → 负载 → GND。</strong></p>
+<p>此时输出电压略低于输入电压，压差主要由导通电阻及负载电流决定。</p>
+<h3>状态四：过流或短路</h3>
+<p>当电流超过设定门限时，器件进入相应保护过程。</p>
+<p>持续故障可能导致热保护动作，随后自动重试或锁定关断，具体行为由器件版本及故障类型决定。</p>
+<p>输出关断后，COUT仍可能通过负载继续放电，并不一定立即降至0V。</p>
+<h2>输出电容充电电流</h2>
+<p>假设设计条件：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VIN</td>
+<td>12V</td>
+</tr>
+<tr class="even">
+<td>COUT有效容量</td>
+<td>470μF</td>
+</tr>
+<tr class="odd">
+<td>目标全幅上升时间</td>
+<td>20ms</td>
+</tr>
+<tr class="even">
+<td>启动阶段负载电流</td>
+<td>0A，简化假设</td>
+</tr>
+<tr class="odd">
+<td>正常工作负载电流</td>
+<td>2A</td>
+</tr>
+</tbody>
+</table></div>
+<p>理想线性输出上升时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mi>R</mi><mi>U</mi><mi>S</mi><mi>H</mi></mrow></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mfrac><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>t</mi><mi>R</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{INRUSH}=C_{OUT}\frac{V_{IN}}{t_R}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mi>R</mi><mi>U</mi><mi>S</mi><mi>H</mi></mrow></msub><mo>=</mo><mn>470</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mfrac><mrow><mn>12</mn><mi>V</mi></mrow><mrow><mn>20</mn><mi>m</mi><mi>s</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{INRUSH}=470\mu F\times\frac{12V}{20ms}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>I</mi><mi>N</mi><mi>R</mi><mi>U</mi><mi>S</mi><mi>H</mi></mrow></msub><mo>=</mo><mn>282</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{INRUSH}=282mA}
+</annotation></semantics></math></span></p>
+<p>该计算方法与TI数据手册中的输出斜率及浪涌电流计算关系一致。</p>
+<h2>不同上升时间的影响</h2>
+<p>理想线性电压上升条件下的理论电容充电电流，不包含启动负载及输入侧电容充电电流。</p>
+<h2>根据目标电流反推启动时间</h2>
+<p>如果要求电容充电电流不超过300mA：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>R</mi></msub><mo>≥</mo><mfrac><mrow><msub><mi>C</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mrow><msub><mi>I</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+t_R\geq\frac{C_{OUT}V_{IN}}{I_{MAX}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>R</mi></msub><mo>≥</mo><mfrac><mrow><mn>470</mn><mi>μ</mi><mi>F</mi><mo>×</mo><mn>12</mn><mi>V</mi></mrow><mrow><mn>0.3</mn><mi>A</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+t_R\geq\frac{470\mu F\times12V}{0.3A}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mi>R</mi></msub><mo>≥</mo><mn>18.8</mn><mi>m</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_R\geq18.8ms}
+</annotation></semantics></math></span></p>
+<p>因此，本期选择20ms作为教学设计目标。</p>
+<p>实际设计应根据TPS25940-Q1数据手册的dVdT计算公式选择外部电容，并考虑内部参数公差及电容误差。20ms并非已经验证的实际启动时间。</p>
+<h2>正常导通损耗</h2>
+<p>采用原厂典型导通电阻42mΩ，正常负载电流2A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{DROP}=IR_{ON}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>R</mi><mi>O</mi><mi>P</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>×</mo><mn>0.042</mn><mo>=</mo><mn>0.084</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{DROP}=2\times0.042=0.084V
+</annotation></semantics></math></span></p>
+<p>理论输出电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>11.916</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}\approx11.916V
+</annotation></semantics></math></span></p>
+<p>导通功耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{ON}=I^2R_{ON}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>0.168</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{ON}=0.168W}
+</annotation></semantics></math></span></p>
+<p>实际导通电阻会随结温及器件公差变化，热设计应采用相应最坏工况参数。</p>
+<h2>为什么必须检查MOSFET的SOA？</h2>
+<p>浪涌限制过程中，MOSFET并非始终处于完全导通状态。</p>
+<p>在输出电压逐渐上升时，MOSFET同时承受漏源电压和电流，工作于线性区域。</p>
+<p>瞬时功耗：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>I</mi><mi>D</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+P(t)=V_{DS}(t)I_D(t)
+</annotation></semantics></math></span></p>
+<p>假设12V输入、282mA恒定电容充电电流、无额外负载。</p>
+<p>启动初期：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>≈</mo><mn>12</mn><mo>×</mo><mn>0.282</mn></mrow><annotation encoding="application/x-tex">
+P_{MAX}\approx12\times0.282
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>M</mi><mi>A</mi><mi>X</mi></mrow></msub><mo>≈</mo><mn>3.384</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{MAX}\approx3.384W}
+</annotation></semantics></math></span></p>
+<p>输出电容最终储存的能量：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac{1}{2}CV^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mn>470</mn><mi>μ</mi><mi>F</mi><mo>×</mo><msup><mn>12</mn><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">
+E_C=\frac{1}{2}\times470\mu F\times12^2
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mn>33.84</mn><mi>m</mi><mi>J</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{E_C=33.84mJ}
+</annotation></semantics></math></span></p>
+<p>对于理想恒压输入、线性串联功率开关、无负载的充电模型，开关充电过程中的耗散能量也约为33.84mJ。</p>
+<p>理想无负载线性充电模型。真实功率器件的安全性还取决于瞬态热阻、初始结温、SOA及重复启动条件。</p>
+<p><strong>工程重点：降低浪涌电流不等于消除启动能量损耗。</strong></p>
+<p>延长启动时间可以降低电容充电电流，但功率器件的线性工作时间也会延长。如果负载在启动期间已经工作，还会产生额外损耗。</p>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> 0 to 30</p>
+<p><strong>Step:</strong> 0.5</p>
+</blockquote>
+<h2>eFuse与DC-DC软启动的区别</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>eFuse受控启动</th>
+<th>DC-DC软启动</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>主要位置</td>
+<td>电源输入保护路径</td>
+<td>DC-DC转换器内部</td>
+</tr>
+<tr class="even">
+<td>控制对象</td>
+<td>串联功率开关</td>
+<td>转换器参考电压及控制环路</td>
+</tr>
+<tr class="odd">
+<td>输出电压</td>
+<td>接近输入电压</td>
+<td>设定的转换电压</td>
+</tr>
+<tr class="even">
+<td>限制后级电容充电电流</td>
+<td>可以</td>
+<td>可以</td>
+</tr>
+<tr class="odd">
+<td>限制自身输入电容直接充电</td>
+<td>不一定</td>
+<td>不一定</td>
+</tr>
+<tr class="even">
+<td>独立过流保护</td>
+<td>视器件功能</td>
+<td>视转换器功能</td>
+</tr>
+<tr class="odd">
+<td>电压转换能力</td>
+<td>无</td>
+<td>有</td>
+</tr>
+</tbody>
+</table></div>
+<p>第081集介绍的DC-DC软启动与本期eFuse并不是相互替代关系。</p>
+<p>在实际硬件产品中，可以在电源入口使用eFuse控制后级供电，再通过各路DC-DC软启动控制不同电源轨的建立速度。</p>
+<h3>教学参考BOM</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>型号或参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>TPS25940-Q1</td>
+<td>电子保险丝</td>
+</tr>
+<tr class="even">
+<td>CIN</td>
+<td>按原厂手册配置</td>
+<td>输入去耦</td>
+</tr>
+<tr class="odd">
+<td>COUT</td>
+<td>470μF / 25V</td>
+<td>后级储能电容</td>
+</tr>
+<tr class="even">
+<td>CdVdT</td>
+<td>按目标20ms及手册计算</td>
+<td>输出斜率设置</td>
+</tr>
+<tr class="odd">
+<td>RILIM</td>
+<td>按系统限流目标计算</td>
+<td>过流门限设置</td>
+</tr>
+<tr class="even">
+<td>TVS</td>
+<td>根据输入瞬态及耐压协调选型</td>
+<td>输入瞬态保护</td>
+</tr>
+<tr class="odd">
+<td>TP1</td>
+<td>VIN</td>
+<td>输入测试点</td>
+</tr>
+<tr class="even">
+<td>TP2</td>
+<td>VOUT</td>
+<td>输出测试点</td>
+</tr>
+<tr class="odd">
+<td>TP3</td>
+<td>dVdT</td>
+<td>启动调试测试点</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上不是完整生产BOM，CdVdT及RILIM尚未确定最终阻容值。</p>
+<h3>PCB布局参考</h3>
+<p>功能布局示意，不代表真实封装焊盘或可生产PCB。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>PCB设计项目</th>
+<th>工程要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IN、OUT走线</td>
+<td>使用足够宽的铜皮，减少阻抗</td>
+</tr>
+<tr class="even">
+<td>输入去耦电容</td>
+<td>靠近器件输入端</td>
+</tr>
+<tr class="odd">
+<td>CdVdT</td>
+<td>靠近dVdT引脚，减少噪声耦合</td>
+</tr>
+<tr class="even">
+<td>RILIM</td>
+<td>靠近限流设置引脚</td>
+</tr>
+<tr class="odd">
+<td>散热焊盘</td>
+<td>按原厂推荐连接铜皮及散热过孔</td>
+</tr>
+<tr class="even">
+<td>接地</td>
+<td>保持低阻抗公共参考地</td>
+</tr>
+<tr class="odd">
+<td>输入保护</td>
+<td>检查热插拔产生的输入过冲</td>
+</tr>
+<tr class="even">
+<td>输出电容</td>
+<td>核对容量公差、ESR及耐压</td>
+</tr>
+<tr class="odd">
+<td>测试点</td>
+<td>预留输入、输出及启动控制节点</td>
+</tr>
+</tbody>
+</table></div>
+<h2>工程避坑</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>可能后果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>只看MOSFET导通电阻</td>
+<td>忽略线性区SOA，导致启动损坏</td>
+</tr>
+<tr class="even">
+<td>只计算电容充电电流</td>
+<td>忽略启动负载，导致过流保护</td>
+</tr>
+<tr class="odd">
+<td>认为启动越慢越安全</td>
+<td>忽略持续线性损耗</td>
+</tr>
+<tr class="even">
+<td>将eFuse当作DC-DC</td>
+<td>无法获得目标转换电压</td>
+</tr>
+<tr class="odd">
+<td>忽略输入侧电容</td>
+<td>热插拔时仍可能产生输入浪涌</td>
+</tr>
+<tr class="even">
+<td>将18V工作范围器件直接用于24V</td>
+<td>超出正常工作范围</td>
+</tr>
+<tr class="odd">
+<td>忽略重复启动</td>
+<td>功率器件热量累积</td>
+</tr>
+<tr class="even">
+<td>忽略连接器及线缆寄生电感</td>
+<td>输入端可能产生过压尖峰</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/82-1.svg" alt="图 2　电源浪涌电流限制电路"></button><figcaption>图 2　电源浪涌电流限制电路</figcaption></figure>
+</div>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="82" id="lab-082"><div class="eyebrow">离线交互 · 理论计算</div><h3>输入浪涌：直接接通与受控启动</h3><p class="equation">直接接通 I初始 = ΔV ÷ R；理想线性启动 I充电 = C × ΔV ÷ t</p><form class="calc"><div class="fieldgrid"><label>电压变化（V）<input inputmode="decimal" max="60" min="0" name="v" required step="0.1" type="number" value="12"></label><label>总串联电阻（Ω）<input inputmode="decimal" max="100" min="0.01" name="r" required step="0.01" type="number" value="0.2"></label><label>有效电容（μF）<input inputmode="decimal" max="100000" min="0.1" name="c" required step="0.1" type="number" value="470"></label><label>线性上升时间（ms）<input inputmode="decimal" max="10000" min="0.01" name="t" required step="0.01" type="number" value="20"></label></div><button type="reset">恢复示例值</button><output aria-live="polite">直接接通 60.000 A · 线性上升 0.282 A</output></form><p class="fine">两种简化模型均忽略寄生电感、电源限流及启动负载，不是实测电流。</p></section>

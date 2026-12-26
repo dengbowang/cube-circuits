@@ -1,0 +1,292 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/98-0.svg" alt="图 1　PGOOD电源良好检测电路"></button><figcaption>图 1　PGOOD电源良好检测电路</figcaption></figure>
+<h2>什么是PGOOD？</h2>
+<p>PGOOD是Power Good的缩写，通常也被标记为PG，表示电源良好状态。</p>
+<p>在复杂电子设备中，电源输出并不是一建立就能够立即使用。输出电压可能仍处于软启动阶段，也可能因为负载过重而低于正常工作范围。</p>
+<p>因此，部分电源管理芯片内部集成电压检测电路，通过监测输出电压是否满足规定条件，向外部系统提供电源状态信号。</p>
+<p>PGOOD通常用于：</p>
+<ul>
+<li>判断DC-DC输出是否达到规定电压门限。</li>
+<li>控制后级电源的启动顺序。</li>
+<li>配合处理器复位电路。</li>
+<li>向MCU报告电源异常。</li>
+<li>实现FPGA、SoC多路电源时序管理。</li>
+</ul>
+<p>PGOOD属于状态信号，并不是功率输出，也不一定能够检测所有类型的电源故障。</p>
+<h2>参考芯片TPS62130A</h2>
+<p>德州仪器同步Buck降压转换器，支持通过PG和EN引脚实现电源时序控制。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>规格</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压范围</td>
+<td>3～17V</td>
+</tr>
+<tr class="even">
+<td>输出电流等级</td>
+<td>3A</td>
+</tr>
+<tr class="odd">
+<td>电源拓扑</td>
+<td>同步Buck</td>
+</tr>
+<tr class="even">
+<td>PG输出类型</td>
+<td>开漏输出</td>
+</tr>
+<tr class="odd">
+<td>PG上拉电压</td>
+<td>低于7V，并满足相关电气限制</td>
+</tr>
+<tr class="even">
+<td>封装</td>
+<td>3mm × 3mm QFN</td>
+</tr>
+<tr class="odd">
+<td>EN为低时</td>
+<td>TPS62130A的PG为低，需满足芯片供电条件</td>
+</tr>
+</tbody>
+</table></div>
+<p>特别注意，TPS62130与TPS62130A虽然型号相近，但在EN为低时的PG状态存在差异：前者为高阻态，后者为低电平。这也是设计电源时序时必须核对完整器件型号的原因。</p>
+<h2>经典PGOOD电路原理图</h2>
+<p>PG开漏输出功能等效图。内部检测逻辑为简化示意，非芯片晶体管级原厂原理图。省略Buck功率级及反馈分压网络。</p>
+<h3>电气连接关系</h3>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>元器件或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>TPS62130A</td>
+</tr>
+<tr class="even">
+<td>PG</td>
+<td>连接上拉电阻下端及MCU GPIO输入</td>
+</tr>
+<tr class="odd">
+<td>RPU</td>
+<td>10kΩ</td>
+</tr>
+<tr class="even">
+<td>RPU上端</td>
+<td>3.3V_AUX辅助逻辑电源</td>
+</tr>
+<tr class="odd">
+<td>内部NMOS漏极</td>
+<td>PG节点</td>
+</tr>
+<tr class="even">
+<td>内部NMOS源极</td>
+<td>GND</td>
+</tr>
+<tr class="odd">
+<td>MCU GPIO</td>
+<td>配置为高阻数字输入</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td>电源芯片与MCU共地</td>
+</tr>
+</tbody>
+</table></div>
+<p>本案例假设3.3V_AUX为已经建立的辅助电源，并且满足PG引脚和MCU的供电时序及电气要求。</p>
+<h2>PGOOD的三个工作状态</h2>
+<ul>
+<li>启动中</li>
+<li>电源正常</li>
+<li>电压异常 原版控件的选中状态不随文档导出。</li>
+</ul>
+<h3>状态一：电源启动中</h3>
+<p>当输出电压尚未达到有效检测门限时，内部NMOS导通，将PG节点拉低。</p>
+<p>电流路径：</p>
+<p><strong>3.3V_AUX → RPU → PG → 内部NMOS → GND</strong></p>
+<p>此时MCU读取低电平，可以继续保持复位或禁止后级电源启动。</p>
+<h3>状态二：电源正常</h3>
+<p>当输出电压达到规定条件时，内部NMOS关闭，PG节点呈高阻态。</p>
+<p>外部上拉电阻将PG拉至3.3V。</p>
+<p>需要特别注意，高电平不是电源芯片主动输出的，而是外部上拉电源提供的。</p>
+<h3>状态三：电源异常</h3>
+<p>当输出电压跌破失效门限，内部NMOS再次导通，PG输出低电平，向系统报告电源状态异常。</p>
+<p>实际检测过程还受到门限容差、迟滞和传播延迟影响。</p>
+<h2>PGOOD时序波形</h2>
+<p>定性时序示意，不按实际时间比例绘制。门限、迟滞及延迟以具体器件数据手册为准。</p>
+<p>PGOOD与上一期讲解的软启动电路存在直接关联。</p>
+<p>软启动负责控制输出电压建立的过程，PGOOD负责通知系统电源是否已经达到有效工作条件。</p>
+<p>两者配合，可以实现更加可靠的系统启动。</p>
+<h2>上拉电阻电流</h2>
+<p>假设：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>教学选值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>上拉电源VPU</td>
+<td>3.3V</td>
+</tr>
+<tr class="even">
+<td>上拉电阻RPU</td>
+<td>10kΩ</td>
+</tr>
+<tr class="odd">
+<td>PG低电平VOL</td>
+<td>理想近似0V</td>
+</tr>
+<tr class="even">
+<td>节点总寄生电容CL</td>
+<td>100pF</td>
+</tr>
+</tbody>
+</table></div>
+<p>当PG内部NMOS导通时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub></mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PG}=\frac{V_{PU}-V_{OL}}{R_{PU}}
+</annotation></semantics></math></span></p>
+<p>忽略VOL：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>=</mo><mfrac><mn>3.3</mn><mn>10000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PG}=\frac{3.3}{10000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mo>≈</mo><mn>0.33</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{PG}\approx0.33mA}
+</annotation></semantics></math></span></p>
+<h2>上拉电阻功耗</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>R</mi></msub><mo>=</mo><mfrac><msup><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+P_R=\frac{(V_{PU}-V_{OL})^2}{R_{PU}}
+</annotation></semantics></math></span></p>
+<p>采用理想近似：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>R</mi></msub><mo>=</mo><mfrac><msup><mn>3.3</mn><mn>2</mn></msup><mn>10000</mn></mfrac></mrow><annotation encoding="application/x-tex">
+P_R=\frac{3.3^2}{10000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mi>R</mi></msub><mo>≈</mo><mn>1.089</mn><mi>m</mi><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_R\approx1.089mW}
+</annotation></semantics></math></span></p>
+<h2>PG信号上升时间</h2>
+<p>当内部NMOS关闭时，上拉电阻为节点寄生电容充电，形成RC上升过程。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>P</mi><mi>G</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>t</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><msub><mi>C</mi><mi>L</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msup><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{PG}(t)=V_{PU}(1-e^{-t/(R_{PU}C_L)})
+</annotation></semantics></math></span></p>
+<p>10%至90%上升时间近似为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2.2</mn><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><msub><mi>C</mi><mi>L</mi></msub></mrow><annotation encoding="application/x-tex">
+t_r\approx2.2R_{PU}C_L
+</annotation></semantics></math></span></p>
+<p>代入10kΩ及100pF：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2.2</mn><mi>μ</mi><mi>s</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{t_r\approx2.2\mu s}
+</annotation></semantics></math></span></p>
+<p>这只是外部RC网络造成的理论上升时间，不包含芯片内部检测延迟。</p>
+<h2>不同上拉电阻对比</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>上拉电阻</th>
+<th>理论下拉电流</th>
+<th>RC上升时间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1kΩ</td>
+<td>3.30mA</td>
+<td>0.22μs</td>
+</tr>
+<tr class="even">
+<td>4.7kΩ</td>
+<td>0.702mA</td>
+<td>1.034μs</td>
+</tr>
+<tr class="odd">
+<td>10kΩ</td>
+<td>0.330mA</td>
+<td>2.20μs</td>
+</tr>
+<tr class="even">
+<td>47kΩ</td>
+<td>0.070mA</td>
+<td>10.34μs</td>
+</tr>
+<tr class="odd">
+<td>100kΩ</td>
+<td>0.033mA</td>
+<td>22.00μs</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上均为3.3V上拉、100pF节点电容、理想下拉条件下的理论计算，并非全部阻值都适合TPS62130A。</p>
+<h2>PGOOD实现多路电源上电时序</h2>
+<p>功能级时序示意。各PG节点需要按器件要求配置上拉电阻，并验证后级EN电压兼容性及断电状态。</p>
+<p>例如，一个具有三路供电的FPGA系统，假设其规定的上电顺序为：</p>
+<p>3.3V → 1.8V → 1.2V。</p>
+<p>第一路电源达到有效条件后，PG1释放并由上拉电阻拉高，使能第二路电源；第二路达到有效条件后，PG2再使能第三路电源。</p>
+<p>三路电源依次建立的理想时序。此顺序仅为教学假设，不代表所有FPGA的供电要求。</p>
+<p>这种设计可以减少固定延时电路对启动时间不确定性的依赖。但对于具有严格上电、掉电时序要求的系统，还需要专用电源时序控制器。</p>
+<h2>PCB设计与工程避坑</h2>
+<p>PCB功能布局示意，不代表TPS62130A实际封装引脚排列。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>设计项目</th>
+<th>工程注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>上拉电阻</td>
+<td>结合灌电流、VOL、漏电流及上升时间选型</td>
+</tr>
+<tr class="even">
+<td>上拉电源</td>
+<td>必须兼容PG引脚及接收端电压范围</td>
+</tr>
+<tr class="odd">
+<td>PG走线</td>
+<td>远离SW节点、电感及高dv/dt铜皮</td>
+</tr>
+<tr class="even">
+<td>地平面</td>
+<td>保持完整、低阻抗的参考地</td>
+</tr>
+<tr class="odd">
+<td>GPIO配置</td>
+<td>使用数字输入，避免推挽输出冲突</td>
+</tr>
+<tr class="even">
+<td>跨电源域</td>
+<td>检查接收端未供电时的反向灌电风险</td>
+</tr>
+<tr class="odd">
+<td>电源时序</td>
+<td>核实芯片禁用及完全掉电时的PG状态</td>
+</tr>
+<tr class="even">
+<td>滤波电容</td>
+<td>不宜盲目增加，避免延迟故障检测</td>
+</tr>
+<tr class="odd">
+<td>测试点</td>
+<td>建议预留PG、EN及VOUT测试点</td>
+</tr>
+</tbody>
+</table></div>
+<h3>最容易犯的五个错误</h3>
+<p><strong>错误一：PG引脚不接上拉电阻。</strong> 开漏输出无法主动提供高电平，释放后节点可能处于浮空状态。</p>
+<p><strong>错误二：认为PG为高就代表所有电源指标合格。</strong> PG通常只反映规定的检测条件，并不能证明输出纹波、瞬态响应、温升等指标全部满足要求。</p>
+<p><strong>错误三：上拉电阻越小越好。</strong> 电阻过小会增加内部下拉器件的灌电流，可能使VOL升高或超过允许条件。</p>
+<p><strong>错误四：上拉电阻越大越省电。</strong> 电阻过大会使信号上升缓慢，并增加漏电流和外部噪声对逻辑电平的影响。</p>
+<p><strong>错误五：忽略不同型号的关断状态。</strong> 即使是同系列电源芯片，PG在EN禁用、欠压或完全掉电时的行为也可能不同。</p>
+<h2>相关示意图</h2>
+<div class="gallery">
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/98-1.svg" alt="图 2　PGOOD电源良好检测电路"></button><figcaption>图 2　PGOOD电源良好检测电路</figcaption></figure>
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/98-2.svg" alt="图 3　PGOOD电源良好检测电路"></button><figcaption>图 3　PGOOD电源良好检测电路</figcaption></figure>
+</div>

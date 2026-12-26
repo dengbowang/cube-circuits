@@ -1,0 +1,114 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/5.svg" alt="电阻分压电路 · 补绘示意图"></button><figcaption>电阻分压电路 · 补绘示意图</figcaption></figure>
+<h2>本期核心问题</h2>
+<p>为什么两个10kΩ电阻接在12V电源上，理论输出6V，但接入后级负载后，输出电压可能下降到4V？</p>
+<p>原因是负载效应：后级电路并非理想无限输入阻抗，接入负载后改变了分压网络的等效电阻。</p>
+<h2>电阻元件的基本特性</h2>
+<p>电阻满足欧姆定律：</p>
+<p class="eq">U = I × R。</p>
+<p>在理想电阻模型中，电流与电压成正比，电阻值不随电压和温度变化。</p>
+<p>真实电阻还存在阻值公差、温度系数、额定功率、寄生电感和电容等参数。</p>
+<p>对于普通直流分压电路，重点考虑阻值、公差、功耗、负载阻抗及输入电流。</p>
+<h2>经典电阻分压电路</h2>
+<p>器件参数：</p>
+<ul>
+<li>Vin = 12V，理想直流电源。</li>
+<li>R1 = 10kΩ。</li>
+<li>R2 = 10kΩ。</li>
+<li>RL = 10kΩ，可接入或断开的负载。</li>
+</ul>
+<p>电路连接：</p>
+<p>Vin 正极连接 R1 上端。</p>
+<p>R1 下端与 R2 上端连接，形成 Vout 节点。</p>
+<p>R2 下端连接 GND。</p>
+<p>RL 上端连接 Vout，下端连接 GND。</p>
+<p>电源负极连接 GND。</p>
+<p>注意：负载 RL 与 R2 并联，而不是串联。</p>
+<h2>状态一：空载</h2>
+<p>未连接 RL，假设测量仪器具有无限输入阻抗。</p>
+<p>电流从12V电源经过 R1、R2 流向 GND。</p>
+<p class="eq">I = 12V / (10kΩ + 10kΩ) = 0.6mA。</p>
+<p>输出电压：</p>
+<p class="eq">Vout = Vin × R2 / (R1 + R2)。</p>
+<p class="eq">Vout = 12 × 10 / (10 + 10) = 6V。</p>
+<p>R1、R2 的功耗均为：</p>
+<p class="eq">P = I²R = 3.6mW。</p>
+<h2>状态二：接入10kΩ负载</h2>
+<p class="eq">RL = 10kΩ 与 R2 = 10kΩ 并联。</p>
+<p>下臂等效电阻：</p>
+<p class="eq">Req = R2 × RL / (R2 + RL)。</p>
+<p class="eq">Req = 5kΩ。</p>
+<p>新的输出电压：</p>
+<p class="eq">Vout = 12 × 5 / (10 + 5) = 4V。</p>
+<p>此时：</p>
+<p class="eq">R1 电流 = (12 − 4) / 10kΩ = 0.8mA。</p>
+<p class="eq">R2 电流 = 4 / 10kΩ = 0.4mA。</p>
+<p class="eq">RL 电流 = 4 / 10kΩ = 0.4mA。</p>
+<p>满足基尔霍夫电流定律：</p>
+<p class="eq">0.8mA = 0.4mA + 0.4mA。</p>
+<p class="eq">R1 功耗 = 6.4mW。</p>
+<p class="eq">R2 功耗 = 1.6mW。</p>
+<p class="eq">RL 功耗 = 1.6mW。</p>
+<h2>状态三：接入100kΩ负载</h2>
+<p class="eq">R2 = 10kΩ。</p>
+<p class="eq">RL = 100kΩ。</p>
+<p>并联等效电阻约为9.091kΩ。</p>
+<p class="eq">Vout ≈ 5.714V。</p>
+<p>可见负载电阻越大，输出电压通常越接近空载的6V。</p>
+<p>但不能简单认为负载阻抗达到分压电阻的十倍就一定满足所有精度要求，必须按实际误差预算计算。</p>
+<h2>戴维南等效分析</h2>
+<p>从 Vout 向分压网络内部观察，假设理想电压源短路：</p>
+<p class="eq">开路电压 Vth = 6V。</p>
+<p>等效输出电阻：</p>
+<p class="eq">Rth = R1 || R2 = 5kΩ。</p>
+<p>连接负载后：</p>
+<p class="eq">Vout = Vth × RL / (Rth + RL)。</p>
+<p class="eq">当 RL = 10kΩ 时：</p>
+<p class="eq">Vout = 6 × 10 / 15 = 4V。</p>
+<p>这说明分压电路不是一个理想的低输出阻抗稳压电源。</p>
+<h2>ADC 采样中的应用</h2>
+<p>分压电路经常用于将较高电压缩小到 MCU ADC 允许的输入范围。</p>
+<p>例如12V电池电压监测。</p>
+<p>但需要特别注意：</p>
+<ol type="1">
+<li>ADC 输入并非始终等效于一个无限大的固定电阻。</li>
+<li>许多 SAR ADC 内部具有采样开关和采样电容。</li>
+<li>在采样窗口内，外部信号源需要给采样电容充电或放电。</li>
+<li>如果分压网络等效输出阻抗过高，采样建立时间可能不足。</li>
+<li>多通道 ADC 切换时，前一通道残余电荷也可能影响下一次采样。</li>
+<li>输入漏电流、PCB 污染、输入保护电路及外部滤波电容也可能造成误差。</li>
+</ol>
+<p>具体允许的源阻抗和采样时间必须根据所用 MCU 数据手册计算。</p>
+<h2>电阻选型与参数取舍</h2>
+<p>降低 R1 和 R2 的阻值，可以降低分压网络的等效输出阻抗，减小某些负载效应。</p>
+<p>但会增加持续功耗。</p>
+<p>提高 R1 和 R2 的阻值，可以降低分压网络的静态电流，却可能增加输入漏电流造成的误差，并使 ADC 采样建立更困难。</p>
+<p>需要综合电池功耗、ADC 精度、采样时间、噪声、温度和阻值公差设计。</p>
+<h2>工程避坑</h2>
+<p>第一，分压电阻不能直接替代稳压器给不确定或较大电流的负载供电。</p>
+<p>第二，电阻阻值公差会影响分压比。</p>
+<p>第三，必须核对最高输入电压，保证 ADC 输入不超过允许范围。</p>
+<p>第四，实际12V系统可能存在高于标称12V的电压及瞬态尖峰。</p>
+<p>第五，必要时使用缓冲运放、输入保护或合理的 RC 网络，但需要验证稳定性和采样建立时间。</p>
+<p>第六，外部 RC 电容不能无限增大，必须考虑响应时间、输入变化及采样要求。</p>
+<h2>PCB 设计注意事项</h2>
+<ul>
+<li>将分压网络合理布置在 ADC 输入附近。</li>
+<li>高阻节点走线尽量短，远离高 dv/dt 开关节点。</li>
+<li>为 ADC 提供连续、低噪声的参考地。</li>
+<li>避免大电流回流路径与敏感采样地共用高阻抗路径。</li>
+<li>注意 PCB 表面污染、潮湿和漏电对高阻分压网络的影响。</li>
+<li>外部输入端应根据应用环境评估 ESD、浪涌和过压防护。</li>
+<li>核对电阻额定电压、功率和温度漂移。</li>
+</ul>
+<h2>应用场景</h2>
+<p>电池电压监测、ADC 电压采样、反馈网络、阈值基准生成、传感器信号缩放。</p>
+<h2>核心结论</h2>
+<p>电阻分压公式没有错，但公式必须对应实际的电路负载。</p>
+<p class="eq">空载时 Vout = Vin × R2 / (R1 + R2)。</p>
+<p>接入负载时，应先计算 R2 与负载的并联等效电阻。</p>
+<p>对于 ADC 电路，还需要考虑动态采样行为，不能只用一个静态负载电阻描述所有误差。</p>
+<p>所有数值均为理想电阻和理想12V电源下的理论计算。</p>
+<p>没有进行 SPICE 仿真，也没有进行实际硬件测试。</p>
+<p>本期资料不能代替具体 MCU、ADC 和电阻器的数据手册。</p>
+<h2>参数计算器</h2>
+<section class="lab" data-lab="5" id="lab-005"><div class="eyebrow">离线交互 · 理论计算</div><h3>分压电路：接上负载后会怎样？</h3><p class="equation">R等效 = R₂ ∥ R负载；V输出 = V输入 × R等效 ÷ (R₁ + R等效)</p><form class="calc"><div class="fieldgrid"><label>输入电压（V）<input inputmode="decimal" max="100" min="0" name="v" required step="0.1" type="number" value="12"></label><label>上臂电阻（kΩ）<input inputmode="decimal" max="10000" min="0.01" name="r1" required step="0.01" type="number" value="10"></label><label>下臂电阻（kΩ）<input inputmode="decimal" max="10000" min="0.01" name="r2" required step="0.01" type="number" value="10"></label><label>负载<select name="rl"><option value="0">空载</option><option value="10">10 kΩ</option><option value="100">100 kΩ</option></select></label></div><button type="reset">恢复示例值</button><output aria-live="polite">输出 6.000 V</output></form><p class="fine">把负载设为 10 kΩ，输出会从 6 V 降到 4 V。这里只算稳态，不包含 ADC 采样电容。</p></section>

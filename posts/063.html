@@ -1,0 +1,501 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/63-1.svg" alt="图 1　锂电池双向电流采样电路"></button><figcaption>图 1　锂电池双向电流采样电路</figcaption></figure>
+<h2>为什么BMS需要电流采样？</h2>
+<p>锂电池管理系统不仅需要检测每节电芯的电压，还需要实时获取电池组的充放电电流。</p>
+<p>电流采样主要用于计算电池剩余容量、判断充放电状态、检测过流故障、计算电池功率以及辅助估算电池健康状态。</p>
+<p>常见的电流检测方案包括：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>检测方式</th>
+<th>工作原理</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>分流电阻</td>
+<td>测量电阻两端压降</td>
+<td>精度高，存在功耗</td>
+</tr>
+<tr class="even">
+<td>霍尔传感器</td>
+<td>检测电流产生的磁场</td>
+<td>可实现电气隔离</td>
+</tr>
+<tr class="odd">
+<td>电流互感器</td>
+<td>电磁感应</td>
+<td>常规方案不能检测直流</td>
+</tr>
+<tr class="even">
+<td>磁通门传感器</td>
+<td>磁场闭环检测</td>
+<td>精度较高，成本较高</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本期采用最经典的<strong>分流电阻＋电流检测放大器</strong>方案。</p>
+<h2>分流电阻的工作原理</h2>
+<p>根据欧姆定律：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>b</mi><mi>a</mi><mi>t</mi></mrow></msub><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+V_{sense}=I_{bat}R_{shunt}
+</annotation></semantics></math></span></p>
+<p>当电池电流流过一个很小的电阻时，电阻两端会产生与电流成比例的电压差。</p>
+<p>假设：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>m</mi><mi>Ω</mi><mo>=</mo><mn>0.001</mn><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{shunt}=1m\Omega=0.001\Omega
+</annotation></semantics></math></span></p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电池电流</th>
+<th>采样电压</th>
+<th>电阻功耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1A</td>
+<td>1mV</td>
+<td>1mW</td>
+</tr>
+<tr class="even">
+<td>5A</td>
+<td>5mV</td>
+<td>25mW</td>
+</tr>
+<tr class="odd">
+<td>10A</td>
+<td>10mV</td>
+<td>0.1W</td>
+</tr>
+<tr class="even">
+<td>20A</td>
+<td>20mV</td>
+<td>0.4W</td>
+</tr>
+<tr class="odd">
+<td>30A</td>
+<td>30mV</td>
+<td>0.9W</td>
+</tr>
+<tr class="even">
+<td>50A</td>
+<td>50mV</td>
+<td>2.5W</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>由于采样电压通常只有几毫伏至几十毫伏，因此需要使用专用电流检测放大器，将微弱差分电压转换为适合MCU ADC采集的模拟电压。</p>
+<h2>INA240A1双向电流采样原理图</h2>
+<blockquote>
+<p><strong>Slider</strong></p>
+<p>原版控件的当前值不随文档导出。</p>
+<p><strong>Range:</strong> -50 to 50</p>
+<p><strong>Step:</strong> 1</p>
+<p><strong>Scale labels:</strong> -50 — 充电 · 0 — 0A · 50 — 放电</p>
+</blockquote>
+<h2>电路连接定义</h2>
+<p>采用标称24V电池系统作为教学案例，实际最高电池电压及瞬态尖峰必须满足芯片额定条件。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件或引脚</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>串联于BAT+和PACK+之间</td>
+</tr>
+<tr class="even">
+<td>IN+</td>
+<td>连接R1的BAT+侧采样端</td>
+</tr>
+<tr class="odd">
+<td>IN−</td>
+<td>连接R1的PACK+侧采样端</td>
+</tr>
+<tr class="even">
+<td>VS</td>
+<td>3.3V电源</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>系统信号地</td>
+</tr>
+<tr class="even">
+<td>REF1</td>
+<td>1.65V低阻抗基准</td>
+</tr>
+<tr class="odd">
+<td>REF2</td>
+<td>1.65V低阻抗基准</td>
+</tr>
+<tr class="even">
+<td>OUT</td>
+<td>MCU ADC输入</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF，连接VS与GND</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>INA240属于专用电流检测放大器，其输入共模电压范围可以高于芯片自身供电电压，因此可以使用3.3V供电检测24V电池正极线路上的微小压差。</p>
+<p>普通3.3V运算放大器通常不能直接替代这种高侧电流检测芯片。</p>
+<h2>INA240核心参数</h2>
+<p>根据TI原厂数据手册：</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工作电源电压</td>
+<td>2.7～5.5V</td>
+</tr>
+<tr class="even">
+<td>输入共模电压范围</td>
+<td>−4～80V</td>
+</tr>
+<tr class="odd">
+<td>INA240A1增益</td>
+<td>20V/V</td>
+</tr>
+<tr class="even">
+<td>INA240A2增益</td>
+<td>50V/V</td>
+</tr>
+<tr class="odd">
+<td>INA240A3增益</td>
+<td>100V/V</td>
+</tr>
+<tr class="even">
+<td>INA240A4增益</td>
+<td>200V/V</td>
+</tr>
+<tr class="odd">
+<td>输入失调电压</td>
+<td>最大±25µV</td>
+</tr>
+<tr class="even">
+<td>增益误差</td>
+<td>最大±0.2%</td>
+</tr>
+<tr class="odd">
+<td>带宽</td>
+<td>典型400kHz</td>
+</tr>
+<tr class="even">
+<td>共模抑制比</td>
+<td>最低120dB，规定直流测试条件下</td>
+</tr>
+<tr class="odd">
+<td>工作温度范围</td>
+<td>−40～125℃</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>INA240还具备增强型PWM抑制能力，适用于存在开关共模干扰的电流检测应用。具体性能需结合数据手册测试条件判断。</p>
+<h2>双向电流检测的三个工作状态</h2>
+<p>电流检测放大器的理想输出关系为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub><mo>+</mo><mi>G</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>+</mo></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi><mo>−</mo></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+V_{OUT}=V_{REF}+G(V_{IN+}-V_{IN-})
+</annotation></semantics></math></span></p>
+<p>代入分流电阻关系：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>R</mi><mi>E</mi><mi>F</mi></mrow></msub><mo>+</mo><mi>G</mi><mi>I</mi><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT}=V_{REF}+GIR_{shunt}}
+</annotation></semantics></math></span></p>
+<p>本期采用：</p>
+<ul>
+<li>基准电压：1.65V</li>
+<li>放大倍数：20V/V</li>
+<li>分流电阻：1mΩ</li>
+<li>ADC参考电压：3.3V</li>
+</ul>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1.65</mn><mo>+</mo><mn>0.02</mn><mi>I</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{V_{OUT}=1.65+0.02I}
+</annotation></semantics></math></span></p>
+<p>其中电流单位为A，输出电压单位为V。</p>
+<h3>状态一：电池放电</h3>
+<p>电流从BAT+经过R1流向PACK+，再经过外部负载返回电池负极。</p>
+<p>此时IN+电压高于IN−，放大器输出高于1.65V。</p>
+<p>当放电电流为50A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>50</mn><mo>×</mo><mn>0.001</mn><mo>=</mo><mn>50</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{sense}=50\times0.001=50mV
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1.65</mn><mo>+</mo><mn>20</mn><mo>×</mo><mn>0.05</mn><mo>=</mo><mn>2.65</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}=1.65+20\times0.05=2.65V
+</annotation></semantics></math></span></p>
+<h3>状态二：零电流</h3>
+<p>分流电阻两端理想压差为0V，放大器输出等于基准电压：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1.65</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}=1.65V
+</annotation></semantics></math></span></p>
+<h3>状态三：电池充电</h3>
+<p>充电器正极电流从PACK+经过R1流入BAT+，通过电池及负极回路返回充电器。</p>
+<p>此时IN+电压低于IN−，放大器输出低于1.65V。</p>
+<p>当充电电流为50A：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mi>−</mi><mn>50</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{sense}=-50mV
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>=</mo><mn>1.65</mn><mo>−</mo><mn>20</mn><mo>×</mo><mn>0.05</mn><mo>=</mo><mn>0.65</mn><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{OUT}=1.65-20\times0.05=0.65V
+</annotation></semantics></math></span></p>
+<p>MCU通过判断采样电压高于还是低于1.65V，就可以识别充放电方向。</p>
+<h2>电流与输出电压关系</h2>
+<p>理论线性传输曲线。负电流代表充电，正电流代表放电。</p>
+<h2>分流电阻选型</h2>
+<p>分流电阻的阻值越大，采样信号越明显，但产生的热量和线路压降也越大。</p>
+<p>功耗计算公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi></mrow><annotation encoding="application/x-tex">
+P=I^2R
+</annotation></semantics></math></span></p>
+<p>当最大连续电流为50A时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mn>50</mn><mn>2</mn></msup><mo>×</mo><mn>0.001</mn><mo>=</mo><mn>2.5</mn><mi>W</mi></mrow><annotation encoding="application/x-tex">
+P=50^2\times0.001=2.5W
+</annotation></semantics></math></span></p>
+<p>如果直接选择额定功率为1W的采样电阻，将无法满足该连续工作条件。</p>
+<p>本例可以初步考虑5W或更高额定功率的金属合金分流电阻，并根据厂家降额曲线、PCB散热条件和环境温度进一步校核。</p>
+<p><strong>电流增加一倍，采样电阻的功耗增加四倍。</strong></p>
+<p>这也是大电流BMS通常使用毫欧级甚至亚毫欧级采样电阻的重要原因。</p>
+<h2>MCU ADC分辨率计算</h2>
+<p>假设MCU使用12位ADC，参考电压为3.3V。</p>
+<p>ADC理论量化步长：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>L</mi><mi>S</mi><mi>B</mi></mrow></msub><mo>=</mo><mfrac><mn>3.3</mn><mn>4096</mn></mfrac></mrow><annotation encoding="application/x-tex">
+V_{LSB}=\frac{3.3}{4096}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>L</mi><mi>S</mi><mi>B</mi></mrow></msub><mo>≈</mo><mn>0.8057</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{LSB}\approx0.8057mV
+</annotation></semantics></math></span></p>
+<p>对应的电流量化步长：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mi>S</mi><mi>B</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>L</mi><mi>S</mi><mi>B</mi></mrow></msub><mrow><mi>G</mi><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi><mi>u</mi><mi>n</mi><mi>t</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{LSB}=\frac{V_{LSB}}{GR_{shunt}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mi>S</mi><mi>B</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>0.8057</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>20</mn><mo>×</mo><mn>1</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+I_{LSB}=\frac{0.8057mV}{20\times1m\Omega}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mi>S</mi><mi>B</mi></mrow></msub><mo>≈</mo><mn>40.28</mn><mi>m</mi><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{LSB}\approx40.28mA}
+</annotation></semantics></math></span></p>
+<p>注意：40.28mA只是理想量化步长，不代表实际测量精度。</p>
+<h2>STM32电流采样程序</h2>
+<p>假设采用STM32的12位ADC，参考电压3.3V。</p>
+<div class="sourceCode" id="cb223"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb223-1"><span class="pp">#include </span><span class="im">&lt;stdint.h&gt;</span></span>
+<span id="cb223-2"></span>
+<span id="cb223-3"><span class="pp">#define ADC_LEVELS       </span><span class="fl">4096.0</span><span class="bu">f</span></span>
+<span id="cb223-4"><span class="pp">#define ADC_VREF         </span><span class="fl">3.3</span><span class="bu">f</span></span>
+<span id="cb223-5"><span class="pp">#define CURRENT_VREF     </span><span class="fl">1.65</span><span class="bu">f</span></span>
+<span id="cb223-6"><span class="pp">#define SHUNT_RESISTOR   </span><span class="fl">0.001</span><span class="bu">f</span></span>
+<span id="cb223-7"><span class="pp">#define INA_GAIN         </span><span class="fl">20.0</span><span class="bu">f</span></span>
+<span id="cb223-8"></span>
+<span id="cb223-9"><span class="dt">float</span> Battery_Current_Get<span class="op">(</span><span class="dt">uint16_t</span> adc_raw<span class="op">)</span></span>
+<span id="cb223-10"><span class="op">{</span></span>
+<span id="cb223-11">    <span class="dt">float</span> voltage<span class="op">;</span></span>
+<span id="cb223-12">    <span class="dt">float</span> current<span class="op">;</span></span>
+<span id="cb223-13"></span>
+<span id="cb223-14">    voltage <span class="op">=</span> adc_raw <span class="op">*</span> ADC_VREF <span class="op">/</span> ADC_LEVELS<span class="op">;</span></span>
+<span id="cb223-15"></span>
+<span id="cb223-16">    current <span class="op">=</span> <span class="op">(</span>voltage <span class="op">-</span> CURRENT_VREF<span class="op">)</span></span>
+<span id="cb223-17">            <span class="op">/</span> <span class="op">(</span>INA_GAIN <span class="op">*</span> SHUNT_RESISTOR<span class="op">);</span></span>
+<span id="cb223-18"></span>
+<span id="cb223-19">    <span class="cf">return</span> current<span class="op">;</span></span>
+<span id="cb223-20"><span class="op">}</span></span></code></pre></div>
+<p>返回值定义：正数代表电池放电，负数代表电池充电，接近零代表没有明显净电流。</p>
+<p>实际产品建议增加零点校准、增益校准、数字滤波、温度补偿、ADC参考电压校准和过流保护逻辑。</p>
+<h3>零点校准示例</h3>
+<div class="sourceCode" id="cb224"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb224-1"><span class="dt">float</span> Battery_Current_Calibrated<span class="op">(</span></span>
+<span id="cb224-2">    <span class="dt">uint16_t</span> adc_raw<span class="op">,</span></span>
+<span id="cb224-3">    <span class="dt">float</span> adc_zero<span class="op">,</span></span>
+<span id="cb224-4">    <span class="dt">float</span> gain_correction<span class="op">)</span></span>
+<span id="cb224-5"><span class="op">{</span></span>
+<span id="cb224-6">    <span class="dt">float</span> delta_voltage<span class="op">;</span></span>
+<span id="cb224-7"></span>
+<span id="cb224-8">    delta_voltage <span class="op">=</span> <span class="op">((</span><span class="dt">float</span><span class="op">)</span>adc_raw <span class="op">-</span> adc_zero<span class="op">)</span></span>
+<span id="cb224-9">                  <span class="op">*</span> ADC_VREF <span class="op">/</span> ADC_LEVELS<span class="op">;</span></span>
+<span id="cb224-10"></span>
+<span id="cb224-11">    <span class="cf">return</span> delta_voltage</span>
+<span id="cb224-12">         <span class="op">/</span> <span class="op">(</span>INA_GAIN <span class="op">*</span> SHUNT_RESISTOR<span class="op">)</span></span>
+<span id="cb224-13">         <span class="op">*</span> gain_correction<span class="op">;</span></span>
+<span id="cb224-14"><span class="op">}</span></span></code></pre></div>
+<p>其中<code data-pnid-children="pCWUdltqTSkgx96mkD4Mjb">adc_zero</code>应在确认电池没有充放电电流时，通过多次ADC采样取平均值获得，而不是直接假定为2048。</p>
+<p>以上代码为计算逻辑示例，尚未在STM32硬件上编译及实测。</p>
+<h2>高侧采样与低侧采样</h2>
+<p>拓扑位置示意图，未展开放大器供电、参考电压及ADC接口。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>对比项目</th>
+<th>高侧采样</th>
+<th>低侧采样</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电阻位置</td>
+<td>电源正极</td>
+<td>电源负极</td>
+</tr>
+<tr class="even">
+<td>输入共模电压</td>
+<td>接近电池电压</td>
+<td>接近地电位</td>
+</tr>
+<tr class="odd">
+<td>地电位扰动</td>
+<td>较小</td>
+<td>可能产生地电位偏移</td>
+</tr>
+<tr class="even">
+<td>放大器要求</td>
+<td>支持较高共模电压</td>
+<td>相对容易实现</td>
+</tr>
+<tr class="odd">
+<td>成本</td>
+<td>视器件而定</td>
+<td>通常较低</td>
+</tr>
+<tr class="even">
+<td>接地故障检测</td>
+<td>有一定优势</td>
+<td>可能遗漏绕过采样电阻的电流</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>高侧采样和低侧采样都可以用于BMS，实际选择取决于保护MOSFET位置、系统接地方式、共模电压范围以及故障检测需求。</p>
+<h2>PCB设计重点：开尔文采样</h2>
+<p>这是本期最值得硬件工程师关注的部分。</p>
+<p>对于1mΩ采样电阻，即使PCB铜箔和焊盘额外引入0.2mΩ电阻，也可能造成明显的测量偏差。</p>
+<p>PCB布局概念图。实际采样点应严格遵循分流电阻厂家推荐的焊盘与Kelvin连接方式，优先采用专用四端子分流电阻。</p>
+<h3>寄生电阻误差计算</h3>
+<p>假设实际采样电阻为1mΩ，但错误的PCB采样方式额外测量了总计0.2mΩ的铜箔寄生电阻。</p>
+<p>当实际电流为50A时：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>50</mn><mo>×</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mn>0.2</mn><mo form="postfix" stretchy="true">)</mo></mrow><mi>m</mi><mi>Ω</mi></mrow><annotation encoding="application/x-tex">
+V_{sense}=50\times(1+0.2)m\Omega
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>s</mi><mi>e</mi><mi>n</mi><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>60</mn><mi>m</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">
+V_{sense}=60mV
+</annotation></semantics></math></span></p>
+<p>如果程序仍然按照1mΩ计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>m</mi><mi>e</mi><mi>a</mi><mi>s</mi><mi>u</mi><mi>r</mi><mi>e</mi><mi>d</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>60</mn><mi>m</mi><mi>V</mi></mrow><mrow><mn>1</mn><mi>m</mi><mi>Ω</mi></mrow></mfrac><mo>=</mo><mn>60</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{measured}=\frac{60mV}{1m\Omega}=60A
+</annotation></semantics></math></span></p>
+<p>相对误差：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mi>r</mi><mi>r</mi><mi>o</mi><mi>r</mi><mo>=</mo><mfrac><mrow><mn>60</mn><mo>−</mo><mn>50</mn></mrow><mn>50</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+Error=\frac{60-50}{50}\times100\%
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>E</mi><mi>r</mi><mi>r</mi><mi>o</mi><mi>r</mi><mo>=</mo><mn>20</mn><mi>%</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{Error=20\%}
+</annotation></semantics></math></span></p>
+<h3>+20%</h3>
+<p>假设寄生电阻为0.2mΩ的理论案例，不是实际PCB测试数据。</p>
+<p>即使选用了高精度电流检测芯片，如果PCB采样点设计错误，整个系统仍然可能出现很大的测量误差。</p>
+<h2>充放电动态波形</h2>
+<p>理想阶跃响应示意。实际输出存在有限带宽、建立时间及噪声，不是示波器实测波形。</p>
+<h2>参考BOM</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>位号</th>
+<th>型号或参数</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>U1</td>
+<td>INA240A1</td>
+<td>电流检测放大器</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>1mΩ，初选≥5W，低TCR</td>
+<td>分流电阻</td>
+</tr>
+<tr class="odd">
+<td>C1</td>
+<td>100nF</td>
+<td>电源去耦</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>1µF，可选</td>
+<td>电源局部滤波</td>
+</tr>
+<tr class="odd">
+<td>U2</td>
+<td>低阻抗1.65V基准电路</td>
+<td>双向采样零点</td>
+</tr>
+<tr class="even">
+<td>MCU</td>
+<td>STM32F103等</td>
+<td>ADC采集与计算</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本BOM为教学参考，尚未完成具体分流电阻料号、温升及基准驱动电路的量产选型。</p>
+<h2>测量误差来源</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>误差来源</th>
+<th>本例影响</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>分流电阻±1%公差</td>
+<td>50A时约±0.5A</td>
+</tr>
+<tr class="even">
+<td>放大器±0.2%增益误差</td>
+<td>50A时约±0.1A</td>
+</tr>
+<tr class="odd">
+<td>放大器±25µV输入失调</td>
+<td>等效±25mA</td>
+</tr>
+<tr class="even">
+<td>12位ADC量化</td>
+<td>理想约40.28mA/LSB</td>
+</tr>
+<tr class="odd">
+<td>基准电压偏差1mV</td>
+<td>等效50mA</td>
+</tr>
+<tr class="even">
+<td>PCB寄生电阻</td>
+<td>取决于采样位置</td>
+</tr>
+<tr class="odd">
+<td>电阻温漂</td>
+<td>随温升和TCR变化</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>例如，假设分流电阻TCR为50ppm/℃，工作温度相对于校准温度升高60℃：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mi>R</mi></mrow><mi>R</mi></mfrac><mo>=</mo><mn>50</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">
+\frac{\Delta R}{R}=50\times10^{-6}\times60
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mi>R</mi></mrow><mi>R</mi></mfrac><mo>=</mo><mn>0.3</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+\frac{\Delta R}{R}=0.3\%
+</annotation></semantics></math></span></p>
+<p>在50A电流下，对应约0.15A的增益型测量偏差。</p>
+<p>上述误差不能简单理解为完整系统精度，实际还需考虑ADC非线性、噪声、校准误差以及不同误差项的组合方式。</p>
+<h2>工程审核清单</h2>
+<p>特别注意，电流采样电路本身不具备完整的短路保护能力。不能仅依靠MCU周期性ADC采样承担电池组的全部快速过流保护功能。</p>

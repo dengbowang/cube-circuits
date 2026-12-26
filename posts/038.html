@@ -1,0 +1,499 @@
+<figure class="diagram"><button title="点击放大" class="zoom"><img src="fig/38-0.svg" alt="图 1　Buck电感选型"></button><figcaption>图 1　Buck电感选型</figcaption></figure>
+<h2>Buck电源中的电感有什么作用？</h2>
+<p>Buck降压电路通过功率开关周期性地切换输入电压，再利用电感和输出电容实现能量传递及滤波。</p>
+<p>电感具有阻碍电流变化的特性，其基本关系为：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>=</mo><mi>L</mi><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+V_L=L\frac{di_L}{dt}
+</annotation></semantics></math></span></p>
+<p>整理得到：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><msub><mi>V</mi><mi>L</mi></msub><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di_L}{dt}=\frac{V_L}{L}
+</annotation></semantics></math></span></p>
+<p>在电感两端电压相同的条件下，电感量越大，电流变化越慢；电感量越小，电流变化越快。</p>
+<p>但是，真实功率电感并不是理想器件。它还具有绕组电阻、磁芯损耗、寄生电容、温度特性和磁饱和特性。</p>
+<p>因此，选择Buck功率电感不能只看电感量。</p>
+<h3>同步Buck电感工作原理</h3>
+<ul>
+<li>Q1导通 · 电流上升</li>
+<li>Q2导通 · 电流下降</li>
+</ul>
+<h3>A/μs</h3>
+<p>理想同步Buck功能原理图，MOSFET以等效开关表示，省略驱动、反馈、体二极管及死区过程。</p>
+<h2>电路连接及电流路径</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>器件</th>
+<th>正确连接</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q1上管</td>
+<td>VIN与SW之间</td>
+</tr>
+<tr class="even">
+<td>Q2下管</td>
+<td>SW与GND之间</td>
+</tr>
+<tr class="odd">
+<td>L1功率电感</td>
+<td>SW与VOUT之间</td>
+</tr>
+<tr class="even">
+<td>Cin输入电容</td>
+<td>VIN与GND之间</td>
+</tr>
+<tr class="odd">
+<td>Cout输出电容</td>
+<td>VOUT与GND之间</td>
+</tr>
+<tr class="even">
+<td>RL负载</td>
+<td>VOUT与GND之间</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Q1导通时，主要负载电流路径为：</p>
+<p>VIN → Q1 → L1 → RL → GND → 输入电源。</p>
+<p>Q2导通时，主要续流路径为：</p>
+<p>GND → Q2 → L1 → RL → GND。</p>
+<p>在连续导通模式（CCM）下，两个阶段的电感电流方向保持一致，均由SW流向VOUT。</p>
+<p>实际电路中，输出电容还会承担电感电流与负载电流之间的差值。上下MOSFET需要合理的死区控制，不能同时导通。</p>
+<h2>功率电感的六个关键参数</h2>
+<p>决定电感电流变化速度。常见单位为μH，必须考虑标称公差及直流偏置下的有效电感量。</p>
+<p>电感量下降至厂商规定比例时对应的电流。不同厂商可能采用10%、20%或30%等不同定义，不能直接比较数字。</p>
+<p>在规定测试条件下，使电感达到指定温升的电流。必须结合环境温度、PCB散热和实际损耗评估。</p>
+<p>电感内部绕组的直流电阻。DCR越大，在相同电流下产生的绕组直流损耗越大。</p>
+<p>与开关频率、磁通变化幅度、磁芯材料和温度有关。高频电源不能只计算DCR损耗。</p>
+<p>影响漏磁、EMI、散热、PCB面积和器件高度。屏蔽电感通常有利于降低附近电路受到的磁场干扰。</p>
+<p>原厂电感选型资料强调，饱和电流和温升电流是不同的设计限制，必须分别校核。</p>
+<h2>设计条件</h2>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>设定值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输入电压 VIN</td>
+<td>24V</td>
+</tr>
+<tr class="even">
+<td>输出电压 VOUT</td>
+<td>5V</td>
+</tr>
+<tr class="odd">
+<td>最大负载电流</td>
+<td>3A</td>
+</tr>
+<tr class="even">
+<td>开关频率 fs</td>
+<td>500kHz</td>
+</tr>
+<tr class="odd">
+<td>目标电感纹波比例</td>
+<td>30%</td>
+</tr>
+<tr class="even">
+<td>初选电感量</td>
+<td>10μH</td>
+</tr>
+<tr class="odd">
+<td>假设电感公差</td>
+<td>±20%</td>
+</tr>
+<tr class="even">
+<td>假设DCR</td>
+<td>30mΩ</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>本案例为通用同步Buck理论设计，不绑定某一款控制芯片。实际使用时必须检查具体芯片推荐的电感范围、开关频率和限流参数。</p>
+<h2>计算PWM占空比</h2>
+<p>理想Buck在连续导通模式下：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+D=\frac{V_{OUT}}{V_{IN}}
+</annotation></semantics></math></span></p>
+<p>代入参数：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mn>5</mn><mn>24</mn></mfrac><mo>=</mo><mn>20.83</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+D=\frac{5}{24}=20.83\%
+</annotation></semantics></math></span></p>
+<p>开关周期：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><msub><mi>f</mi><mi>s</mi></msub></mfrac><mo>=</mo><mn>2</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T=\frac{1}{f_s}=2\mu s
+</annotation></semantics></math></span></p>
+<p>因此：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>0.4167</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{ON}=0.4167\mu s
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>O</mi><mi>F</mi><mi>F</mi></mrow></msub><mo>=</mo><mn>1.5833</mn><mi>μ</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">
+T_{OFF}=1.5833\mu s
+</annotation></semantics></math></span></p>
+<h2>计算所需电感量</h2>
+<p>目标纹波电流为输出电流的30%：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mn>3</mn><mo>×</mo><mn>30</mn><mi>%</mi><mo>=</mo><mn>0.9</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_L=3\times30\%=0.9A
+</annotation></semantics></math></span></p>
+<p>Buck电感量计算公式：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>L</mi><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>N</mi></mrow></msub><msub><mi>f</mi><mi>s</mi></msub><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow></mfrac></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{L=
+\frac{V_{OUT}(V_{IN}-V_{OUT})}
+{V_{IN}f_s\Delta I_L}}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mfrac><mrow><mn>5</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>24</mn><mo>−</mo><mn>5</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mn>24</mn><mo>×</mo><mn>500000</mn><mo>×</mo><mn>0.9</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+L=\frac{5(24-5)}
+{24\times500000\times0.9}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>≈</mo><mn>8.80</mn><mi>μ</mi><mi>H</mi></mrow><annotation encoding="application/x-tex">
+L\approx8.80\mu H
+</annotation></semantics></math></span></p>
+<p>初步选择常见标称值：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>L</mi><mo>=</mo><mn>10</mn><mi>μ</mi><mi>H</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{L=10\mu H}
+</annotation></semantics></math></span></p>
+<p>20%–40%的纹波比例可以作为许多Buck设计的初始估算范围，但最终应遵循具体控制芯片及电感厂商的设计要求。</p>
+<h2>计算实际理论纹波电流</h2>
+<p>使用10μH电感重新计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>V</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mi>L</mi><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{V_{OUT}(1-D)}{Lf_s}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><mn>5</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>0.20833</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mn>10</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>×</mo><mn>500000</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_L=
+\frac{5(1-0.20833)}
+{10\times10^{-6}\times500000}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>=</mo><mn>0.792</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta I_L=0.792A}
+</annotation></semantics></math></span></p>
+<p>纹波比例：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mfrac><mn>0.792</mn><mn>3</mn></mfrac><mo>×</mo><mn>100</mn><mi>%</mi><mo>≈</mo><mn>26.4</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">
+r=\frac{0.792}{3}\times100\%
+\approx26.4\%
+</annotation></semantics></math></span></p>
+<h2>计算电感峰值电流</h2>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>K</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PK}=I_{OUT}+\frac{\Delta I_L}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>K</mi></mrow></msub><mo>=</mo><mn>3</mn><mo>+</mo><mfrac><mn>0.792</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{PK}=3+\frac{0.792}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>K</mi></mrow></msub><mo>=</mo><mn>3.396</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{PK}=3.396A}
+</annotation></semantics></math></span></p>
+<p>谷值电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>V</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>E</mi><mi>Y</mi></mrow></msub><mo>=</mo><mn>3</mn><mo>−</mo><mfrac><mn>0.792</mn><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">
+I_{VALLEY}=3-\frac{0.792}{2}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>V</mi><mi>A</mi><mi>L</mi><mi>L</mi><mi>E</mi><mi>Y</mi></mrow></msub><mo>=</mo><mn>2.604</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{VALLEY}=2.604A}
+</annotation></semantics></math></span></p>
+<p>这说明，即使负载只有3A，电感的瞬时电流也会超过3A。</p>
+<h3>10μH电感理论电流波形</h3>
+<p>理想CCM稳态理论波形，非SPICE仿真或示波器实测。</p>
+<h2>计算有效值电流</h2>
+<p>对于具有三角形纹波的连续电感电流：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>=</mo><msqrt><mrow><msubsup><mi>I</mi><mrow><mi>O</mi><mi>U</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mo>+</mo><mfrac><mrow><mi>Δ</mi><msubsup><mi>I</mi><mi>L</mi><mn>2</mn></msubsup></mrow><mn>12</mn></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">
+I_{L,RMS}=
+\sqrt{I_{OUT}^2+\frac{\Delta I_L^2}{12}}
+</annotation></semantics></math></span></p>
+<p>代入：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>=</mo><msqrt><mrow><msup><mn>3</mn><mn>2</mn></msup><mo>+</mo><mfrac><msup><mn>0.792</mn><mn>2</mn></msup><mn>12</mn></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">
+I_{L,RMS}=
+\sqrt{3^2+\frac{0.792^2}{12}}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>3.009</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{L,RMS}\approx3.009A}
+</annotation></semantics></math></span></p>
+<p>峰值电流主要用于磁饱和校核，有效值电流则用于绕组发热等损耗分析。</p>
+<h2>电感量越大越好吗？</h2>
+<p>固定输入24V、输出5V、负载3A、开关频率500kHz，仅改变电感量。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电感量</th>
+<th>纹波电流</th>
+<th>峰值电流</th>
+<th>纹波比例</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4.7μH</td>
+<td>1.684A</td>
+<td>3.842A</td>
+<td>56.1%</td>
+</tr>
+<tr class="even">
+<td>6.8μH</td>
+<td>1.164A</td>
+<td>3.582A</td>
+<td>38.8%</td>
+</tr>
+<tr class="odd">
+<td>8.2μH</td>
+<td>0.965A</td>
+<td>3.483A</td>
+<td>32.2%</td>
+</tr>
+<tr class="even">
+<td><strong>10μH</strong></td>
+<td><strong>0.792A</strong></td>
+<td><strong>3.396A</strong></td>
+<td><strong>26.4%</strong></td>
+</tr>
+<tr class="odd">
+<td>15μH</td>
+<td>0.528A</td>
+<td>3.264A</td>
+<td>17.6%</td>
+</tr>
+<tr class="even">
+<td>22μH</td>
+<td>0.360A</td>
+<td>3.180A</td>
+<td>12.0%</td>
+</tr>
+<tr class="odd">
+<td>47μH</td>
+<td>0.168A</td>
+<td>3.084A</td>
+<td>5.6%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>电感量增大可以降低稳态纹波，但并不意味着电源性能一定更好。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>电感量偏小</th>
+<th>电感量偏大</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电流纹波较大</td>
+<td>电流纹波较小</td>
+</tr>
+<tr class="even">
+<td>峰值电流较高</td>
+<td>峰值电流较低</td>
+</tr>
+<tr class="odd">
+<td>电流变化速度较快</td>
+<td>电流变化速度较慢</td>
+</tr>
+<tr class="even">
+<td>可能增加交流损耗</td>
+<td>同系列器件DCR可能增加</td>
+</tr>
+<tr class="odd">
+<td>可能增加输出纹波</td>
+<td>负载瞬态恢复可能变慢</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>最终需要综合考虑效率、瞬态响应、器件体积和控制环路稳定性，而不是单纯追求最小纹波。</p>
+<h2>什么是电感磁饱和？</h2>
+<p>当电感电流不断增加时，磁芯可能逐渐进入饱和区域，导致增量电感量下降。</p>
+<p>根据：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><msub><mi>V</mi><mi>L</mi></msub><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{di}{dt}=\frac{V_L}{L}
+</annotation></semantics></math></span></p>
+<p>如果电感量下降，而电感两端电压保持不变，电流上升速度就会增加。</p>
+<h3>磁饱和前后的电流变化</h3>
+<p>定性理论示意。红线表示导通期间电感量下降导致电流加速上升的趋势，实际电流可能被控制器限流截断。</p>
+<p>假设原本10μH的电感，在较大直流偏置下有效电感量下降至5μH。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>正常10μH</th>
+<th>假设有效值5μH</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>导通阶段电感电压</td>
+<td>19V</td>
+<td>19V</td>
+</tr>
+<tr class="even">
+<td>电流上升斜率</td>
+<td>1.9A/μs</td>
+<td>3.8A/μs</td>
+</tr>
+<tr class="odd">
+<td>电流变化速度</td>
+<td>1倍</td>
+<td>2倍</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>电感进入严重饱和区域后，可能引发过流保护、输出异常、器件发热及功率开关损坏等问题。</p>
+<p>实际磁饱和是非线性的过程，不能简单认为超过Isat后电感量立即变为零。</p>
+<h2>为什么3A电源不能直接选3A饱和电流的电感？</h2>
+<p>本例标称条件下，电感峰值电流为3.396A。</p>
+<p>但电感还存在制造公差。假设10μH电感公差为±20%，则仅考虑初始公差：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mrow><mi>M</mi><mi>I</mi><mi>N</mi></mrow></msub><mo>=</mo><mn>10</mn><mo>×</mo><mn>0.8</mn><mo>=</mo><mn>8</mn><mi>μ</mi><mi>H</mi></mrow><annotation encoding="application/x-tex">
+L_{MIN}=10\times0.8=8\mu H
+</annotation></semantics></math></span></p>
+<p>重新计算：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mi>L</mi></msub><mo>≈</mo><mn>0.990</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_L\approx0.990A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>K</mi></mrow></msub><mo>≈</mo><mn>3.495</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+I_{PK}\approx3.495A
+</annotation></semantics></math></span></p>
+<p>若进一步假设输入电压最高28V，开关频率最低450kHz：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>W</mi><mi>O</mi><mi>R</mi><mi>S</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>5</mn><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>5</mn><mi>/</mi><mn>28</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mn>8</mn><mi>μ</mi><mi>H</mi><mo>×</mo><mn>450</mn><mi>k</mi><mi>H</mi><mi>z</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\Delta I_{L,WORST}=
+\frac{5(1-5/28)}
+{8\mu H\times450kHz}
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>W</mi><mi>O</mi><mi>R</mi><mi>S</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>1.141</mn><mi>A</mi></mrow><annotation encoding="application/x-tex">
+\Delta I_{L,WORST}\approx1.141A
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>I</mi><mrow><mi>P</mi><mi>K</mi><mo>,</mo><mi>W</mi><mi>O</mi><mi>R</mi><mi>S</mi><mi>T</mi></mrow></msub><mo>≈</mo><mn>3.570</mn><mi>A</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{I_{PK,WORST}\approx3.570A}
+</annotation></semantics></math></span></p>
+<p>以上还没有计入高温及直流偏置引起的电感量下降。</p>
+<h3>本案例电流选型裕量</h3>
+<p>5A是本教学案例的候选器件初筛目标，并非通用强制标准或最终器件规格。</p>
+<p>初步可以筛选Isat不低于5A的候选电感，再根据控制器最大限流阈值、短路行为、温度及L-I曲线确定是否满足要求。</p>
+<h2>电感发热与DCR损耗</h2>
+<p>电感绕组的直流电阻会产生导通损耗。</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>C</mi><mi>U</mi><mo>,</mo><mi>D</mi><mi>C</mi></mrow></msub><mo>≈</mo><msubsup><mi>I</mi><mrow><mi>L</mi><mo>,</mo><mi>R</mi><mi>M</mi><mi>S</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>C</mi><mi>R</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_{CU,DC}\approx I_{L,RMS}^2R_{DCR}
+</annotation></semantics></math></span></p>
+<p>假设DCR为30mΩ：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>C</mi><mi>U</mi><mo>,</mo><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><msup><mn>3.009</mn><mn>2</mn></msup><mo>×</mo><mn>0.03</mn></mrow><annotation encoding="application/x-tex">
+P_{CU,DC}=3.009^2\times0.03
+</annotation></semantics></math></span></p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>P</mi><mrow><mi>C</mi><mi>U</mi><mo>,</mo><mi>D</mi><mi>C</mi></mrow></msub><mo>≈</mo><mn>0.272</mn><mi>W</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{P_{CU,DC}\approx0.272W}
+</annotation></semantics></math></span></p>
+<p>不同DCR下的理论损耗：</p>
+<p>假设输出功率为15W，100mΩ电感仅绕组直流损耗就达到约0.905W。</p>
+<p>真实电感总损耗还包括：</p>
+<p class="eq"><span class="math-scroll" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>L</mi></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>C</mi><mi>U</mi><mo>,</mo><mi>D</mi><mi>C</mi></mrow></msub><mo>+</mo><msub><mi>P</mi><mrow><mi>C</mi><mi>U</mi><mo>,</mo><mi>A</mi><mi>C</mi></mrow></msub><mo>+</mo><msub><mi>P</mi><mrow><mi>C</mi><mi>O</mi><mi>R</mi><mi>E</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+P_L=P_{CU,DC}+P_{CU,AC}+P_{CORE}
+</annotation></semantics></math></span></p>
+<p>其中交流绕组损耗与趋肤效应、邻近效应等因素有关，磁芯损耗则与磁芯材料、频率及磁通变化有关。</p>
+<p>不能仅根据DCR计算结果推断实际温升，更不能将上述理论损耗冒充实测数据。</p>
+<h2>不同类型功率电感对比</h2>
+<p>结构相对简单，成本通常较低，但需要重点考虑漏磁及附近敏感电路受到的干扰。</p>
+<p>常用于DC-DC开关电源，需注意磁饱和特性、高频损耗和温度降额。</p>
+<p>常具有较好的磁屏蔽特性及较平缓的电感量下降曲线，适用于高电流和高功率密度设计，但仍需核查具体磁芯损耗。</p>
+<p>对于工业控制板、STM32供电电路、PLC扩展板等24V转5V应用，可以优先比较屏蔽式功率电感与一体成型功率电感。</p>
+<h2>工程选型参数表</h2>
+<p>针对本期24V转5V/3A教学案例，建议按照以下条件筛选候选电感。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>初步筛选目标</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>标称电感量</td>
+<td>10μH</td>
+</tr>
+<tr class="even">
+<td>电感公差</td>
+<td>±20%或更优</td>
+</tr>
+<tr class="odd">
+<td>饱和电流Isat</td>
+<td>初筛≥5A</td>
+</tr>
+<tr class="even">
+<td>温升电流Irms</td>
+<td>初筛≥4A</td>
+</tr>
+<tr class="odd">
+<td>DCR</td>
+<td>优先≤30mΩ</td>
+</tr>
+<tr class="even">
+<td>工作频率</td>
+<td>核查500kHz下损耗</td>
+</tr>
+<tr class="odd">
+<td>工作温度</td>
+<td>满足实际环境与自发热要求</td>
+</tr>
+<tr class="even">
+<td>磁屏蔽</td>
+<td>优先屏蔽结构</td>
+</tr>
+<tr class="odd">
+<td>封装尺寸</td>
+<td>根据散热、EMI和PCB面积确定</td>
+</tr>
+<tr class="even">
+<td>直流偏置曲线</td>
+<td>核查实际峰值电流下的有效电感量</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上是候选器件筛选条件，不是已经验证通过的具体物料型号。正式选型还需结合控制芯片数据手册、实际电感规格书和样板测试。</p>
+<h2>PCB布局设计与工程避坑</h2>
+<p>同步Buck布局概念图，黄色虚线表示需尽量缩小的输入高频热回路，青蓝线表示输出反馈路径。非生产PCB图。</p>
+<div aria-label="可横向滚动的表格" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>常见错误</th>
+<th>正确设计方法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>电感离SW引脚过远</td>
+<td>电感靠近功率开关输出端</td>
+</tr>
+<tr class="even">
+<td>SW铜皮面积过大</td>
+<td>满足载流和散热前提下控制面积</td>
+</tr>
+<tr class="odd">
+<td>输入电容距离功率开关过远</td>
+<td>优先缩小高频换流回路</td>
+</tr>
+<tr class="even">
+<td>电感附近布置ADC采样线</td>
+<td>敏感模拟走线远离磁场及SW节点</td>
+</tr>
+<tr class="odd">
+<td>FB走线穿过电感下方</td>
+<td>优先绕开电感和高噪声区域</td>
+</tr>
+<tr class="even">
+<td>随意在电感下方挖空所有地层</td>
+<td>遵循器件及芯片原厂布局建议</td>
+</tr>
+<tr class="odd">
+<td>只检查常温Isat</td>
+<td>检查高温、偏置及电流限制</td>
+</tr>
+<tr class="even">
+<td>只测输出电压是否正常</td>
+<td>同时测试电感电流、温升和效率</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>特别注意：电感附近的地平面是否需要局部避空，应根据磁芯结构、器件厂商建议及EMI设计要求决定，不能采用统一的挖铜规则。</p>
+<h2>实际样板验证建议</h2>
+<p>样板完成后，应通过电子负载、电流探头、示波器及热成像设备检查以下项目。</p>
